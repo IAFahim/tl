@@ -77,6 +77,19 @@ namespace Tl.Gen.Unity
         const string MarkerBase = "global::Tl.Unity.TlMarkerData";
         const string MarkerSuffix = "_TlMarkerData";
 
+        static string Literal(TypedConstant value) => value.Value switch
+        {
+            float f when float.IsNaN(f) => "float.NaN",
+            float f when float.IsPositiveInfinity(f) => "float.PositiveInfinity",
+            float f when float.IsNegativeInfinity(f) => "float.NegativeInfinity",
+            float f => f.ToString("G9", global::System.Globalization.CultureInfo.InvariantCulture) + "f",
+            double d when double.IsNaN(d) => "double.NaN",
+            double d when double.IsPositiveInfinity(d) => "double.PositiveInfinity",
+            double d when double.IsNegativeInfinity(d) => "double.NegativeInfinity",
+            double d => d.ToString("G17", global::System.Globalization.CultureInfo.InvariantCulture) + "d",
+            _ => value.ToCSharpString()
+        };
+
         static void EmitClip(StringBuilder writer, INamedTypeSymbol type, string menu, List<INamedTypeSymbol> bakers, INamedTypeSymbol? baker, INamedTypeSymbol? curve, INamedTypeSymbol? timelineRef, INamedTypeSymbol? timelineId, INamedTypeSymbol? text, string baseClass, string suffix)
         {
             var clip = type.ToDisplayString(Full);
@@ -105,9 +118,9 @@ namespace Tl.Gen.Unity
                 else if (kind == "" && value.Value != null)
                 {
                     if (SymbolEqualityComparer.Default.Equals(value.Type, member.Type))
-                        initializer = " = " + value.ToCSharpString();
+                        initializer = " = " + Literal(value);
                     else if (value.Value is float && member.Type.ToDisplayString() == "Tl.Mathematics.float3")
-                        initializer = " = new global::Tl.Mathematics.float3(" + value.ToCSharpString() + ")";
+                        initializer = " = new global::Tl.Mathematics.float3(" + Literal(value) + ")";
                 }
                 fields.Add((member.Name, kind, member.Type.ToDisplayString(Full), initializer, tooltip?.ConstructorArguments.FirstOrDefault().Value as string));
                 if (kind.Length == 0 && baseClass == ClipBase && Chainable(member.Type))

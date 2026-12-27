@@ -836,7 +836,7 @@ static void UpdateCloud(ref CloudTimer timer, bool touching, ushort timeline,
 }
 ```
 
-Reserve a nonzero key per independent effect on the target. Tl ignores another start with the same live key, so contact refreshes only the timer. Two seconds of contact give eight hits on ticks 0, 15, ?, 105. Two more seconds give eight more on ticks 120 through 225. The stop runs 120 ticks after the last contact. The Stats pack test `ReapplyingPoisonKeepsItsPhaseUntilExpiry` checks every hit.
+Reserve a nonzero key per independent effect on the target. Tl ignores another start with the same live key, so contact refreshes only the timer. Two seconds of contact give eight hits on ticks 0, 15, …, 105. Two more seconds give eight more on ticks 120 through 225. The stop runs 120 ticks after the last contact. The Stats pack test `ReapplyingPoisonKeepsItsPhaseUntilExpiry` checks every hit.
 
 ### 8.4 Starting and controlling from code
 

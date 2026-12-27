@@ -615,6 +615,9 @@ namespace Tl.Unity
             return step == null || tick < step->WindowStart || tick >= step->WindowEnd ? null : step;
         }
 
+        internal bool ContainsKind(ushort timeline, int kind) =>
+            (uint)(timeline - 1) < (uint)Score.TimelineCount && (Score.Masks[timeline - 1].KindMask & (1ul << kind)) != 0;
+
         public int SpanCount(ushort timeline, int tick, int kind)
         {
             var cell = Score.CellOf(timeline, tick, kind);

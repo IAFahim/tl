@@ -12,6 +12,85 @@ namespace Tl.Gen.Plain.Tests;
 
 public sealed class PlainGeneratorTests
 {
+    [Fact]
+    public void UnityClipDefaultsCompileAndRoundTrip()
+    {
+        var source = """
+            using System.ComponentModel;
+            namespace UnityEngine
+            {
+                public class AnimationCurve { }
+                public class HideInInspector : System.Attribute { }
+            }
+            namespace Tl { public struct TlBaker { } }
+            namespace Tl.Unity
+            {
+                public struct TlClipChain { public TlClipChain(string field, string key) { } }
+                public static class TlClipBytes
+                {
+                    public static int SizeOf<T>() => 0;
+                    public static void Write<T>(in T value, byte[] destination, int offset) { }
+                }
+                public abstract class TlClipData
+                {
+                    public abstract string MenuName { get; }
+                    public abstract System.Type ClipType { get; }
+                    public abstract int ClipSize { get; }
+                    public abstract TlClipData CreateDefault();
+                    public abstract void WriteClip(byte[] destination, int offset);
+                    public abstract void Bake(ref Tl.TlBaker baker);
+                    public abstract void Chains(System.Collections.Generic.List<TlClipChain> chains);
+                }
+            }
+            namespace Items { public enum Item : byte { Wood, Plank } }
+            [Tl.TlClip("Defaults")]
+            public struct Defaults
+            {
+                [DefaultValue(0.5f)] public float Weight;
+                [DefaultValue(-0.125f)] public Tl.Mathematics.float3 Scale;
+                [DefaultValue(float.NaN)] public float Missing;
+                [DefaultValue(float.PositiveInfinity)] public float Upper;
+                [DefaultValue(float.NegativeInfinity)] public float Lower;
+                [DefaultValue(double.NaN)] public double Invalid;
+                [DefaultValue(double.PositiveInfinity)] public double Limit;
+                [DefaultValue(0.12345678901234567)] public double Precision;
+                [DefaultValue(float.Epsilon)] public float Tiny;
+                [DefaultValue(float.MaxValue)] public float Large;
+                [DefaultValue(Items.Item.Plank)] public Items.Item Output;
+                [DefaultValue(uint.MaxValue)] public uint Count;
+                [DefaultValue(long.MinValue)] public long Minimum;
+                [DefaultValue(ulong.MaxValue)] public ulong Maximum;
+            }
+            """;
+        var compilation = CSharpCompilation.Create("MirrorDefaults", [CSharpSyntaxTree.ParseText(source)], References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var driver = CSharpGeneratorDriver.Create(new TlGenUnityGenerator()).RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
+        Assert.Contains(driver.GetRunResult().GeneratedTrees, tree => tree.FilePath.EndsWith("TlUnity.Clips.g.cs", StringComparison.Ordinal));
+        using var bytes = new MemoryStream();
+        var result = output.Emit(bytes);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        bytes.Position = 0;
+        var assembly = AssemblyLoadContext.Default.LoadFromStream(bytes);
+        var mirror = assembly.GetTypes().Single(type => type.Name.EndsWith("_TlData", StringComparison.Ordinal));
+        var data = Activator.CreateInstance(mirror);
+        var clip = mirror.GetMethod("ToClip")!.Invoke(data, null)!;
+        object Read(string field) => clip.GetType().GetField(field)!.GetValue(clip)!;
+        Assert.Equal(0.5f, Read("Weight"));
+        Assert.Equal(new Tl.Mathematics.float3(-0.125f), Read("Scale"));
+        Assert.Equal(float.NaN, Read("Missing"));
+        Assert.Equal(float.PositiveInfinity, Read("Upper"));
+        Assert.Equal(float.NegativeInfinity, Read("Lower"));
+        Assert.Equal(double.NaN, Read("Invalid"));
+        Assert.Equal(double.PositiveInfinity, Read("Limit"));
+        Assert.Equal(0.12345678901234567, Read("Precision"));
+        Assert.Equal(float.Epsilon, Read("Tiny"));
+        Assert.Equal(float.MaxValue, Read("Large"));
+        Assert.Equal("Plank", Read("Output").ToString());
+        Assert.Equal(uint.MaxValue, Read("Count"));
+        Assert.Equal(long.MinValue, Read("Minimum"));
+        Assert.Equal(ulong.MaxValue, Read("Maximum"));
+    }
+
     const string ZeroConfig = """
         using Tl;
 

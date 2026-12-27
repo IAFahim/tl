@@ -123,11 +123,16 @@ namespace Tl.Unity
                 type.Shape = RewindShape.Event;
                 types.Add(type);
             }
+            var plain = types.FindAll(type => type.Shape != RewindShape.Event && !type.Switches);
+            var switched = types.FindAll(type => type.Switches && IsKept(world, type));
+            foreach (var pair in registry.RewindCompanions)
+            {
+                var column = ComponentType.ReadWrite(pair.Column);
+                if (types.Exists(type => type.Type.TypeIndex == column.TypeIndex)) Add(pair.Companion);
+            }
             if (types.Count > RewindHandles.Capacity) throw new InvalidOperationException($"The rewind buffer keeps at most {RewindHandles.Capacity} component types, and this world has {types.Count}. Leave some out with Leave.");
             foreach (var type in types) world->Types.Add(type);
             Forget(world);
-            var plain = types.FindAll(type => type.Shape != RewindShape.Event && !type.Switches);
-            var switched = types.FindAll(type => type.Switches && IsKept(world, type));
             for (var from = 0; from == 0 || from < switched.Count; from += 8)
             {
                 var asked = plain.ConvertAll(type => type.Type);

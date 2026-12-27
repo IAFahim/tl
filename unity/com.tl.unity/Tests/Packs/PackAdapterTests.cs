@@ -311,6 +311,67 @@ namespace TlPacks.Tests
         static void AssertNear(float3 expected, float3 actual, float tolerance = 0.001f, string message = null)
             => Assert.Less(math.distance(expected, actual), tolerance, message);
 
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public void ReplayingStepRestoresTheAnchorAndEveryShownPosition(bool keepTransform, bool moveAfterStep)
+        {
+            _timeline = FixedTimeline("ReplayStep", 2.0);
+            AddStep(_timeline, 0, 1, new Tl.Mathematics.float3(6f, 0f, 0f));
+            if (moveAfterStep)
+                AddMove(_timeline, 1, 0.5, new Tl.Mathematics.float3(20f), new Tl.Mathematics.float3(30f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var positions = new float3[91];
+            var history = default(TlRewindBuffer);
+            RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, _, frame) =>
+            {
+                if (frame == 0) return;
+                if (frame == 1)
+                {
+                    history = TlRewindBuffer.Create(entities, 100);
+                    if (keepTransform) history.Keep<LocalTransform>();
+                }
+                history.Record(entities);
+                if (frame <= 90)
+                    positions[frame] = entities.GetComponentData<LocalTransform>(row).Position;
+                if (frame == 90)
+                {
+                    Assert.Greater(positions[30].x, 10f);
+                    Assert.Greater(positions[90].x, positions[30].x);
+                    Assert.IsTrue(history.GoTo(entities, history.Now - 60));
+                    history.Resume(entities);
+                }
+                if (frame >= 90)
+                    Assert.AreEqual(positions[frame - 60], entities.GetComponentData<LocalTransform>(row).Position, "replayed frame " + (frame - 60));
+                if (frame == 150) history.Dispose(entities);
+            }, 151);
+        }
+
+        [Test]
+        public void StepUsesTheRestingPoseAndResetsWhenReused()
+        {
+            using var world = new World("RestingPose");
+            var entities = world.EntityManager;
+            var row = entities.CreateEntity(typeof(LocalTransform), typeof(Pose));
+            var presentation = world.CreateSystem<TlPacks.Motion.MotionPresentationSystem>();
+            foreach (var start in new[] { 5f, 0f })
+            {
+                var origin = start == 0f ? 20f : 5f;
+                entities.SetComponentData(row, LocalTransform.FromPosition(new float3(origin, 0f, 0f)));
+                var pose = new Pose { Position = new Tl.Mathematics.float3(start, 0f, 0f) };
+                entities.SetComponentData(row, pose);
+                presentation.Update(world.Unmanaged);
+                Assert.AreEqual(origin, entities.GetComponentData<LocalTransform>(row).Position.x);
+                pose.Has = 1;
+                pose.Position.x += 2f;
+                entities.SetComponentData(row, pose);
+                presentation.Update(world.Unmanaged);
+                Assert.AreEqual(origin + 2f, entities.GetComponentData<LocalTransform>(row).Position.x);
+            }
+        }
+
         [Test]
         public void StepAnchorsWithoutOriginJumpAndMoveResetsOffsetIncludingToOrigin()
         {

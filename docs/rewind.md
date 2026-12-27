@@ -115,6 +115,8 @@ requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
 if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
 ```
 
+**Motion.** When the Motion presentation pack is installed and the buffer tracks `Pose`, it also records `LocalTransform` and `SpinOnTopOfRest` on tracked entities. This keeps the displayed position and the Step anchor together across a rewind. An explicit `Keep<LocalTransform>()` also includes entities that only have a transform.
+
 **Your own components.** Name the ones your systems change, once: `buffer.Keep<LocalTransform>().Keep<Ammo>();`. Buffers, tags and components that you switch on and off work too. `Leave<T>` takes a type out. A component that was added or removed since goes back with the rest.
 
 **Characters that died.** Destroy with `TlDestroy`, on the `EntityManager` or a command buffer, in place of `DestroyEntity`. The entity and its `LinkedEntityGroup` disappear at once with the `EntityManager`, and at the end of the fixed step with a command buffer. They come back as the same `Entity` when you go to a tick where they were alive. They are destroyed for good when the buffer no longer holds such a tick. `buffer.Missing` counts entities that something destroyed another way.
