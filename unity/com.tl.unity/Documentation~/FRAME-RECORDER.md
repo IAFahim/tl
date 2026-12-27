@@ -1,6 +1,6 @@
 # Deterministic frame recorder
 
-`TlFrameRecorder` (`Tl.Unity.Editor`) records a timeline-driven scene deterministically by locking `Time.captureFramerate` to `TlProjectSettings.instance.TicksPerSecond` (60), so every rendered frame advances by one Tl tick.
+`TlFrameRecorder` (`Tl.Unity.Editor`) sets `Time.captureFramerate` to the loaded library rate, falling back to the project rate (default 60) before registration. Configure the matching ECS fixed step before recording. A mismatched step stops capture with a diagnostic.
 
 ## Menu entry
 

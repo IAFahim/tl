@@ -11,6 +11,45 @@ namespace Tl.Unity.Library.Tests
 {
     public sealed class TlLibraryTests
     {
+        [TlPresentation]
+        public struct Pose
+        {
+            public int Id;
+        }
+
+        [Test]
+        public void RoutedBlobLooksUpIndependentClocksByAuthoredStart()
+        {
+            var timeline = new global::Tl.Gen.Tlb.TypedTimeline { Name = "Pose", Duration = 100 };
+            for (var track = 0; track < 2; track++)
+            {
+                var row = new global::Tl.Gen.Tlb.TypedTrack { Type = typeof(TlNoSettings<Pose>), Name = "Pose" };
+                timeline.Tracks.Add(row);
+                row.Clips.Add(new global::Tl.Gen.Tlb.TypedClip
+                {
+                    Type = typeof(Pose), End = 75, Name = "First",
+                    Clock = track == 0 ? PresentationClock.Interpolated : PresentationClock.UnityScaled
+                });
+                row.Clips.Add(new global::Tl.Gen.Tlb.TypedClip
+                {
+                    Type = typeof(Pose), Start = 50, End = 100, Name = "Second",
+                    Clock = track == 0 ? PresentationClock.UnityUnscaled : PresentationClock.Logical
+                });
+            }
+            var bytes = global::Tl.Gen.Tlb.LibraryBake.BakeTyped(timeline);
+            using var blob = TlTimelineBlobs.Create(default, 50, "Pose", bytes, null, null);
+            ref var root = ref blob.Value;
+            Assert.AreEqual(PresentationClock.Interpolated, root.ClockAt(0, 0));
+            Assert.AreEqual(PresentationClock.UnityUnscaled, root.ClockAt(0, 50));
+            Assert.AreEqual(PresentationClock.UnityScaled, root.ClockAt(1, 0));
+            Assert.AreEqual(PresentationClock.Logical, root.ClockAt(1, 50));
+            Assert.AreEqual(PresentationClock.Logical, root.ClockAt(0, 49));
+            var first = new PresentationTime();
+            var second = new PresentationTime();
+            Assert.AreEqual(50.25, first.Sample(root.ClockAt(0, 0), 50.25, root.TickRate, 0, 0, false));
+            Assert.AreEqual(0.25, second.Sample(root.ClockAt(0, 50), 0.25, root.TickRate, 0, 0, false));
+        }
+
         [Test]
         public void AssemblesTheKindGameLibraryLikeTlbFromBlobs()
         {

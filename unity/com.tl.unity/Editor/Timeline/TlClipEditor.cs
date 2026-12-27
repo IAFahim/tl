@@ -66,6 +66,9 @@ namespace Tl.Unity.Editor
                 EditorGUILayout.HelpBox(MissingType, MessageType.Warning);
                 return;
             }
+            if (target is TlClip clip && clip.SupportsPresentation)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("clock"), new GUIContent("Presentation Clock",
+                    "Logical uses ticks. Interpolated follows the director. Unity Scaled follows timeScale. Unity Unscaled ignores timeScale. Pause freezes all clocks."));
             var precombined = Precombined((data.managedReferenceValue as TlClipData)?.ClipType);
             var end = data.GetEndProperty();
             var field = data.Copy();

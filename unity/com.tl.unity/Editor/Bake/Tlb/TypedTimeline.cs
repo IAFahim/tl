@@ -23,6 +23,11 @@ public sealed class TypedTrack
 
 public sealed class TypedClip
 {
+    public PresentationClock Clock { get; set; }
+
+    internal static bool TryClock(string? name, out PresentationClock clock) =>
+        Enum.TryParse(name, out clock) && (byte)clock <= (byte)PresentationClock.UnityUnscaled && name == clock.ToString();
+
     public string? Name { get; set; }
     public Type Type { get; set; } = null!;
     public uint Start { get; set; }
@@ -75,6 +80,7 @@ internal static class TypedBake
                     throw new BakeDiagnosticException($"missing clip type: clip {ci} on track {ti} has no type.");
                 var clip = new FastClip
                 {
+                    Clock = source.Clock,
                     Start = source.Start,
                     End = source.End,
                     ClipIndex = ci,

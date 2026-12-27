@@ -11,6 +11,11 @@ namespace Tl.Unity
     [TrackClipType(typeof(TlClip))]
     public sealed class TlTrack : TrackAsset
     {
+#if UNITY_EDITOR
+        [SerializeField, HideInInspector] internal uint bakedRate = TlPreviewHook.AuthoringRate;
+#else
+        [SerializeField, HideInInspector] internal uint bakedRate = 60;
+#endif
         [SerializeReference, HideInInspector] public TlClipData Template;
 
         [System.NonSerialized] System.Func<PlayableDirector, UnityEngine.Object, bool> hasBinding;

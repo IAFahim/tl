@@ -89,6 +89,7 @@ type Tl.Gen.Tlb.TlbTypeIdentity
   Property System.String Name
   Property System.String Namespace
 type Tl.Gen.Tlb.TypedClip
+  Property Tl.PresentationClock Clock
   Property Byte[] Data
   Property UInt32 End
   Property System.String Name

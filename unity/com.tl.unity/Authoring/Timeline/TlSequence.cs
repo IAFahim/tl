@@ -8,13 +8,28 @@ namespace Tl.Unity
 {
     internal sealed class TlSequence
     {
+        sealed class Visual
+        {
+            public readonly PresentationClock Clock;
+            public readonly ITlPresentationSampler Sampler;
+            public PresentationTime Time;
+            public int Epoch;
+
+            public Visual(PresentationClock clock, ITlPresentationSampler sampler)
+            {
+                Clock = clock;
+                Sampler = sampler;
+            }
+        }
+
         readonly struct Window
         {
             public readonly int Start, End;
             public readonly byte[] Bytes;
             public readonly TlBinding Target;
+            public readonly Visual View;
 
-            public Window(TlClipData data, int start, int end, TlBinding[] targets)
+            public Window(TlClipData data, int start, int end, TlBinding[] targets, PresentationClock clock = PresentationClock.Logical)
             {
                 Start = start;
                 End = end;
@@ -30,6 +45,8 @@ namespace Tl.Unity
                 Target = Array.Find(targets, item => item != null && item.ValueType == data.ClipType);
                 if (Target == null)
                     throw new InvalidOperationException($"Tl: bind a TlBinding<{data.ClipType.Name}> on Tl Director. ECS components and bakers require the Entities host.");
+                View = clock != PresentationClock.Logical && Target is ITlPresentationSampler sampler
+                    ? new Visual(clock, sampler) : null;
                 Bytes = new byte[data.ClipSize];
                 data.WriteClip(Bytes, 0);
             }
@@ -69,6 +86,8 @@ namespace Tl.Unity
         readonly List<(int Tick, int Index)> starts = new List<(int, int)>();
         readonly List<int> active;
         readonly TlVisibility visibility;
+        internal readonly bool HasPresentation;
+        int epoch;
         int startCursor;
         int markerCursor;
         readonly List<Window> markers = new List<Window>();
@@ -77,10 +96,65 @@ namespace Tl.Unity
         global::Tl.Playback playback;
         public int Tick { get; private set; } = -1;
 
-        static int Ticks(double seconds) => (int)Math.Round(Math.Max(0, seconds) * 60);
+        internal readonly uint Rate;
+
+#if UNITY_EDITOR
+        internal readonly bool Preview;
+        readonly TimelineAsset.DurationMode durationMode;
+        readonly double fixedDuration;
+        readonly double displayRate;
+        readonly (TrackAsset Track, int Count)[] markerSources;
+        readonly (TlMarker Marker, double Time)[] markerTimes;
+
+        internal bool GraphChanged(TimelineAsset timeline) =>
+            durationMode != timeline.durationMode || fixedDuration != timeline.fixedDuration ||
+            displayRate != timeline.editorSettings.frameRate;
+
+        internal bool NeedsRebuild(TimelineAsset timeline, bool graphChecked)
+        {
+            if (Rate != TlPreviewHook.AuthoringRate || !graphChecked && GraphChanged(timeline))
+                return true;
+            foreach (var source in markerSources)
+                if (source.Track == null || source.Track.GetMarkerCount() != source.Count)
+                    return true;
+            foreach (var item in markerTimes)
+                if (item.Marker == null || item.Marker.time != item.Time)
+                    return true;
+            return false;
+        }
+#endif
+
+        internal static uint StoredRate(TimelineAsset timeline)
+        {
+            foreach (var output in timeline.GetOutputTracks())
+                if (output is TlTrack track)
+                    return track.bakedRate;
+            if (timeline.markerTrack != null)
+                foreach (var item in timeline.markerTrack.GetMarkers())
+                    if (item is TlMarker marker)
+                        return marker.bakedRate;
+            foreach (var output in timeline.GetOutputTracks())
+                foreach (var item in output.GetMarkers())
+                    if (item is TlMarker marker)
+                        return marker.bakedRate;
+            return 60;
+        }
+
+        int Ticks(double seconds) => (int)Math.Round(Math.Max(0, seconds) * Rate);
 
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
+#if UNITY_EDITOR
+            Preview = !UnityEngine.Application.isPlaying;
+            Rate = Preview ? TlPreviewHook.AuthoringRate : StoredRate(timeline);
+            var sources = new List<(TrackAsset, int)>();
+            var times = new List<(TlMarker, double)>();
+            durationMode = timeline.durationMode;
+            fixedDuration = timeline.fixedDuration;
+            displayRate = timeline.editorSettings.frameRate;
+#else
+            Rate = StoredRate(timeline);
+#endif
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
             if (timeline.markerTrack != null)
@@ -123,7 +197,11 @@ namespace Tl.Unity
                         visibility.Add(actor, show.TargetOnly, start, end);
                     }
                     else
-                        windows.Add(new Window(data, start, end, receivers));
+                    {
+                        var window = new Window(data, start, end, receivers, ((TlClip)clip.asset).Clock);
+                        windows.Add(window);
+                        HasPresentation |= window.View != null;
+                    }
                     if (!fixedLength)
                         duration = Math.Max(duration, end);
                 }
@@ -135,6 +213,10 @@ namespace Tl.Unity
                         starts.Add((window.Start, index));
                 }
             }
+#if UNITY_EDITOR
+            markerSources = sources.ToArray();
+            markerTimes = times.ToArray();
+#endif
             starts.Sort();
             active = new List<int>(tracks.Count);
             markers = markers.OrderBy(item => item.Start).ToList();
@@ -146,6 +228,9 @@ namespace Tl.Unity
 
             void AddMarkers(TrackAsset track, TlBinding[] receivers)
             {
+#if UNITY_EDITOR
+                if (Preview) sources.Add((track, track.GetMarkerCount()));
+#endif
                 foreach (var item in track.GetMarkers())
                 {
                     if (item is TlTimelineSettings settings)
@@ -155,6 +240,9 @@ namespace Tl.Unity
                     }
                     if (item is TlMarker marker)
                     {
+#if UNITY_EDITOR
+                        if (Preview) times.Add((marker, marker.time));
+#endif
                         var tick = Ticks(marker.time);
                         if (fixedLength && tick >= duration)
                             continue;
@@ -173,6 +261,7 @@ namespace Tl.Unity
 
         void Rewind()
         {
+            epoch++;
             Tick = -1;
             markerCursor = startCursor = 0;
             active.Clear();
@@ -183,7 +272,7 @@ namespace Tl.Unity
                     target.ResetState();
         }
 
-        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token)
+        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
         {
             var goal = (int)Math.Min(definition.Duration - 1, Ticks(seconds));
             if (wrapped && Tick >= 0)
@@ -194,8 +283,58 @@ namespace Tl.Unity
             if (wrapped || goal < Tick)
                 Rewind();
             AdvanceTo(goal, owner, token);
-            if (owner.Active(token))
-                visibility?.Sample(Tick);
+            if (!owner.Active(token)) return;
+            visibility?.Sample(Tick);
+            if (!HasPresentation) return;
+            if (rebase || wrapped) epoch++;
+            var phase = Math.Max(0, seconds * Rate);
+            foreach (var index in active)
+            {
+                var track = tracks[index];
+                if (track.First < 0) continue;
+                var factor = BlendFactor(track, Tick);
+                Present(owner, track, index, track.First, 1 - factor, phase, speed);
+                if (!owner.Active(token)) return;
+                if (track.Second < 0) continue;
+                Present(owner, track, index, track.Second, factor, phase, speed);
+                if (!owner.Active(token)) return;
+            }
+        }
+
+        void Present(TlDirector owner, Track track, int index, int slot, float weight, double phase, double speed)
+        {
+            ref readonly var clip = ref track.Clips[slot];
+            var view = clip.View;
+            if (view == null) return;
+            if (clip.Target == null || !clip.Target.isActiveAndEnabled)
+            {
+                view.Time = default;
+                return;
+            }
+            var offset = Math.Max(0, phase - clip.Start);
+            var ticks = view.Time.Sample(view.Clock, offset, Rate, UnityEngine.Time.deltaTime * speed,
+                UnityEngine.Time.unscaledDeltaTime * speed, view.Epoch != epoch);
+            view.Epoch = epoch;
+            if (weight <= 0) return;
+            var sample = new PresentationSample(view.Clock, ticks, Rate, clip.Start, clip.End - clip.Start, index, slot, weight);
+            owner.SamplingPresentation = true;
+            try
+            {
+                view.Sampler.SamplePresentation(in sample, clip.Bytes);
+            }
+            finally
+            {
+                owner.SamplingPresentation = false;
+            }
+        }
+
+        static float BlendFactor(Track track, int tick)
+        {
+            if (track.Second < 0) return 0;
+            ref readonly var first = ref track.Clips[track.First];
+            ref readonly var second = ref track.Clips[track.Second];
+            var span = Math.Min(first.End, second.End) - second.Start;
+            return span <= 1 ? 0.5f : (tick - second.Start) / (float)(span - 1);
         }
 
         unsafe void AdvanceTo(int goal, TlDirector owner, int token)
@@ -228,14 +367,14 @@ namespace Tl.Unity
                     {
                         var marker = markers[markerCursor++];
                         if (marker.Target != null && marker.Target.isActiveAndEnabled)
-                            marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1);
+                            marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1, Rate);
                         if (!owner.Active(token)) return;
                     }
                 }
             }
         }
 
-        static void Sample(Track track, int tick)
+        void Sample(Track track, int tick)
         {
             var clips = track.Clips;
             if (track.Second >= 0 && clips[track.Second].End <= tick)
@@ -261,12 +400,11 @@ namespace Tl.Unity
             if (track.Second >= 0)
             {
                 ref readonly var other = ref clips[track.Second];
-                var span = Math.Min(clip.End, other.End) - other.Start;
                 next = other.Bytes;
-                factor = span <= 1 ? 0.5f : (tick - other.Start) / (float)(span - 1);
+                factor = BlendFactor(track, tick);
                 end = Math.Max(end, other.End);
             }
-            clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start);
+            clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start, Rate);
         }
     }
 }

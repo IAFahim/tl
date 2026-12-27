@@ -118,3 +118,105 @@ public struct TlTimeline : IEquatable<TlTimeline>
 
     public override int GetHashCode() => Asset.GetHashCode();
 }
+
+[AttributeUsage(AttributeTargets.Struct)]
+public sealed class TlPresentationAttribute : Attribute
+{
+}
+
+public enum PresentationClock : byte
+{
+    Logical,
+    Interpolated,
+    UnityScaled,
+    UnityUnscaled
+}
+
+public readonly struct PresentationSample(PresentationClock clock, double localTicks, uint rate, int start, int length, int track, int clip, float weight)
+{
+    public readonly PresentationClock Clock = clock;
+    public readonly double LocalTicks = localTicks;
+    public readonly uint Rate = rate;
+    public readonly int Start = start;
+    public readonly int Length = length;
+    public readonly int Track = track;
+    public readonly int Clip = clip;
+    public readonly float Weight = weight;
+    public double Seconds => LocalTicks / Rate;
+}
+
+public struct PresentationTime
+{
+    internal static int ClockLabel(int track, PresentationClock clock) => -4 - (track << 2) - (int)clock;
+
+    public static PresentationClock ClockAt(ReadOnlySpan<byte> tlb, int track, uint start) => ClockAt(tlb, track, start, 0);
+
+    public static PresentationClock ClockAt(ReadOnlySpan<byte> tlb, int track, uint start, ulong pairKey)
+    {
+        if (tlb.Length < 64 || (uint)track > 255 || Word(tlb, 0) != 0x31424C54 || Word(tlb, 48) != tlb.Length)
+            return PresentationClock.Logical;
+        var offset = Word(tlb, 44);
+        if (offset < 64 || offset > tlb.Length - 64) return PresentationClock.Logical;
+        var tail = tlb.Slice(offset);
+        if (Word(tail, 0) != 0x4D42544C) return PresentationClock.Logical;
+        var count = Word(tail, 40);
+        var table = Word(tail, 44);
+        if (table < 64 || table > tail.Length || count < 1 || count > (tail.Length - table) / 12)
+            return PresentationClock.Logical;
+        var low = 0;
+        var high = count;
+        while (low < high)
+        {
+            var mid = low + (high - low) / 2;
+            var row = table + mid * 12;
+            var key = unchecked((uint)(-4 - Word(tail, row)));
+            if (key >= 0x80000000u)
+            {
+                low = mid + 1;
+                continue;
+            }
+            var lane = (int)(key >> 2) & 255;
+            var tick = unchecked((uint)Word(tail, row + 4));
+            if (lane == track && tick == start)
+            {
+                var pair = (int)(key >> 10) - 1;
+                if (pair < 0) return (PresentationClock)(key & 3);
+                var at = Word(tlb, 28);
+                if (at < 64 || at > offset || pair >= Word(tlb, 24) || pair >= (offset - at) / 48)
+                    return PresentationClock.Logical;
+                at += pair * 48;
+                var stored = unchecked((uint)Word(tlb, at) | (ulong)(uint)Word(tlb, at + 4) << 32);
+                if (stored == pairKey) return (PresentationClock)(key & 3);
+                if (stored < pairKey) low = mid + 1;
+                else high = mid;
+                continue;
+            }
+            if (lane < track || lane == track && tick < start)
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        return PresentationClock.Logical;
+    }
+
+    static int Word(ReadOnlySpan<byte> bytes, int at) =>
+        bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16 | bytes[at + 3] << 24;
+
+    double position;
+    bool initialized;
+
+    public double Sample(PresentationClock clock, double localTicks, uint rate, double scaledDelta, double unscaledDelta, bool rebase)
+    {
+        if (clock == PresentationClock.Logical)
+            return Math.Floor(localTicks);
+        if (!initialized || rebase || clock == PresentationClock.Interpolated)
+            position = localTicks;
+        else if (clock == PresentationClock.UnityScaled)
+            position += scaledDelta * rate;
+        else if (clock == PresentationClock.UnityUnscaled)
+            position += unscaledDelta * rate;
+
+        initialized = true;
+        return position;
+    }
+}

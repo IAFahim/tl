@@ -112,7 +112,12 @@ namespace Tl.Unity
 
         public bool Restart() => SeekTo(0);
 
-        public bool SeekBy(float seconds) => SeekTo(Mathf.Max(0, State().Tick + Mathf.RoundToInt(seconds * TlBaking.TicksPerSecond)));
+        public bool SeekBy(float seconds)
+        {
+            if (!TryTimeline(out _, out var entry))
+                return false;
+            return SeekTo(Mathf.Max(0, State().Tick + Mathf.RoundToInt(seconds * entry.Blob.Value.TickRate)));
+        }
 
         public bool SeekTo(int tick)
         {
@@ -271,7 +276,7 @@ namespace Tl.Unity
                 flags += "  reverse";
             if (state.Ended)
                 flags += "  held";
-            return string.Format(CultureInfo.InvariantCulture, "{0}  tick {1} ({2:0.00} s)  speed {3:0.##}x{4}", name, state.Tick, state.Tick / (float)TlBaking.TicksPerSecond, state.Sixteenths / 16f, flags);
+            return string.Format(CultureInfo.InvariantCulture, "{0}  tick {1} ({2:0.00} s)  speed {3:0.##}x{4}", name, state.Tick, state.Tick / (float)entry.Blob.Value.TickRate, state.Sixteenths / 16f, flags);
         }
 
         static string NameOf(TlTimelineSet entry)

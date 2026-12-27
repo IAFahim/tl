@@ -446,6 +446,7 @@ namespace Tl.Unity.Editor
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
             version = version * 31 + (s_Sessions.TryGetValue(director, out var session) ? session.HierarchyVersion : s_HierarchyVersion);
             version = MixTopology(version, director.gameObject);
+            version = version * 31 + TlProjectSettings.instance.TicksPerSecond;
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)
                 version += EditorUtility.GetDirtyCount(also);

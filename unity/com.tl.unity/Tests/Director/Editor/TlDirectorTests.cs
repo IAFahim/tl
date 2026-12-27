@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 using UnityEditor;
+using Tl;
 using Tl.Generated;
 using Tl.Unity;
 using Object = UnityEngine.Object;
@@ -14,6 +15,359 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [Test]
+        public void BoundVisibilityRewindsWithFractionalPresentationAndRestoresOnStop()
+        {
+            using var scene = new LiftScene();
+            var actor = new GameObject("Actor");
+            actor.transform.SetParent(scene.Root.transform);
+            var renderer = actor.AddComponent<MeshRenderer>();
+            var receiver = actor.AddComponent<PoseReceiver>();
+            var visible = scene.Timeline.CreateTrack<TlTrack>(null, "Visible");
+            visible.Template = new Tl_Unity_Visible_TlData();
+            scene.Player.SetGenericBinding(visible, actor);
+            var window = visible.CreateClip<TlClip>();
+            window.start = 0.5;
+            window.duration = 0.5;
+            var pose = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            pose.Template = new PoseData();
+            scene.Player.SetGenericBinding(pose, actor);
+            var clip = pose.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            var asset = (TlClip)clip.asset;
+            asset.Data = new PoseData { Id = 42 };
+            asset.Clock = PresentationClock.Interpolated;
+            scene.Player.RebuildGraph();
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.IsTrue(renderer.forceRenderingOff);
+            scene.Host.Seek(0.875);
+            Assert.IsFalse(renderer.forceRenderingOff);
+            Assert.AreEqual(3, scene.Bell.Delivered);
+            scene.Host.Seek(0.25 / TlPreviewHook.AuthoringRate);
+            Assert.IsTrue(renderer.forceRenderingOff);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.AreEqual(3, scene.Bell.Delivered);
+            Assert.AreEqual(42, receiver.FirstId);
+            Assert.AreEqual(0.25, receiver.First.LocalTicks, 1e-6);
+            scene.Host.Stop();
+            Assert.IsFalse(renderer.forceRenderingOff);
+            Assert.AreEqual(0, receiver.Samples);
+        }
+
+        [TestCase(PresentationClock.UnityScaled)]
+        [TestCase(PresentationClock.UnityUnscaled)]
+        public void SkippedReceiverRebasesWithoutRedeliveringGameplay(PresentationClock clock)
+        {
+            using var scene = new LiftScene();
+            var actor = new GameObject("Pose actor");
+            actor.transform.SetParent(scene.Root.transform);
+            var receiver = actor.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            scene.Player.SetGenericBinding(track, actor);
+            Add(0, 1.25);
+            Add(1.5, 0.5);
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.Host.Seek(0.125);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            receiver.enabled = false;
+            graph.Evaluate(0.25f);
+            receiver.enabled = true;
+            graph.Evaluate(0.125f);
+            Assert.AreEqual(0.5, receiver.First.Seconds, 1e-5);
+            var applied = receiver.Applies;
+            actor.SetActive(false);
+            graph.Evaluate(0.375f);
+            var skippedThrough = scene.Host.Tick;
+            actor.SetActive(true);
+            graph.Evaluate(0.125f);
+            Assert.AreEqual(1, receiver.First.Seconds, 1e-5);
+            Assert.AreEqual(applied + scene.Host.Tick - skippedThrough, receiver.Applies);
+            Assert.AreEqual(10, scene.Bell.Delivered);
+            scene.Host.Seek(0.25);
+            Assert.AreEqual(0.25, receiver.First.Seconds, 1e-5);
+            var samples = receiver.Samples;
+            scene.Host.Seek(1.375);
+            Assert.AreEqual(samples, receiver.Samples);
+            scene.Host.Seek(1.75);
+            Assert.AreEqual(0.25, receiver.Second.Seconds, 1e-5);
+            graph.Evaluate(0.375f);
+            Assert.AreEqual(0.125, receiver.First.Seconds, 1e-5);
+            scene.Host.Stop();
+            Assert.AreEqual(0, receiver.Samples);
+            scene.Host.Play();
+            receiver.SeekOnSample = scene.Host;
+            scene.Host.Seek(0.625);
+            Assert.AreEqual(0.625, scene.Player.time, 1e-5);
+            Assert.AreEqual(0.625, receiver.First.Seconds, 1e-5);
+            receiver.SeekOnSample = null;
+            scene.Host.Seek(0.25);
+            Assert.AreEqual(0.25, receiver.First.Seconds, 1e-5);
+            var replacement = scene.Root.AddComponent<PoseReceiver>();
+            scene.Player.SetGenericBinding(track, scene.Root);
+            scene.Player.RebuildGraph();
+            scene.Player.time = 0.25;
+            scene.Host.Bind(scene.Lift, scene.Bell, replacement);
+            Assert.AreEqual(0, receiver.Samples);
+            Assert.AreEqual(0.25, replacement.First.Seconds, 1e-5);
+
+            void Add(double start, double length)
+            {
+                var clip = track.CreateClip<TlClip>();
+                clip.start = start;
+                clip.duration = length;
+                var asset = (TlClip)clip.asset;
+                asset.Data = new PoseData { Id = 17 };
+                asset.Clock = clock;
+            }
+        }
+
+        [Test]
+        public void WarmOptedInSeekAllocatesNothing()
+        {
+            using var scene = new LiftScene();
+            var receiver = scene.Root.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 2;
+            var asset = (TlClip)clip.asset;
+            asset.Data = new PoseData { Id = 41 };
+            asset.Clock = PresentationClock.UnityUnscaled;
+            scene.Player.RebuildGraph();
+            scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+            var rate = TlPreviewHook.AuthoringRate;
+            for (var i = 0; i < 64; i++) scene.Host.Seek((0.1 + i * 0.001) / rate);
+            var calls = receiver.Samples;
+            var applies = receiver.Applies;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 256; i++) scene.Host.Seek((0.17 + i * 0.001) / rate);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0, allocated);
+            Assert.AreEqual(calls + 256, receiver.Samples);
+            Assert.AreEqual(applies, receiver.Applies);
+            Assert.AreEqual(41, receiver.FirstId);
+        }
+
+        [Test]
+        public void FractionalPresentationResolvesEachReceiverAndOverlappingWindow()
+        {
+            using var scene = new LiftScene();
+            var first = scene.Root.AddComponent<PoseReceiver>();
+            var actor = new GameObject("Second");
+            actor.transform.SetParent(scene.Root.transform);
+            var second = actor.AddComponent<PoseReceiver>();
+            var rate = TlPreviewHook.AuthoringRate;
+            var lift = (TlClip)scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single().GetClips().First().asset;
+            Assert.IsFalse(lift.SupportsPresentation);
+            Assert.Throws<ArgumentException>(() => lift.Clock = PresentationClock.Interpolated);
+            var serialized = new SerializedObject(lift);
+            serialized.FindProperty("clock").intValue = (int)PresentationClock.Interpolated;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreEqual(PresentationClock.Logical, lift.Clock);
+            Add(scene.Root, 101);
+            Add(actor, 201);
+            scene.Host.Bind(scene.Lift, scene.Bell, first);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(1, first.Samples);
+            Assert.AreEqual(1, second.Samples);
+            Assert.AreEqual(101, first.FirstId);
+            Assert.AreEqual(201, second.FirstId);
+            var calls = first.Applies;
+            scene.Host.Seek(0.25 / rate);
+            Assert.AreEqual(calls, first.Applies);
+            Assert.AreEqual(0.25, first.First.LocalTicks, 1e-6);
+            Assert.AreEqual(0, scene.Bell.Delivered);
+            scene.Host.Seek(0.875);
+            Assert.AreEqual(3, scene.Bell.Delivered);
+            Assert.AreEqual(102, first.SecondId);
+            Assert.AreEqual(202, second.SecondId);
+            Assert.AreNotEqual(first.First.Track, second.First.Track);
+            Assert.AreEqual(0.875, first.First.Seconds, 1e-6);
+            Assert.AreEqual(0.875 - Math.Round(0.75 * rate) / rate, first.Second.Seconds, 1e-6);
+            Assert.AreEqual(1, first.First.Weight + first.Second.Weight, 1e-6);
+            var count = first.Samples;
+            scene.Host.Seek(1.25);
+            Assert.AreEqual(count + 1, first.Samples);
+            Assert.AreEqual(1.25 - Math.Round(0.75 * rate) / rate, first.Second.Seconds, 1e-6);
+            Assert.AreEqual(10, scene.Bell.Delivered);
+            scene.Host.Seek(0.125);
+            Assert.AreEqual(0, first.SecondId);
+            Assert.AreEqual(0.125, first.First.Seconds, 1e-6);
+            scene.Host.Stop();
+            Assert.AreEqual(0, first.Samples);
+            Assert.AreEqual(0, second.Samples);
+
+            void Add(GameObject target, int id)
+            {
+                var track = scene.Timeline.CreateTrack<TlTrack>(null, target.name);
+                track.Template = new PoseData();
+                scene.Player.SetGenericBinding(track, target);
+                Create(0, id, PresentationClock.Interpolated);
+                Create(0.75, id + 1, PresentationClock.UnityUnscaled);
+
+                void Create(double start, int key, PresentationClock clock)
+                {
+                    var clip = track.CreateClip<TlClip>();
+                    clip.start = start;
+                    clip.duration = 1;
+                    var asset = (TlClip)clip.asset;
+                    asset.Data = new PoseData { Id = key };
+                    Assert.IsTrue(asset.SupportsPresentation);
+                    asset.Clock = clock;
+                }
+            }
+        }
+
+        [Test]
+        public void ProjectRateBareReimportKeepsNestedTracksAndMarkersOnTheirOwnClocks()
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlBareClock" + Guid.NewGuid().ToString("N")));
+            try
+            {
+                TlPreviewHook.AuthoringRate = 60;
+                var empty = Create("Empty");
+                Assert.AreEqual(60u, TlSequence.StoredRate(empty));
+                TlPreviewHook.AuthoringRate = 50;
+                var mixed = Create("Mixed");
+                mixed.editorSettings.frameRate = 24;
+                var group = mixed.CreateTrack<GroupTrack>(null, "Group");
+                var nested = mixed.CreateTrack<TlTrack>(group, "Lift");
+                nested.Template = new Tl_Unity_Lift_TlData();
+                nested.CreateClip<TlClip>().duration = 2;
+                mixed.CreateMarkerTrack();
+                mixed.markerTrack.CreateMarker<TlMarker>(1).Data = new DirectorExample_Bell_TlMarkerData { Rings = 3 };
+                Save(mixed);
+                TlPreviewHook.AuthoringRate = 120;
+                var markerOnly = Create("Bells");
+                markerOnly.CreateMarkerTrack();
+                markerOnly.markerTrack.CreateMarker<TlMarker>(1).Data = new DirectorExample_Bell_TlMarkerData { Rings = 7 };
+                Save(markerOnly);
+                TlPreviewHook.AuthoringRate = 60;
+                var first = Reload("Mixed");
+                var second = Reload("Bells");
+                Assert.AreEqual(50u, TlSequence.StoredRate(first));
+                Assert.AreEqual(120u, TlSequence.StoredRate(second));
+                Assert.AreEqual(24d, first.editorSettings.frameRate, 1e-9);
+                Assert.AreEqual(2d, first.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().duration, 1e-9);
+                Assert.AreEqual(50u, ((TlMarker)first.markerTrack.GetMarker(0)).bakedRate);
+                Assert.AreEqual(60u, TlSequence.StoredRate(Reload("Empty")));
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+                AssetDatabase.DeleteAsset(folder);
+            }
+
+            TimelineAsset Create(string name)
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/" + name + ".playable");
+                return timeline;
+            }
+
+            void Save(TimelineAsset timeline)
+            {
+                EditorUtility.SetDirty(timeline);
+                AssetDatabase.SaveAssetIfDirty(timeline);
+            }
+
+            TimelineAsset Reload(string name)
+            {
+                var path = folder + "/" + name + ".playable";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                return AssetDatabase.LoadAssetAtPath<TimelineAsset>(path);
+            }
+        }
+
+        [TestCase(50u)]
+        [TestCase(60u)]
+        [TestCase(120u)]
+        public void ProjectRateReplaysMarkersOnceOnSeekPauseAndRewind(uint rate)
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = rate;
+                using var scene = new LiftScene();
+                scene.Timeline.editorSettings.frameRate = 24;
+                scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+                scene.Timeline.fixedDuration = 2;
+                var delivered = scene.Bell.Delivered;
+                var expected = delivered;
+                var previous = 0;
+                foreach (var seconds in new[] { 0d, 0.5, 0.75, 0.75, 1, 1.5, 0.5, 1.5 })
+                {
+                    scene.Host.Seek(seconds);
+                    Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick);
+                    var rings = seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10;
+                    Assert.AreEqual(rings, scene.Bell.Rings);
+                    expected += rings < previous ? rings : rings - previous;
+                    previous = rings;
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Seek at " + seconds);
+                    scene.Host.Pause();
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Pause at " + seconds);
+                    scene.Player.Evaluate();
+                    Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick, "Native tick at " + seconds + ", director time " + scene.Player.time);
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Native Evaluate at " + seconds);
+                    Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
+                }
+                Assert.AreEqual(delivered + 20, scene.Bell.Delivered);
+                scene.Host.Seek(2 - 1d / rate);
+                Assert.AreEqual(2 * rate - 1, scene.Host.Tick);
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+            }
+        }
+
+        [Test]
+        public void ProjectRateRefreshesAnAlreadyBoundDirectorAfterEdits()
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 50;
+                using var scene = new LiftScene();
+                scene.Host.Seek(1.5);
+                Assert.AreEqual(61, scene.Host.Tick);
+                scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+                scene.Timeline.fixedDuration = 2;
+                scene.Host.Seek(1.5);
+                Assert.AreEqual(75, scene.Host.Tick);
+                scene.Host.Seek(2);
+                Assert.AreEqual(99, scene.Host.Tick);
+                scene.Timeline.fixedDuration = 3;
+                scene.Host.Seek(2);
+                Assert.AreEqual(100, scene.Host.Tick);
+                scene.Timeline.editorSettings.frameRate = 24;
+                scene.Host.Seek(1);
+                Assert.AreEqual(50, scene.Host.Tick);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                scene.Timeline.markerTrack.GetMarker(0).time = 1.75;
+                scene.Host.Seek(1);
+                Assert.AreEqual(7, scene.Bell.Rings);
+                TlPreviewHook.AuthoringRate = 120;
+                scene.Host.Seek(1);
+                Assert.AreEqual(120, scene.Host.Tick);
+                scene.Host.Seek(1.75);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                scene.Host.Seek(3);
+                Assert.AreEqual(359, scene.Host.Tick);
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+            }
+        }
+
         [Test]
         public void VisibleSerializedWindowsScrubReversiblyWithoutWarmAllocations()
         {

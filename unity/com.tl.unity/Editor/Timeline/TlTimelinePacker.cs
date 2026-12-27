@@ -315,7 +315,7 @@ namespace Tl.Unity.Editor
                     foreach (var target in TlDirectorTimelines.IdFields(data))
                         if (!refs.Contains(target))
                             refs.Add(target);
-                    var typedClip = new TypedClip { Name = clip.displayName, Type = clipType, Start = start, End = end };
+                    var typedClip = new TypedClip { Clock = ((TlClip)clip.asset).Clock, Name = clip.displayName, Type = clipType, Start = start, End = end };
                     typedTrack.Clips.Add(typedClip);
                     written.Add((typedClip, data));
                     typed.Duration = Math.Max(typed.Duration, end);

@@ -681,8 +681,10 @@ public struct TallySum
 }
 
 [TimelineSystemMember(typeof(TallySystem))]
-public struct TallyTrack : ITrack<TallyTrack, TallyClip>, IBlend<TallyClip>
+public struct TallyTrack : ITrack<TallyTrack, TallyClip>, IBlend<TallyClip>, IBlend<Pose>
 {
+    public void Blend(in Pose first, in Pose second, float factor, out Pose result) => result = first;
+
     public void Blend(in TallyClip first, in TallyClip second, float factor, out TallyClip result) => result = first;
 
     [Feeds(typeof(TallySum))]
