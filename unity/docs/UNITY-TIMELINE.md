@@ -54,9 +54,10 @@ or a bake from before a script change, is refused with one console error and the
 ## Preview without Play
 
 When the Timeline window previews (playhead dragged, clip edited), `TlTrack`'s mixer asks Tl to show the object at the playhead tick. Tl
-bakes the object into a private world (cached until something changes), runs the real Tl systems and every system in `TlSimulationGroup`
-for the ticks up to the playhead, and writes the object's resulting position, rotation and scale onto its Transform. Timeline restores the
-Transform when preview ends; the scene is not marked changed.
+bakes the object and its bound actors into a private world (cached until something changes), runs the real Tl systems and every system in
+`TlSimulationGroup` for the ticks up to the playhead, writes resulting positions, rotations and scales onto their Transforms, and notifies
+pack preview hooks (`MotionTintPreview`) for the director and every explicit bound actor with its owned child renderers. Timeline restores
+Transforms and preview hooks restore prior `MaterialPropertyBlock` state when preview ends or aborts; the scene is not marked changed.
 
 Not previewed unless a package adds it: components other than the object's own Transform, systems outside `TlSimulationGroup` (physics, transform hierarchy,
 other packages), children of the object, and objects in a closed SubScene. The Scene view shows the preview; the Game view in Edit mode

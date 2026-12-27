@@ -23,6 +23,7 @@
     "Unity.Mathematics",
     "Unity.Transforms",
     "Unity.Timeline",
+    "Unity.Timeline.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
