@@ -275,7 +275,7 @@ namespace TlPacks.Tests
             data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         }
 
-        static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames)
+        static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames, Action cleanup = null)
         {
             using var baked = new Baked(root);
             using var world = new World("TlMotionPresentationTest");
@@ -292,21 +292,28 @@ namespace TlPacks.Tests
             var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
             var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
             ushort id = 0;
-            for (var frame = 0; frame < frames; frame++)
+            try
             {
-                world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60));
-                if (frame > 0)
-                    onFrame(world, entities, row, id, frame);
-                init.Update();
-                if (frame == 0)
+                for (var frame = 0; frame < frames; frame++)
                 {
-                    var set = entities.GetBuffer<TlTimelineSet>(row, true);
-                    id = set[0].Id;
-                    Assert.AreNotEqual((ushort)0, id);
-                    onFrame(world, entities, row, id, frame);
+                    world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60));
+                    if (frame > 0)
+                        onFrame(world, entities, row, id, frame);
+                    init.Update();
+                    if (frame == 0)
+                    {
+                        var set = entities.GetBuffer<TlTimelineSet>(row, true);
+                        id = set[0].Id;
+                        Assert.AreNotEqual((ushort)0, id);
+                        onFrame(world, entities, row, id, frame);
+                    }
+                    group.Update();
+                    entities.CompleteAllTrackedJobs();
                 }
-                group.Update();
-                entities.CompleteAllTrackedJobs();
+            }
+            finally
+            {
+                cleanup?.Invoke();
             }
         }
 
@@ -349,6 +356,87 @@ namespace TlPacks.Tests
                     Assert.AreEqual(positions[frame - 60], entities.GetComponentData<LocalTransform>(row).Position, "replayed frame " + (frame - 60));
                 if (frame == 150) history.Dispose(entities);
             }, 151);
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void SnapshotDuringStepRestoresEveryShownPosition(bool restoreTransform, bool moveAfterStep)
+        {
+            _timeline = FixedTimeline("SaveStep", 2.0);
+            AddStep(_timeline, 0, 1, new Tl.Mathematics.float3(6f, 0f, 0f));
+            if (moveAfterStep)
+                AddMove(_timeline, 1, 0.5, new Tl.Mathematics.float3(20f), new Tl.Mathematics.float3(30f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var positions = new float3[92];
+            var snapshot = TimelineSnapshot.Create();
+            var snapshotter = default(TimelineSnapshotter);
+            var saved = default(LocalTransform);
+            var neighbor = Entity.Null;
+            try
+            {
+                RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, _, frame) =>
+                {
+                    if (frame == 30)
+                    {
+                        neighbor = entities.CreateEntity(typeof(Playback), typeof(LocalTransform));
+                        saved = entities.GetComponentData<LocalTransform>(row);
+                        Assert.Greater(saved.Position.x, 10f);
+                        Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                    }
+                    if (frame >= 30 && frame <= 91)
+                        positions[frame] = entities.GetComponentData<LocalTransform>(row).Position;
+                    if (frame == 90 && moveAfterStep) AssertNear(new float3(20f + 10f * (29f / 30f)), positions[90]);
+                    if (frame == 91)
+                    {
+                        if (moveAfterStep) Assert.AreEqual(positions[90], positions[91], "the gap holds the last sampled Move position");
+                        entities.SetComponentData(neighbor, LocalTransform.FromPosition(new float3(70f)));
+                        Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                        Assert.AreEqual(new float3(70f), entities.GetComponentData<LocalTransform>(neighbor).Position);
+                        if (restoreTransform) entities.SetComponentData(row, saved);
+                    }
+                    if (frame >= 91)
+                        Assert.AreEqual(positions[frame - 61], entities.GetComponentData<LocalTransform>(row).Position, "restored frame " + (frame - 61));
+                }, 153, () => snapshotter.Dispose());
+            }
+            finally
+            {
+                snapshot.Dispose();
+            }
+        }
+
+        [TestCase(50f)]
+        [TestCase(16f)]
+        public void ReusedActorStartsStepOnTheResetTick(float origin)
+        {
+            _timeline = FixedTimeline("ReuseStep", 2.0);
+            AddStep(_timeline, 0, 1, new Tl.Mathematics.float3(6f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var positions = new float3[61];
+            RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                var position = entities.GetComponentData<LocalTransform>(row).Position;
+                if (frame <= 60) positions[frame] = position;
+                if (frame == 68)
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Stop(0, id));
+                if (frame == 70)
+                {
+                    AssertNear(new float3(16f, 0f, 0f), position);
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(origin, 0f, 0f)));
+                    entities.SetComponentData(row, default(Pose));
+                    entities.SetComponentData(row, default(TlPacks.Motion.SpinOnTopOfRest));
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Start(0, id, 0));
+                }
+                if (frame > 70)
+                    AssertNear(new float3(origin + positions[frame - 70].x - 10f, 0f, 0f), position, message: "reused frame " + (frame - 70));
+            }, 131);
         }
 
         [Test]
@@ -416,6 +504,84 @@ namespace TlPacks.Tests
                 if (frame == 120)
                     AssertNear(new float3(4f, 1f, 0f), position, message: "Step re-anchors after Move");
             }, 121);
+        }
+
+        [Test]
+        public void AppliedMoveResetsAnchorOnceEvenWhenStepCancelsItsDisplacement()
+        {
+            _timeline = FixedTimeline("Cancellation", 2.0);
+            AddStep(_timeline, 0, 0.5, new Tl.Mathematics.float3(3f, 0f, 0f));
+            AddMove(_timeline, 1, 1.0 / 60, new Tl.Mathematics.float3(7f, 0f, 0f), new Tl.Mathematics.float3(7f, 0f, 0f));
+            AddStep(_timeline, 59.0 / 60, 2.0 / 60, new Tl.Mathematics.float3(-4f, 0f, 0f));
+            AddStep(_timeline, 1.5, 0.25, new Tl.Mathematics.float3(-3f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, _, frame) =>
+            {
+                if (frame == 60 || frame == 61)
+                {
+                    var pose = entities.GetComponentData<Pose>(row);
+                    Assert.AreEqual(1, pose.Has);
+                    Assert.AreEqual(3f, pose.Position.x, 0.001f);
+                    AssertNear(new float3(frame == 60 ? 13f : 3f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                    if (frame == 61)
+                        entities.SetComponentData(row, LocalTransform.FromPosition(new float3(20f, 0f, 0f)));
+                }
+                if (frame == 62)
+                    AssertNear(new float3(20f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                if (frame == 110)
+                    AssertNear(new float3(17f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+            }, 111);
+        }
+
+        [Test]
+        public void MoveMatchingThePreviousStepClearsOnlyItsOwnAnchor()
+        {
+            _timeline = FixedTimeline("CoincidentMove", 2.0);
+            AddStep(_timeline, 0, 0.5, new Tl.Mathematics.float3(3f, 0f, 0f));
+            AddMove(_timeline, 1, 1, new Tl.Mathematics.float3(3f, 0f, 0f), new Tl.Mathematics.float3(3f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var paused = Entity.Null;
+            var disabled = Entity.Null;
+            var future = Entity.Null;
+            RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                if (frame == 40)
+                {
+                    AssertNear(new float3(13f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                    paused = entities.Instantiate(row);
+                    disabled = entities.Instantiate(row);
+                    future = entities.Instantiate(row);
+                    entities.GetBuffer<TimelineRequest>(future).Add(TimelineRequest.Pause(0, id));
+                    entities.SetComponentEnabled<MotionPositionEnabled>(disabled, false);
+                }
+                if (frame == 65)
+                {
+                    AssertNear(new float3(3f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                    AssertNear(new float3(13f, 0f, 0f), entities.GetComponentData<LocalTransform>(disabled).Position);
+                    AssertNear(new float3(13f, 0f, 0f), entities.GetComponentData<LocalTransform>(future).Position);
+                    entities.GetBuffer<TimelineRequest>(paused).Add(TimelineRequest.Pause(0, id));
+                }
+                if (frame == 68)
+                {
+                    Assert.IsTrue(entities.IsComponentEnabled<MotionPositionActive>(paused));
+                    entities.SetComponentData(paused, LocalTransform.FromPosition(new float3(19f, 0f, 0f)));
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(23f, 0f, 0f)));
+                    entities.SetComponentEnabled<MotionPositionEnabled>(disabled, true);
+                }
+                if (frame == 71)
+                {
+                    AssertNear(new float3(3f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                    AssertNear(new float3(19f, 0f, 0f), entities.GetComponentData<LocalTransform>(paused).Position);
+                    AssertNear(new float3(3f, 0f, 0f), entities.GetComponentData<LocalTransform>(disabled).Position);
+                    AssertNear(new float3(13f, 0f, 0f), entities.GetComponentData<LocalTransform>(future).Position);
+                }
+            }, 72);
         }
 
         [Test]

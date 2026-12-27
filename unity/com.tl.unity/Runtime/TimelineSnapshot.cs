@@ -113,7 +113,7 @@ namespace Tl.Unity
 
         private struct SnapshotType
         {
-            public TypeIndex TypeIndex;
+            public TypeIndex TypeIndex, RequiredColumn;
             public int ElementSize, LegacyElementSize;
             public byte Flags;
 
@@ -122,7 +122,7 @@ namespace Tl.Unity
             public bool Valid => TypeIndex != TypeIndex.Null;
         }
 
-        private byte _queriesCreated;
+        private World _queryWorld;
         private byte _schemaBuilt;
         private uint _builtGeneration;
         private EntityQuery _playbacks;
@@ -738,15 +738,18 @@ namespace Tl.Unity
 
         public void Dispose()
         {
-            if (_queriesCreated == 0)
+            if (_queryWorld == null)
                 return;
 
-            _playbacks.Dispose();
-            _library.Dispose();
-            _step.Dispose();
-            _dense.Dispose();
-            _clock.Dispose();
-            _closed.Dispose();
+            if (_queryWorld.IsCreated)
+            {
+                _playbacks.Dispose();
+                _library.Dispose();
+                _step.Dispose();
+                _dense.Dispose();
+                _clock.Dispose();
+                _closed.Dispose();
+            }
 
             if (_entries.IsCreated) _entries.Dispose();
             if (_actives.IsCreated) _actives.Dispose();
@@ -759,9 +762,9 @@ namespace Tl.Unity
 
         private void EnsureSchema(EntityManager manager, KindRegistry registry = null)
         {
-            if (_queriesCreated == 0)
+            if (_queryWorld == null)
             {
-                _queriesCreated = 1;
+                _queryWorld = manager.World;
                 const EntityQueryOptions every = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab;
                 _playbacks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(every).Build(manager);
                 _library = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineLibrary>().Build(manager);
@@ -809,6 +812,16 @@ namespace Tl.Unity
                     if (!ContainsType(_columns, st.TypeIndex))
                         _columns.Add(st);
                 }
+            }
+
+            foreach (var pair in registry.RewindCompanions)
+            {
+                var column = ComponentType.ReadOnly(pair.Column).TypeIndex;
+                if (!ContainsType(_columns, column)) continue;
+                var companion = DescribeComponent(pair.Companion, typeof(IEnableableComponent).IsAssignableFrom(pair.Companion));
+                if (ContainsType(_columns, companion.TypeIndex)) continue;
+                companion.RequiredColumn = column;
+                _columns.Add(companion);
             }
 
             for (var e = 0; e < registry.EventBuffers.Count; e++)
@@ -964,9 +977,16 @@ namespace Tl.Unity
                     index.WorkerCache[t].Flags = 0;
         }
 
+        private static bool HasRequiredColumn(EntityManager manager, in ArchetypeChunk chunk, in SnapshotType st)
+        {
+            if (st.RequiredColumn == TypeIndex.Null) return true;
+            var column = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(st.RequiredColumn));
+            return chunk.Has(ref column);
+        }
+
         private static void CaptureDynamicComponent(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref NativeList<byte> data)
         {
-            if (!st.Valid)
+            if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
             {
                 WriteByte(ref data, 0);
                 return;
@@ -1000,7 +1020,7 @@ namespace Tl.Unity
                 return false;
             if (!present && !(apply && active))
                 return true;
-            if (!st.Valid)
+            if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
                 return false;
 
             var type = apply ? ComponentType.ReadWrite(st.TypeIndex) : ComponentType.ReadOnly(st.TypeIndex);
