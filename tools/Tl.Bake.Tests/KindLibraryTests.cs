@@ -465,6 +465,16 @@ public class KindLibraryTests
     }
 
     [Fact]
+    public void ProductionAssembliesFillAll64KindsAndFailOnTheNextOne()
+    {
+        var kinds = Enumerable.Range(0, 65).Select(i => Broken($"Track{i:D2}", ApplyAndCombine, KindEntries.Spans, null, false)).ToArray();
+        Assert.Equal(64, KindCatalog.Discover(kinds.Take(64)).Kinds.Count);
+        var error = Assert.Throws<BakeDiagnosticException>(() => KindCatalog.Discover(kinds));
+        Assert.Contains("Broken.Track64", error.Message);
+        Assert.Contains("more than 64 kinds", error.Message);
+    }
+
+    [Fact]
     public void DiagnosticsNameTheTypeMethodAndRepair()
     {
         Assert.Contains("needs public static Apply", Assert.Throws<BakeDiagnosticException>(() => KindCatalog.Discover([Broken("NoApply", (_, _) => { }, KindEntries.Spans, null, false)])).Message);

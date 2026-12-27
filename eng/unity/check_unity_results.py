@@ -7,11 +7,22 @@ def check(report, mode, packs):
     for message in report.iter("message"):
         if "more kinds than Tl allows" in "".join(message.itertext()):
             raise ValueError(f"{mode} exceeded the 64-kind limit and omitted test kinds")
-    if mode == "EditMode" and packs == "1":
-        passed = [case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"]
+    if mode != "EditMode":
+        return
+    passed = {case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"}
+    if packs == "1":
         for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/Tests/*.asmdef"):
             if not any(name.startswith(assembly.stem + ".") for name in passed):
                 raise ValueError(f"No passing tests for {assembly.stem}")
+        required = ("Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind",)
+    else:
+        required = (
+            "Tl.Unity.Tracks.Tests.TlTimelineSnapshotTests.KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations",
+            "Tl.Unity.Record.Tests.TlFrameRecorderTests.RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics",
+        )
+    for test in required:
+        if test not in passed:
+            raise ValueError(f"{mode} needs a passing {test}")
 
 
 if __name__ == "__main__":

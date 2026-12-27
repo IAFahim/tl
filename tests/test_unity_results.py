@@ -23,9 +23,21 @@ class UnityResultsTests(unittest.TestCase):
             with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "64-kind"):
                 check(self.report, mode, "0")
 
+    def test_core_needs_the_snapshot_and_recording_with_test_kinds(self):
+        snapshot = tree.SubElement(self.report, "test-case", fullname="Tl.Unity.Tracks.Tests.TlTimelineSnapshotTests.KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations", result="Passed")
+        tree.SubElement(self.report, "test-case", fullname="Tl.Unity.Record.Tests.TlFrameRecorderTests.RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics", result="Passed")
+        check(self.report, "EditMode", "0")
+        snapshot.set("result", "Skipped")
+        with self.assertRaisesRegex(ValueError, "Snapshot"):
+            check(self.report, "EditMode", "0")
+
     def test_all_pack_run_needs_every_pack_suite(self):
+        catalog = tree.SubElement(self.report, "test-case", fullname="Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind", result="Skipped")
         for assembly in (Path(__file__).resolve().parents[1] / "packs").glob("*/Tests/*.asmdef"):
             tree.SubElement(self.report, "test-case", fullname=f"{assembly.stem}.Library.Run", result="Passed")
+        with self.assertRaisesRegex(ValueError, "EveryInstalledPackKind"):
+            check(self.report, "EditMode", "1")
+        catalog.set("result", "Passed")
         check(self.report, "EditMode", "1")
         self.report[-1].set("result", "Skipped")
         with self.assertRaisesRegex(ValueError, "No passing tests for Tl.Pack"):

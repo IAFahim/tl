@@ -23,6 +23,18 @@ namespace Tl.Pack.Motion.Tests
     {
         const ulong CliHash = 8135196821926729955UL;
 
+        [Test]
+        public void TheTimelineCatalogIncludesEveryInstalledPackKind()
+        {
+            var registry = TimelineKindSets.Registry;
+            var names = TlTimelinePacker.Catalog.Names;
+            Assert.LessOrEqual(names.Count, 64);
+            CollectionAssert.Contains(names, typeof(MotionPosition).FullName);
+            for (var i = 0; i < registry.Count; i++)
+                if (registry.SourceOf(i).StartsWith("Tl.Pack.", System.StringComparison.Ordinal))
+                    CollectionAssert.Contains(names, registry[i].Name, registry.SourceOf(i));
+        }
+
         static T Add<T>(TimelineAsset timeline, string menu, double start = 0) where T : TlClipData
         {
             var stub = TypeCache.GetTypesDerivedFrom<TlMenuTrack>().Single(type =>

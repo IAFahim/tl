@@ -24,17 +24,17 @@ if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
 fi
 platform=""
 packages=""
-testables='"com.tl.unity"'
+testables=""
 manifests=()
 case "${TL_UNITY_PACKS:-0}" in
-  0) ;;
+  0) testables='"com.tl.unity"' ;;
   1) manifests+=("$root"/packs/*/package.json) ;;
   *) echo "TL_UNITY_PACKS must be 0 or 1" >&2; exit 2 ;;
 esac
 for manifest in "${manifests[@]}"; do
   name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
   packages="$packages    \"$name\": \"file:$(native "$(dirname "$manifest")")\","$'\n'
-  testables="$testables, \"$name\""
+  testables="${testables:+$testables, }\"$name\""
 done
 if [ "$(uname -s)" = Linux ]; then
   platform=$',\n    "com.unity.sdk.linux-x86_64": "1.1.1",\n    "com.unity.toolchain.linux-x86_64-linux": "1.1.1"'
