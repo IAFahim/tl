@@ -1,9 +1,10 @@
-#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
+#endif
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -18,6 +19,7 @@ namespace Tl.Unity.Editor
     {
         internal const string ProjectFile = "tl.project.json";
 
+#if TL_ENTITIES || TL_STANDIN
         [MenuItem("Tl/Export Library")]
         static void ExportSelected()
         {
@@ -33,6 +35,7 @@ namespace Tl.Unity.Editor
             var names = Export(timelines, path);
             Debug.Log("Tl exported " + names.Count + " timelines to " + path + ": " + string.Join(", ", names));
         }
+#endif
 
         public static bool CanExport
         {
@@ -136,7 +139,7 @@ namespace Tl.Unity.Editor
         static List<(string name, string json)> PrepareVariants(IEnumerable<(TimelineAsset timeline, TlTrackRoute route)> variants, out List<string> names, out string[] channelNames, out uint rate)
         {
             rate = TlProjectSettings.instance.TicksPerSecond;
-            var baker = new TlBaker(null, Entity.Null, new HashSet<ComponentType>(), null);
+            var baker = default(TlBaker);
             names = new List<string>();
             var files = new List<(string name, string json)>();
             var chained = new SortedSet<string>(StringComparer.Ordinal);
@@ -370,6 +373,7 @@ namespace Tl.Unity.Editor
 
         static string TypeName(global::Tl.ParamType type) => type == global::Tl.ParamType.Float ? "float" : type == global::Tl.ParamType.Int ? "int" : "bool";
 
+#if TL_ENTITIES || TL_STANDIN
         internal static byte[] WithoutParams(byte[] project, List<(string name, global::Tl.ParamType type)> declared)
         {
             var root = System.Text.Json.Nodes.JsonNode.Parse(project) as System.Text.Json.Nodes.JsonObject;
@@ -626,6 +630,7 @@ namespace Tl.Unity.Editor
                                 link.SetValue(data, chain.param);
                         }
                         ((TlClip)item.asset).Data = data;
+                        ((TlClip)item.asset).Clock = clip.Clock;
                         EditorUtility.SetDirty(item.asset);
                     }
                     EditorUtility.SetDirty(lane);
@@ -787,6 +792,6 @@ namespace Tl.Unity.Editor
                     blob.Dispose();
             }
         }
+#endif
     }
 }
-#endif

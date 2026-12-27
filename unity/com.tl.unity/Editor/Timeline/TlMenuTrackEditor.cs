@@ -14,11 +14,15 @@ namespace Tl.Unity.Editor
     public sealed class TlTargetTrackEditor : TrackEditor
     {
         public static event Func<TlTrack, GameObject, Type> MissingComponent;
+        internal static event Func<PlayableDirector, string, Type, GameObject, bool, string> TrackProblem;
 
         public static string Problem(PlayableDirector director, TlTrack track, out Type missing)
-            => Problem(director, track, TlTrack.TargetOf(director, track), out missing);
+            => Problem(director, track, TlTrack.TargetOf(director, track), false, out missing);
 
         internal static string Problem(PlayableDirector director, TlTrack track, GameObject actor, out Type missing)
+            => Problem(director, track, actor, false, out missing);
+
+        internal static string Problem(PlayableDirector director, TlTrack track, GameObject actor, bool baking, out Type missing)
         {
             missing = null;
             if (track == null || track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
@@ -30,7 +34,18 @@ namespace Tl.Unity.Editor
                     ? "Enable " + assigned.name + " for " + track.name + " (" + clip.Name + "). This track is skipped."
                     : "Assign an active Target for " + track.name + " (" + clip.Name + "). This track is skipped.";
             }
-            if (director.TryGetComponent<TlDirector>(out _))
+            if (clip == typeof(Visible))
+            {
+#if TL_ENTITIES && !TL_GRAPHICS
+                if (director != null && !director.TryGetComponent<TlDirector>(out _))
+                    return track.name + " needs Entities Graphics (com.unity.entities.graphics) for Visible in a SubScene.";
+#endif
+                foreach (var window in track.GetClips())
+                    if ((window.asset as TlClip)?.Data is global::Tl.Generated.Tl_Unity_Visible_TlData data && data.TargetOnly && actor.GetComponent<Renderer>() == null)
+                        return track.name + " needs a Renderer on " + actor.name + ". Clear Target Only to include its children.";
+                return actor.GetComponentInChildren<Renderer>(true) == null ? track.name + " needs a Renderer on " + actor.name + " or its children." : null;
+            }
+            if (director != null && director.TryGetComponent<TlDirector>(out _))
             {
                 if (director.GetGenericBinding(track) == null) return null;
                 foreach (var receiver in actor.GetComponents<TlBinding>())
@@ -45,12 +60,23 @@ namespace Tl.Unity.Editor
                 if (missing == null)
                     return track.name + " (" + clip.Name + ") needs a TlBinding<" + clip.Name + "> on " + actor.name + ".";
             }
-            else if (MissingComponent != null)
+            else
             {
-                foreach (Func<TlTrack, GameObject, Type> check in MissingComponent.GetInvocationList())
+                if (MissingComponent != null)
                 {
-                    missing = check(track, actor);
-                    if (missing != null) break;
+                    foreach (Func<TlTrack, GameObject, Type> check in MissingComponent.GetInvocationList())
+                    {
+                        missing = check(track, actor);
+                        if (missing != null) break;
+                    }
+                }
+                if (missing == null && TrackProblem != null)
+                {
+                    foreach (Func<PlayableDirector, string, Type, GameObject, bool, string> check in TrackProblem.GetInvocationList())
+                    {
+                        var problem = check(director, track.name, clip, actor, baking);
+                        if (problem != null) return problem;
+                    }
                 }
             }
             return missing == null ? null : track.name + " (" + clip.Name + ") needs " + missing.Name + " on " + actor.name + ".";

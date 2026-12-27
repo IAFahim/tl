@@ -16,7 +16,11 @@ namespace Tl.Unity
         ulong frame;
         double lastTime;
         TlSequence sequence;
+#if UNITY_EDITOR
+        TlSequence checkedGraph;
+#endif
         int generation;
+        internal bool SamplingPresentation;
         volatile bool bindingsChanged;
         string bindingError;
 
@@ -57,13 +61,38 @@ namespace Tl.Unity
             Play();
         }
 
-        public void Pause() => Director.Pause();
+        public void Pause()
+        {
+            if (Director.state == PlayState.Playing)
+                Director.Pause();
+        }
         public void Resume() => Director.Resume();
 
         public void Seek(double seconds)
         {
-            Director.time = seconds;
-            Evaluate();
+            if (SamplingPresentation) return;
+            var player = Director;
+#if UNITY_EDITOR
+            if (sequence != null && sequence.Preview && asset == player.playableAsset)
+            {
+                if (sequence.GraphChanged(asset))
+                    player.RebuildGraph();
+                else
+                    checkedGraph = sequence;
+            }
+            try
+            {
+#endif
+                player.time = seconds;
+                if (isActiveAndEnabled && player.playableAsset != null)
+                    player.Evaluate();
+#if UNITY_EDITOR
+            }
+            finally
+            {
+                checkedGraph = null;
+            }
+#endif
         }
 
         public void Stop()
@@ -115,6 +144,7 @@ namespace Tl.Unity
 
         internal void Process(Playable source, FrameData info)
         {
+            if (SamplingPresentation) return;
             if (bindingsChanged)
             {
                 bindingsChanged = false;
@@ -122,7 +152,8 @@ namespace Tl.Unity
             }
             if (!isActiveAndEnabled)
                 return;
-            var current = Director.playableAsset as TimelineAsset;
+            var player = Director;
+            var current = player.playableAsset as TimelineAsset;
             if (!source.Equals(root) || asset != current)
             {
                 Release();
@@ -134,11 +165,18 @@ namespace Tl.Unity
             frame = info.frameId;
             if (bindingError != null || asset == null)
                 return;
+#if UNITY_EDITOR
+            if (sequence != null && sequence.Preview && sequence.NeedsRebuild(asset, sequence == checkedGraph))
+            {
+                sequence.Reset();
+                sequence = null;
+            }
+#endif
             if (sequence == null)
             {
                 try
                 {
-                    sequence = new TlSequence(asset, bindings, Director);
+                    sequence = new TlSequence(asset, bindings, player);
                 }
                 catch (InvalidOperationException problem)
                 {
@@ -148,13 +186,19 @@ namespace Tl.Unity
                 }
             }
             var time = source.GetTime();
-            var wrapped = info.timeLooped || time < lastTime && info.deltaTime > 0 && info.effectiveSpeed > 0
-                && Director.extrapolationMode == DirectorWrapMode.Loop
-                && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration();
+            var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
+                && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
             lastTime = time;
-            sequence.Evaluate(time, wrapped, this, generation);
+            if (!sequence.HasPresentation)
+            {
+                sequence.Evaluate(time, wrapped, this, generation);
+                return;
+            }
+            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
+            var speed = player.state == PlayState.Playing ? info.effectiveSpeed : 0;
+            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
         }
 
-        internal bool Active(int token) => generation == token && isActiveAndEnabled;
+        internal bool Active(int token) => generation == token;
     }
 }

@@ -19,8 +19,6 @@ For [GameObject playback](https://github.com/IAFahim/tl/blob/main/unity/com.tl.u
 `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. For the ECS demos add Entities and Entities Graphics in Package Manager. Guide:
 [USING-ECS](https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md).
 
-For optional [UI Toolkit screens](https://github.com/IAFahim/tl/blob/main/unity/ui/README.md), add `com.tl.ui` and `com.tl.unity.ui` alongside playback. The .NET solution builds and tests the same [UI rules](https://github.com/IAFahim/tl/blob/main/unity/com.tl.ui/README.md) without Unity.
-
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
@@ -278,6 +276,12 @@ dotnet build -c Release --no-incremental -p:EmitCompilerGeneratedFiles=true -p:C
 ```
 
 The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources.
+
+### Presentation sampling
+
+A clip type marked `[TlPresentation]` may set `TypedClip.Clock`. JSON stores the optional clip property `"clock": "Interpolated"` beside start and end. Logical is the default. UnityScaled and UnityUnscaled accept caller-supplied deltas. Gameplay and markers always use the logical clock. A headless host can ignore this data. See [binding and controls](https://github.com/IAFahim/tl/blob/main/unity/com.tl.unity/README.md#presentation-clock).
+
+Opt-in TLBs append sorted presentation labels after ordinary names in the metadata tail. The signed key is −4 minus four times the authored track minus the clock byte. Shared starts also subtract 1024 times the one-based index in the sorted pair table. The second word stores the unsigned clip start. Removing metadata discards the choice. The hot section and default export keep their existing format. Use `PresentationTime.ClockAt(bytes, track, start, pairKey)` with the baked track/clip pair key or read the decoded clip. The three-argument form resolves unique starts and returns Logical for qualified rows. Rebake pre-release assets with shared starts from source because their old labels lacked the pair. Legacy 60 Hz timelines and unshared starts retain their bytes. Unity's blob lookup borrows the immutable byte array for one call through a ref to the live blob on its owning thread or a job with a read dependency. The byte view supports unaligned reads, aliases no writes and never escapes. Finish all readers before replacing or disposing the blob. Cache the returned enum alongside the binding until the asset or window changes.
 
 ## Numbers
 

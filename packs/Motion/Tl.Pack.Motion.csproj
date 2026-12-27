@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />
+    <Compile Remove="Authoring/**" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />

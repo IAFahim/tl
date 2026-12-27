@@ -13,8 +13,9 @@ namespace Tl.Unity
 {
     internal unsafe struct RewindHandles
     {
-        internal const int Capacity = 256;
+        internal const int Capacity = 264;
         public HandlesOf64 A, B, C, D;
+        public HandlesOf8 Tail;
 
         internal static DynamicComponentTypeHandle* At(RewindHandles* set, int type) => (DynamicComponentTypeHandle*)set + type;
     }

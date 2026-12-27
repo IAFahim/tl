@@ -144,6 +144,8 @@ On reload, the .NET store carries evaluated pulses by kind name and entity from 
 
 Deferred pulses preserve their original dispatch batches, including separate crossings in a rated step. Each kind applies those batches in firing order before consuming the current step. Custom hosts should recompile against the updated `KindRules.Close` signature and pass the signed world step to capture interruption direction. The Unity snapshot writer emits format 8 and reads formats 4 to 8.
 
+With the Unity Motion adapter, a snapshot saves `LocalTransform` and `SpinOnTopOfRest` on playback entities with `Pose` when those components are present. Capture after presentation to save the position shown on screen. Restore brings back the transform and Step anchor together. The snapshot requires a matching column schema. Recapture Motion saves made before these two columns were registered.
+
 On .NET, pass the same `forward` value to `ApplyRequests(players, forward)` and the subsequent step when draining requests separately. Recompile callers against the two-parameter signature. `forward` defaults to `true`.
 
 ```csharp

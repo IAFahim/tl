@@ -503,7 +503,14 @@ namespace Game
 {
     [TlClip("Stats/Hit")]    public struct HitClip    { public int Amount; }
     [TlClip("Stats/Heal")]   public struct HealClip   { public int Amount; }
-    [TlClip("Stats/Poison")] public struct PoisonClip { public int Amount; public int Every; }
+    [TlClip("Stats/Poison")]
+    public struct PoisonClip
+    {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Damage per hit, starting on the first tick.")]
+        public int Amount;
+        [System.ComponentModel.DefaultValue(30), System.ComponentModel.Description("Ticks between hits. Zero disables damage.")]
+        public int Every;
+    }
 
     public struct HitTrack : ITlTrack<HitClip>
     {
@@ -521,7 +528,7 @@ namespace Game
     {
         [Feeds(typeof(Damage))]
         public static int PoisonEveryNTicks(in TlFrame<PoisonClip> frame)
-            => frame.WithinClip % frame.Clip.Every == 0 ? frame.Direction * frame.Clip.Amount : 0;
+            => frame.Clip.Every > 0 && frame.WithinClip % frame.Clip.Every == 0 ? frame.Direction * frame.Clip.Amount : 0;
     }
 
     [TlKind(Accepts = KindEntries.Both)]
@@ -535,6 +542,8 @@ namespace Game
     public partial struct Health { public int Value; }
 }
 ```
+
+**First values in the Inspector.** Use `System.ComponentModel.DefaultValue` with a matching literal on a public clip field (`30` for an int, `1f` for a float). The Unity generator initializes the field when it creates a new clip. Serialized values, including zero, take precedence on reload. `default(PoisonClip)` in code still contains zeros. A float on a Tl `float3` sets all three axes. On a `TlCurve`, `0f` selects a rising linear curve. Use `System.ComponentModel.Description` or `UnityEngine.Tooltip` for the field's units. At 60 Hz, **Every** 30 means half a second.
 
 Run with health 100; Hit 10 at tick 30; Poison 2 every 10 ticks from tick 60 to 120; Heal 15 at tick 100. Measured:
 
@@ -797,6 +806,38 @@ Select the Timeline **asset**: the Inspector has a **Tl** section with **Channel
 
 Only **one timeline plays per channel** on an entity: starting another on the same channel replaces it. **None** (channel 0) means no channel: any number can play at once, and starting the same timeline twice gives two playbacks. Name channels in Project Settings > **Tl**; the names are what exported JSON uses.
 
+A replacement starts again at tick 0. If you restart a timeline on a channel every tick and its first hit comes later, that hit never lands while you keep restarting it.
+
+#### An effect that lasts as long as it keeps being applied
+
+For a poison cloud at 60 ticks per second, set **Channel** to **None** and **When it ends** to **Loop**. Make the whole timeline 15 ticks (0.25 s) long. Fill it with one **Stats/Poison** clip, **Amount** 1, **Every** 15. Poison hits on the first tick of each loop.
+
+Add a zeroed `CloudTimer` to each target. Call this method once per simulation tick before Tl processes requests, including ticks outside the cloud. Pass the target's timer by reference, its contact flag, the cloud's library ID and the target's request buffer. Use `Tl`, `Tl.Unity` and `Unity.Entities` in the system.
+
+```csharp
+public struct CloudTimer : IComponentData
+{
+    public int Remaining;
+}
+
+static void UpdateCloud(ref CloudTimer timer, bool touching, ushort timeline,
+    DynamicBuffer<TimelineRequest> requests)
+{
+    const uint key = 42;
+    if (touching)
+    {
+        requests.Start(timeline, 0, key);
+        timer.Remaining = 120;
+    }
+    else if (timer.Remaining > 0 && --timer.Remaining == 0)
+    {
+        requests.StopInstance(key);
+    }
+}
+```
+
+Reserve a nonzero key per independent effect on the target. Tl ignores another start with the same live key, so contact refreshes only the timer. Two seconds of contact give eight hits on ticks 0, 15, …, 105. Two more seconds give eight more on ticks 120 through 225. The stop runs 120 ticks after the last contact. The Stats pack test `ReapplyingPoisonKeepsItsPhaseUntilExpiry` checks every hit.
+
 ### 8.4 Starting and controlling from code
 
 Get the object's `DynamicBuffer<TimelineRequest>` and use `TlRequests`:
@@ -849,7 +890,7 @@ Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are 
 - A `TlText` clip or marker field is a text box in the Inspector. The clip holds an 8-byte key, and the baked library stores the string once. Read it on the main thread with `library.Text(clip.Line)`, or in Burst with `LibraryViewReader.Text(in timelineLibrary.View, clip.Line)`, which gives the UTF-8 bytes. An empty box is `TlText.None`.
 - A marker is a point (not a stretch) on the timeline. Write `struct Bell : IMarker<BellMarker>` with a `[Pulse(typeof(MyKind), On = ClipEvent.Marker)]` method taking `MarkerFrame<BellMarker>`. See the Inventory pack's `PickupMarker`.
 - Need extra components for a clip? Write `ITlBaker<TClip>` and call `baker.AddComponent<T>()`, `AddBuffer<T>()`, `AddBlob(...)`.
-- Tl runs at 60 ticks per second; Project Settings > **Tl** shows the rate and you cannot change it. Clip times round to whole ticks.
+- **Project Settings > Tl** sets 1 to 1,000 ticks per second (default 60). Two seconds span 100 ticks at 50 Hz, 120 at 60 Hz and 240 at 120 Hz. Start and end times round separately to the nearest tick, ties to even. Each boundary moves by at most half a tick before enforcing a minimum one-tick clip. Split timelines longer than 65,535 ticks.
 
 ### 8.6 Look inside while you work
 
@@ -959,7 +1000,9 @@ Rules: it must live in the **same assembly as the clip**, and it must be unmanag
 
 ### 9.5 Seconds and ticks
 
-Designers think in seconds. Tl authoring and exports use 60 ticks per second, shown in **Project Settings > Tl**. Keep the ECS fixed step at 60 Hz. In a baker use `TlBaking.Ticks(seconds)` to convert, and store ticks in your component. `TlBaking.TicksPerSecond` gives the rate. tl's Clock pack (`com.tl.pack.clock`, `FixedSteps`) is for hosts without a fixed step, such as a plain .NET loop or a server; in Unity the ECS fixed step already counts the ticks and caps the catch-up, so the Clock pack has no Unity adapter and needs no wiring.
+Set the logical rate in **Project Settings > Tl** and configure each ECS world's `FixedStepSimulationSystemGroup.Timestep` to `1f / rate` in your host. Tl advances once per fixed step. Timeline display frames control snapping independently. Changing the rate invalidates director and code-start bakes. Reopen loaded SubScenes and reload running worlds after a rate change. Save the affected Timeline assets and commit them with `ProjectSettings/TlSettings.asset`. Tl tracks and markers carry the player rate even without Entities. Existing libraries keep their own rates.
+
+JSON exports carry `tickRate` in `tl.project.json`. Missing rates default to 60. Import converts source ticks to seconds. Re-export rounds those seconds at the destination project rate. In .NET, use the generated `Timelines.TickRate` for the corresponding library or read the little-endian uint at byte offset 24 of the validated library header. In a baker use `TlBaking.Ticks(seconds)` to convert, and store ticks in your component. `TlBaking.TicksPerSecond` gives the rate. tl's Clock pack (`com.tl.pack.clock`, `FixedSteps`) is for hosts without a fixed step, such as a plain .NET loop or a server; in Unity the ECS fixed step already counts the ticks and caps the catch-up, so the Clock pack has no Unity adapter and needs no wiring.
 
 ### 9.6 Prefabs and many entities
 
@@ -1091,6 +1134,7 @@ Things to know:
 | Rewind keeps adding / drifts | the track's value is not signed | multiply by `frame.Direction` (chapter 10) |
 | Value starts at 0 though you wanted 100 | a `[TlState]` is added with `default` | add your own baker that sets it |
 | Unity's Wrap Mode does nothing | Tl ignores it | use **When it ends** on the Timeline asset (8.1) |
+| A repeating effect does no damage while it keeps being applied | channel restarts reset the timer before the first hit | use a keyed loop and refresh the expiry timer (8.3) |
 | Pressing Play twice gives two copies | no channel set: playbacks stack | set a **Channel**, or Stop first |
 | `TLUNITY9107` | `[TlState]` struct not `partial`, or nested in another type | make it a `partial struct` that is not inside another type |
 | `TLUNITY9111` | `[TlKind(Inline = ...)]` is below 1, which Unity ignores | use `Inline = 1` for the smallest buffer, or remove `Inline` |
@@ -1104,7 +1148,7 @@ Things to know:
 | .NET: wrong timeline plays | ids follow name order and a timeline was added | keep ids in one place |
 | Two playbacks of the same timeline after a world rewind | rewind can step back into the previous timeline in a **Next** chain | Stop all, then replay |
 | Authoring component ignored | class name differs from its file name, or it is in an Editor assembly | one class per file, runtime assembly (chapter 9.2) |
-| Everything plays too slowly or too fast, and the Console warns about the fixed step | your game changed `FixedStepSimulationSystemGroup.Timestep`; Tl plays one tick per step and bakes 60 ticks per second | set it back to `1f / 60f` |
+| Everything plays too slowly or too fast, and the Console warns about the fixed step | Tl plays one tick per ECS fixed step | match the world timestep to the baked rate or change Project Settings > Tl and rebake |
 | An Activation, Animation, Audio or Signal track does nothing in a SubScene, and the Console warns about it when the timeline bakes | only Tl tracks play in a SubScene | mute the track, or play the timeline on a GameObject in a normal scene with **Tl Director** |
 | Edits do not show up | the bake is stale | Reimport the SubScene (chapter 9.7) |
 | Tests fail only on the first cold run | Burst has not compiled yet | run the tests again and judge the second run |
@@ -1279,7 +1323,6 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 
 **Repository**
 
-- [Optional UI Toolkit screens](ui/README.md): `com.tl.ui/` holds the shared rules and `com.tl.unity.ui/` applies them in Unity.
 - `com.tl.unity/`: the package (runtime, Timeline authoring, editor baker and preview, tests, samples).
 - `../tools/sync-unity.sh`: copies `src/Tl.Core` and the baker into the package, builds its two generators and writes the shared test fixtures. Run it after a change under `src`; `--check` and the tests in `tests/Tl.Unity.Package.Tests` fail when a copy differs.
 - `../eng/unity/test-com-tl-unity.sh`: runs the package's EditMode and PlayMode tests in a scratch project with the newest Unity 7 editor.

@@ -312,6 +312,13 @@ namespace Tl.Unity
             }
         }
 
+        internal readonly int ReadableSeat(in ArchetypeChunk chunk, ref ComponentTypeHandle<TimelineDenseChunk> handle, ref BufferTypeHandle<Playback> playbacks)
+        {
+            var seat = Find(in chunk, chunk.GetChunkComponentData(ref handle));
+            if (seat < 0 || !Seats[seat].Holds(in chunk) || Seats[seat].PlaybackVersion != chunk.GetChangeVersion(ref playbacks)) return -1;
+            return Blocks.Reads(2 * seat) && Blocks.Reads(2 * seat + 1) ? seat : -1;
+        }
+
         internal readonly int Find(in ArchetypeChunk chunk, in TimelineDenseChunk info)
             => info.Pool == Pool && info.Block < _capacity && Seats[info.Block].Taken && Seats[info.Block].Chunk.Equals(chunk) ? info.Block : -1;
 
@@ -385,8 +392,8 @@ namespace Tl.Unity
             rows.Clock = Clock;
             rows.Back = Back;
             rows.Walks = Walks;
-            var seat = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
-            if (seat >= 0 && World->Seats[seat].Holds(in chunk) && World->Seats[seat].PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && World->Blocks.Reads(2 * seat) && World->Blocks.Reads(2 * seat + 1))
+            var seat = World->ReadableSeat(in chunk, ref handle, ref playbacks);
+            if (seat >= 0)
             {
                 rows.Word = 2 * seat;
                 rows.Rows0 = World->Blocks.Packed[rows.Word];

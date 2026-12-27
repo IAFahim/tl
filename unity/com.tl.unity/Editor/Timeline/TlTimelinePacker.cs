@@ -1,14 +1,20 @@
-#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Tl.Gen.Tlb;
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
+#endif
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Timeline;
-using EntitiesHash = Unity.Entities.Hash128;
+#if TL_ENTITIES || TL_STANDIN
+using TimelineHash = Unity.Entities.Hash128;
+#else
+using TimelineHash = UnityEngine.GUID;
+#endif
 
 namespace Tl.Unity.Editor
 {
@@ -17,6 +23,7 @@ namespace Tl.Unity.Editor
 #endif
     public static class TlTimelinePacker
     {
+#if TL_ENTITIES || TL_STANDIN
         static BakeKinds s_Catalog;
         static Type[] s_PlayerEventBuffers;
 
@@ -174,6 +181,7 @@ namespace Tl.Unity.Editor
             return null;
         }
 
+#endif
         public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount)
             => Json(timeline, tickRate, ref baker, out channelCount, null);
 
@@ -184,6 +192,7 @@ namespace Tl.Unity.Editor
 
         internal static string JsonFor(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained, TlTrackRoute route)
         {
+            var previous = TlClipData.AssetResolver;
             try
             {
                 var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true, route: route);
@@ -197,7 +206,7 @@ namespace Tl.Unity.Editor
             }
             finally
             {
-                TlClipData.AssetResolver = AssetResolver;
+                TlClipData.AssetResolver = previous;
             }
         }
 
@@ -218,7 +227,11 @@ namespace Tl.Unity.Editor
                     data.Chains(chains);
                     foreach (var chain in chains)
                     {
+#if TL_ENTITIES || TL_STANDIN
                         var problem = ChainProblem(data.ClipType, chain, track, out _);
+#else
+                        var problem = "requires Entities to export chained values. Use a literal value or install Entities.";
+#endif
                         if (problem != null)
                             throw new InvalidOperationException("Tl: " + typed.Name + " at tick " + item.Start + ", " + TlMenu.ShortName(data.MenuName) + "." + chain.Field + " " + problem);
                         root ??= (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(json);
@@ -264,7 +277,11 @@ namespace Tl.Unity.Editor
                 }
             }
             written = new List<(object item, TlClipData data)>();
+#if TL_ENTITIES || TL_STANDIN
             TlClipData.AssetResolver = asset => asset is TimelineAsset target ? route.Asset(target) : default;
+#else
+            TlClipData.AssetResolver = asset => asset is TimelineAsset target ? PortableAsset(route.Asset(target)) : default;
+#endif
             foreach (var track in timeline.GetOutputTracks())
             {
                 if (!(track is TlTrack tl) || tl.mutedInHierarchy)
@@ -315,7 +332,7 @@ namespace Tl.Unity.Editor
                     foreach (var target in TlDirectorTimelines.IdFields(data))
                         if (!refs.Contains(target))
                             refs.Add(target);
-                    var typedClip = new TypedClip { Name = clip.displayName, Type = clipType, Start = start, End = end };
+                    var typedClip = new TypedClip { Clock = ((TlClip)clip.asset).Clock, Name = clip.displayName, Type = clipType, Start = start, End = end };
                     typedTrack.Clips.Add(typedClip);
                     written.Add((typedClip, data));
                     typed.Duration = Math.Max(typed.Duration, end);
@@ -362,6 +379,7 @@ namespace Tl.Unity.Editor
             return typed;
         }
 
+#if TL_ENTITIES || TL_STANDIN
         const ushort Marker = 0x8000;
 
         static byte[] Bake(TypedTimeline typed, LibraryManifest manifest, List<(object item, TlClipData data)> written, List<TimelineAsset> refs, ushort marker)
@@ -369,6 +387,7 @@ namespace Tl.Unity.Editor
             Fill(written, refs, marker, typed.Texts);
             return LibraryBake.BakeTyped(typed, manifest);
         }
+#endif
 
         static void Fill(List<(object item, TlClipData data)> written, List<TimelineAsset> refs, ushort marker, List<string> texts)
         {
@@ -394,6 +413,7 @@ namespace Tl.Unity.Editor
             }
         }
 
+#if TL_ENTITIES || TL_STANDIN
         static uint[] Sites(byte[] plain, byte[] marked, int count)
         {
             var sites = new List<uint>();
@@ -412,20 +432,30 @@ namespace Tl.Unity.Editor
             return sites.ToArray();
         }
 
-        static EntitiesHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
+        static TimelineHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
+#endif
 
         public static uint Ticks(double seconds, uint tickRate)
         {
             return seconds <= 0 ? 0u : (uint)Math.Round(seconds * tickRate);
         }
 
-        public static EntitiesHash AssetOf(TimelineAsset timeline)
+#if !TL_ENTITIES && !TL_STANDIN
+        static TlAssetId PortableAsset(TimelineHash guid)
+        {
+            var asset = MemoryMarshal.CreateReadOnlySpan(ref guid, 1);
+            return MemoryMarshal.Cast<TimelineHash, TlAssetId>(asset)[0];
+        }
+#endif
+
+        public static TimelineHash AssetOf(TimelineAsset timeline)
         {
             if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(timeline, out string guid, out long _) && !string.IsNullOrEmpty(guid))
-                return new EntitiesHash(guid);
-            return new EntitiesHash(UnityEngine.Hash128.Compute(timeline.name).ToString());
+                return new TimelineHash(guid);
+            return new TimelineHash(UnityEngine.Hash128.Compute(timeline.name).ToString());
         }
 
+#if TL_ENTITIES || TL_STANDIN
         static IEnumerable<Assembly> KindAssemblies()
         {
             var registry = TimelineKindSets.Registry;
@@ -447,13 +477,26 @@ namespace Tl.Unity.Editor
         static HashSet<string> TestKindAssembliesThatDoNotFit(KindRegistry registry, HashSet<string> kindAssemblies)
         {
             var tests = TestAssemblyPaths(kindAssemblies);
-            var leftOut = WithWholeFeeds(registry, tests.Where(entry => entry.Value.StartsWith("Packages/com.tl.unity/", StringComparison.Ordinal))
-                .Select(entry => entry.Key));
-            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
-                leftOut = WithWholeFeeds(registry, tests.Keys);
+            var fixtures = TlAssemblies.Loaded()
+                .Where(a => a.GetName().Name is "Tl.Unity.Tracks.Tests" or "Tl.Unity.Record.Tests")
+                .SelectMany(a => a.GetReferencedAssemblies())
+                .Select(reference => reference.Name);
+            var leftOut = OmittedTestAssemblies(registry, tests, fixtures);
             var testKinds = KindsFrom(registry, leftOut);
             if (testKinds > 0)
                 Debug.Log("Tl: " + testKinds + " test-only kinds from " + string.Join(", ", leftOut.OrderBy(a => a, StringComparer.Ordinal)) + " are left out of the timeline kinds, because with them this project has " + registry.Count + " kinds and Tl allows " + MostKinds + ". Timelines that use them play without those kinds; tests that need them are skipped.");
+            return leftOut;
+        }
+
+        internal static HashSet<string> OmittedTestAssemblies(KindRegistry registry, Dictionary<string, string> tests, IEnumerable<string> fixtures)
+        {
+            var local = tests.Where(entry => entry.Value.StartsWith("Packages/com.tl.unity/", StringComparison.Ordinal))
+                .Select(entry => entry.Key).ToArray();
+            var leftOut = WithWholeFeeds(registry, local.Except(fixtures, StringComparer.Ordinal));
+            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
+                leftOut = WithWholeFeeds(registry, local);
+            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
+                leftOut = WithWholeFeeds(registry, tests.Keys);
             return leftOut;
         }
 
@@ -515,9 +558,9 @@ namespace Tl.Unity.Editor
             public string[] optionalUnityReferences;
         }
 
+#endif
         static string Seconds(double seconds) => seconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
         static string NameOf(UnityEngine.Object context) => context == null ? "no object" : context.name;
     }
 }
-#endif

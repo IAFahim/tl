@@ -46,9 +46,28 @@ public BufferTypeHandle<global::KindGame.StatChangeEntry> StatChangeEntryHandle;
 public ComponentTypeHandle<global::KindGame.StatChangeActive> StatChangeActiveHandle;
 [ReadOnly] public ComponentTypeHandle<global::KindGame.StatChangeEnabled> StatChangeEnabledHandle;
 public int KindSlot_2;
+internal bool MayRaiseEvents()
+{
+if (Index.PairBloom == null || Index.TimelineCount > 64) return true;
+for (var t = 0; t < Index.TimelineCount; t++) if ((Index.PairBloom[t] & 4096UL) != 0) return true;
+return false;
+}
+internal void ClearEvents(in ArchetypeChunk chunk)
+{
+if (chunk.Has(ref CuesEventHandle))
+{
+var buffers = chunk.GetBufferAccessor(ref CuesEventHandle);
+for (var row = 0; row < chunk.Count; row++) buffers[row].Clear();
+}
+}
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
 public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
 {
+if (!((KindSlot_0 != 1 && chunk.Has(ref LiftEntryHandle)) || (KindSlot_1 != 1 && chunk.Has(ref LocomotionEntryHandle)) || (KindSlot_2 != 1 && chunk.Has(ref StatChangeEntryHandle)) || MayRaiseEvents()))
+{
+ClearEvents(in chunk);
+return;
+}
 var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
 var __room = stackalloc byte[__packed ? __pk.Room : 0];
 if (__packed) __pk.Load(in chunk, ref PlaybackHandle, __room);

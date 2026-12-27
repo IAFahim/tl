@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using Tl;
 using Tl.Generated;
 using Tl.Unity;
 using UnityEngine;
@@ -70,8 +71,136 @@ namespace DirectorExample
         }
     }
 
+    public struct TimelineJump
+    {
+        public global::Tl.TlTimeline Destination;
+    }
+
+    public struct TimelineJumpMarker : global::Tl.IMarker<TimelineJump>
+    {
+    }
+
     public class TlDirectorPlayTests
     {
+#if UNITY_EDITOR
+        [Test]
+        public void LogicalApplyUsesTheDeliveringSequenceRateOnSharedAndReboundActors()
+        {
+            using var slow = new LiftScene();
+            using var fast = new LiftScene();
+            var shared = slow.Root.AddComponent<PoseReceiver>();
+            var other = fast.Root.AddComponent<PoseReceiver>();
+            Prepare(slow, 50);
+            Prepare(fast, 120);
+            Check(slow, shared, 50);
+            Check(fast, shared, 120);
+            Check(slow, shared, 50);
+            Bind(slow, other, 50);
+            Check(fast, shared, 120);
+            Bind(slow, shared, 50);
+            Check(fast, shared, 120);
+
+            void Prepare(LiftScene scene, int rate)
+            {
+                var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+                track.Template = new PoseData();
+                var clip = track.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 2;
+                ((TlClip)clip.asset).Data = new PoseData();
+                foreach (var row in scene.Timeline.GetOutputTracks().OfType<TlTrack>())
+                {
+                    using var serialized = new UnityEditor.SerializedObject(row);
+                    serialized.FindProperty("bakedRate").intValue = rate;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                scene.Host.Bind(scene.Lift, scene.Bell, shared);
+            }
+
+            static void Bind(LiftScene scene, PoseReceiver receiver, uint rate)
+            {
+                scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+                Assert.AreEqual(rate, receiver.AppliedRate);
+                Assert.AreEqual(0.5, receiver.AppliedSeconds);
+            }
+
+            static void Check(LiftScene scene, PoseReceiver receiver, uint rate)
+            {
+                scene.Host.Seek(0);
+                scene.Host.Seek(0.5);
+                Assert.AreEqual(rate, receiver.AppliedRate);
+                Assert.AreEqual(0.5, receiver.AppliedSeconds);
+                Assert.AreEqual(0, receiver.Samples);
+            }
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator VisibleLoopsSixTimesAndRestoresTheBoundHierarchy()
+        {
+            using var scene = new LiftScene();
+            using var actor = new LiftScene();
+            using var neighbour = new LiftScene();
+            var timeline = scene.Timeline;
+            timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            timeline.fixedDuration = 1;
+            var lift = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            lift.muted = true;
+            timeline.markerTrack.muted = true;
+            var track = timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 0.5;
+            var first = actor.Root.AddComponent<MeshRenderer>();
+            var child = new GameObject("Group");
+            child.transform.SetParent(actor.Root.transform);
+            var nested = new GameObject("Mesh");
+            nested.transform.SetParent(child.transform);
+            var second = nested.AddComponent<MeshRenderer>();
+            var off = child.AddComponent<MeshRenderer>();
+            off.enabled = false;
+            var other = neighbour.Root.AddComponent<MeshRenderer>();
+            scene.Player.SetGenericBinding(track, actor.Root);
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.At(0);
+            var changes = 0;
+            var previous = first.forceRenderingOff;
+            for (var tick = 1; tick <= 180; tick++)
+            {
+                scene.At(tick % 60);
+                var hidden = tick % 60 >= 30;
+                if (first.forceRenderingOff != previous) changes++;
+                previous = first.forceRenderingOff;
+                Assert.AreEqual(hidden, previous, tick.ToString());
+                Assert.AreEqual(hidden, second.forceRenderingOff);
+                Assert.IsFalse(off.enabled);
+                Assert.IsFalse(other.forceRenderingOff);
+                Assert.IsTrue(actor.Root.activeSelf);
+            }
+            Assert.AreEqual(6, changes);
+            scene.At(55);
+            scene.At(15);
+            Assert.IsFalse(second.forceRenderingOff);
+            scene.At(32);
+            scene.Host.Stop();
+            Assert.IsFalse(second.forceRenderingOff);
+            Assert.IsFalse(off.enabled);
+            scene.Host.Play();
+            scene.At(45);
+            Assert.IsTrue(second.forceRenderingOff);
+            scene.Player.SetGenericBinding(track, neighbour.Root);
+            scene.Player.RebuildGraph();
+            scene.At(45);
+            Assert.IsFalse(second.forceRenderingOff);
+            Assert.IsTrue(other.forceRenderingOff);
+            scene.Host.enabled = false;
+            Assert.IsFalse(other.forceRenderingOff);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator IndependentDirectorsDriveSharedTracksAcrossSeekRebindAndStop()
         {

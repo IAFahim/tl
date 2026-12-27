@@ -3,40 +3,32 @@ import xml.etree.ElementTree as tree
 from pathlib import Path
 
 
-def check(report, mode, ui, packs):
+def check(report, mode, packs):
     for message in report.iter("message"):
         if "more kinds than Tl allows" in "".join(message.itertext()):
             raise ValueError(f"{mode} exceeded the 64-kind limit and omitted test kinds")
-    if mode == "EditMode" and packs == "1":
-        passed = [case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"]
+    if mode != "EditMode":
+        return
+    passed = {case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"}
+    if packs == "1":
         for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/Tests/*.asmdef"):
             if not any(name.startswith(assembly.stem + ".") for name in passed):
                 raise ValueError(f"No passing tests for {assembly.stem}")
-    if not ui:
-        return
-    prefix = "TlUiPackage.EditorTests." if mode == "EditMode" else "TlUiPackage.Tests."
-    pack_prefix = "TlUiPackage.Tests.Packs."
-    regular_passed = False
-    views_passed = False
-    for case in report.iter("test-case"):
-        name = case.get("fullname", "")
-        if not name.startswith(prefix):
-            continue
-        if case.get("result") != "Passed":
-            raise ValueError(f"{mode} {name} reported {case.get('result')}")
-        if name.startswith(pack_prefix):
-            views_passed = True
-        else:
-            regular_passed = True
-    if not regular_passed:
-        raise ValueError(f"{mode} reported no passing {prefix} tests")
-    if mode == "PlayMode" and packs != "0" and not views_passed:
-        raise ValueError("PlayMode reported no passing UI pack tests")
+        required = Path(__file__).with_name("pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
+        required.append("Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind")
+    else:
+        required = (
+            "Tl.Unity.Tracks.Tests.TlTimelineSnapshotTests.KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations",
+            "Tl.Unity.Record.Tests.TlFrameRecorderTests.RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics",
+        )
+    for test in required:
+        if test not in passed:
+            raise ValueError(f"{mode} needs a passing {test}")
 
 
 if __name__ == "__main__":
-    xml, mode, ui, packs = sys.argv[1:]
+    xml, mode, packs = sys.argv[1:]
     try:
-        check(tree.parse(xml).getroot(), mode, ui == "1", packs)
+        check(tree.parse(xml).getroot(), mode, packs)
     except ValueError as error:
         sys.exit(str(error))

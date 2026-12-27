@@ -13,8 +13,18 @@ namespace Tl.Unity.Editor
                 label = "Tl",
                 activateHandler = (search, root) =>
                 {
-                    var field = new IntegerField("Ticks per second") { value = (int)TlProjectSettings.instance.TicksPerSecond, isReadOnly = true };
+                    var field = new IntegerField("Ticks per second") { value = (int)TlProjectSettings.instance.TicksPerSecond, isDelayed = true };
                     root.Add(new Label("Tl") { style = { unityFontStyleAndWeight = UnityEngine.FontStyle.Bold, fontSize = 19, marginBottom = 8, marginLeft = 9, marginTop = 2 } });
+                    field.RegisterValueChangedCallback(change =>
+                    {
+                        if (change.newValue >= 1 && change.newValue <= 1000)
+                            TlProjectSettings.instance.SetTicksPerSecond(change.newValue);
+                        else
+                            field.SetValueWithoutNotify((int)TlProjectSettings.instance.TicksPerSecond);
+                    });
+                    void RefreshRate() => field.SetValueWithoutNotify((int)TlProjectSettings.instance.TicksPerSecond);
+                    field.RegisterCallback<AttachToPanelEvent>(_ => Undo.undoRedoPerformed += RefreshRate);
+                    field.RegisterCallback<DetachFromPanelEvent>(_ => Undo.undoRedoPerformed -= RefreshRate);
                     root.Add(field);
                     root.Add(new HelpBox(TlProjectSettings.TickRateHelp, HelpBoxMessageType.Info));
                     root.Add(new Label("Channel names") { style = { unityFontStyleAndWeight = UnityEngine.FontStyle.Bold, marginTop = 12, marginLeft = 9 } });

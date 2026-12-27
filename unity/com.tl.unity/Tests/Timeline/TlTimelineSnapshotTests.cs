@@ -103,8 +103,10 @@ namespace Tl.Unity.Tracks.Tests
 
             var snapshotter = new TimelineSnapshotter();
             var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            var previousWait = KindPackHook.Waits;
             try
             {
+                KindPackHook.Waits = true;
                 for (var i = 0; i < 25; i++)
                     StepOnce();
 
@@ -185,6 +187,7 @@ namespace Tl.Unity.Tracks.Tests
             }
             finally
             {
+                KindPackHook.Waits = previousWait;
                 snapshotter.Dispose();
                 snapshot.Dispose();
             }

@@ -22,6 +22,7 @@
   "autoReferenced": true,
   "defineConstraints": [
     "TL_PACK_MOTION",
+    "TL_ENTITIES",
     "TL_GRAPHICS"
   ],
   "versionDefines": [
@@ -34,6 +35,11 @@
       "name": "com.unity.render-pipelines.universal",
       "expression": "0.0.0",
       "define": "TL_URP"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     },
     {
       "name": "com.unity.entities.graphics",

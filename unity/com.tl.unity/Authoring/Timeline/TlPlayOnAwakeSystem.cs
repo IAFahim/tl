@@ -42,6 +42,8 @@ namespace Tl.Unity
         EntityQuery _inactiveRequests;
         EntityQuery _receivers;
         RouteCommands _route;
+        StopReceivers _stop;
+        DiscardRequests _discard;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -72,6 +74,16 @@ namespace Tl.Unity
                 Sets = state.GetBufferLookup<TlTimelineSet>(true),
                 DisabledActors = state.GetComponentLookup<Disabled>(true)
             };
+            _stop = new StopReceivers
+            {
+                Owners = state.GetComponentTypeHandle<TlBoundOwner>(true),
+                Lifetimes = state.GetComponentLookup<TlBoundLifetime>(true),
+                Slots = state.GetBufferTypeHandle<Playback>(true),
+                Links = state.GetBufferLookup<TlBoundActor>(true),
+                DisabledOwners = _route.DisabledActors,
+                Commands = _route.Commands
+            };
+            _discard = new DiscardRequests { Commands = _route.Commands };
             state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp)
                 .WithAny<TlBoundActor, TlBoundLifetime>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
@@ -83,24 +95,21 @@ namespace Tl.Unity
             if (!_destroyed.IsEmptyIgnoreFilter || !_disabled.IsEmptyIgnoreFilter)
             {
                 state.CompleteDependency();
-                var stop = new StopReceivers
-                {
-                    Owners = state.GetComponentTypeHandle<TlBoundOwner>(true),
-                    Lifetimes = state.GetComponentLookup<TlBoundLifetime>(true),
-                    Slots = state.GetBufferTypeHandle<Playback>(true),
-                    Links = state.GetBufferLookup<TlBoundActor>(true),
-                    DisabledOwners = state.GetComponentLookup<Disabled>(true),
-                    Commands = state.GetBufferTypeHandle<TimelineRequest>(false)
-                };
-                stop.Run(_receivers);
+                _stop.Owners.Update(ref state);
+                _stop.Lifetimes.Update(ref state);
+                _stop.Slots.Update(ref state);
+                _stop.Links.Update(ref state);
+                _stop.DisabledOwners.Update(ref state);
+                _stop.Commands.Update(ref state);
+                _stop.Run(_receivers);
                 manager.RemoveComponent<TlBoundLifetime>(_destroyed);
                 manager.RemoveComponent<TlBoundLifetime>(_disabled);
             }
             if (!_inactiveRequests.IsEmptyIgnoreFilter && !_inactiveRequests.IsEmpty)
             {
                 state.CompleteDependency();
-                var discard = new DiscardRequests { Commands = state.GetBufferTypeHandle<TimelineRequest>(false) };
-                discard.Run(_inactiveRequests);
+                _discard.Commands.Update(ref state);
+                _discard.Run(_inactiveRequests);
             }
             if (!_newOwners.IsEmptyIgnoreFilter)
                 manager.AddComponent<TlBoundLifetime>(_newOwners);

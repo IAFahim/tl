@@ -629,6 +629,26 @@ type Tl.PlaybackView
   Field Int32 SlotsPerEntity
   Field UInt64* Spilled
   Method UInt16 TickOf(Tl.Playback*)
+type Tl.PresentationClock
+  Field Tl.PresentationClock Interpolated
+  Field Tl.PresentationClock Logical
+  Field Tl.PresentationClock UnityScaled
+  Field Tl.PresentationClock UnityUnscaled
+  Field Byte value__
+type Tl.PresentationSample
+  Field Int32 Clip
+  Field Tl.PresentationClock Clock
+  Field Int32 Length
+  Field Double LocalTicks
+  Field UInt32 Rate
+  Property Double Seconds
+  Field Int32 Start
+  Field Int32 Track
+  Field Single Weight
+type Tl.PresentationTime
+  Method Tl.PresentationClock ClockAt(System.ReadOnlySpan`1[System.Byte], Int32, UInt32)
+  Method Tl.PresentationClock ClockAt(System.ReadOnlySpan`1[System.Byte], Int32, UInt32, UInt64)
+  Method Double Sample(Tl.PresentationClock, Double, UInt32, Double, Double, Boolean)
 type Tl.PulseAttribute
   Property System.Type Kind
   Property Tl.ClipEvent On
@@ -784,6 +804,7 @@ type Tl.TlKindAttribute
   Property System.String Priority
 type Tl.TlNoSettings`1
   Method Void Blend(TClip ByRef, TClip ByRef, Single, TClip ByRef)
+type Tl.TlPresentationAttribute
 type Tl.TlStateAttribute
 type Tl.TlStateHash
   Method Tl.TlStateHash Begin()

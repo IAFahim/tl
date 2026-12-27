@@ -3,6 +3,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Unity.Burst;
+using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
@@ -18,6 +19,13 @@ namespace Tl.Unity
         public uint Sequence;
         [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
+
+        internal readonly v128 PackedRows(in KindIndex index, int kind, in ArchetypeChunk chunk, ref ComponentTypeHandle<TimelineDenseChunk> handle, ref BufferTypeHandle<Playback> playbacks)
+        {
+            if (World == null || !World->Binds(in index) || World->Tables == null || (World->Tables->Spans >> kind & 1ul) == 0 || index.PerEntity(kind) || !chunk.HasChunkComponent(ref handle)) return default;
+            var seat = World->ReadableSeat(in chunk, ref handle, ref playbacks);
+            return seat < 0 ? default : new v128(World->Blocks.Packed[2 * seat], World->Blocks.Packed[2 * seat + 1]);
+        }
 
         public readonly int TickOf(DynamicBuffer<Playback> playbacks, ushort timeline, ushort clock = 0)
         {

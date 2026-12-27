@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using Unity.Entities;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion")]
+
 namespace Tl.Unity
 {
     public struct TimelinePlaying : IComponentData, IEnableableComponent
@@ -78,6 +80,8 @@ namespace Tl.Unity
         internal readonly List<Action<EntityManager, KindIndex, ulong, global::Tl.ParamRows>> PulseMaterializers =
             new List<Action<EntityManager, KindIndex, ulong, global::Tl.ParamRows>>();
         string _source = "unknown";
+
+        internal readonly List<(Type Column, Type Companion)> RewindCompanions = new List<(Type, Type)>();
 
         public int Count => _kinds.Count;
 

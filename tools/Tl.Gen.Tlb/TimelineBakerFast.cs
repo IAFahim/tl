@@ -234,6 +234,7 @@ internal sealed class FastTrackInfo
 
 internal sealed class FastClip
 {
+    internal PresentationClock Clock;
     internal uint Start, End;
     internal int ClipIndex;
     internal int AuthoredIndex;
@@ -1291,6 +1292,14 @@ internal ref struct Walker
                             clip.ResolveNeedsRefresh = true;
                     }
                     break;
+                case "clock":
+                    _r.Read();
+                    if (_r.TokenType != JsonTokenType.String || !TypedClip.TryClock(_r.GetString(), out clip.Clock))
+                    {
+                        PendingClip(trackIndex, $"{ctx} needs clock Logical, Interpolated, UnityScaled or UnityUnscaled.");
+                        SkipValueWithDup();
+                    }
+                    break;
                 case "start":
                     _r.Read();
                     if (_r.TokenType != JsonTokenType.Number || !_r.TryGetUInt32(out clip.Start))
@@ -1591,6 +1600,11 @@ internal static class TimelineBakerFastCore
                             clip.PopulateDone = true;
                     }
 
+                    if (clip.Clock != PresentationClock.Logical)
+                    {
+                        if ((byte)clip.Clock > (byte)PresentationClock.UnityUnscaled || !clipType.IsDefined(typeof(TlPresentationAttribute), false))
+                            throw new BakeDiagnosticException($"Clip {clip.ClipIndex} on track {ti} ({clipType.Name}) needs a presentation sampler for clock {clip.Clock}. Choose Logical or declare [TlPresentation] and bind a sampler.");
+                    }
                     if (clip.Name != null)
                         labels.Add((ti, clip.ClipIndex, clip.Name));
                 }
@@ -2112,17 +2126,30 @@ internal static class TimelineBakerFastCore
                 if (seenMarkerTypes.Add(marker.MarkerType!))
                     markerTypes.Add((marker.MarkerType!, marker.MarkerType!));
             var trackRows = new List<(Type Type, int Pair, int Value, int Clips)>(doc.Tracks.Count);
+            List<(int Track, uint Start, int Pair, PresentationClock Clock)>? clocks = null;
             var clipRows = new List<(int Pair, int Value, uint Start, uint End)>(doc.Clips.Count);
             for (var ti = 0; ti < doc.Tracks.Count; ti++)
             {
                 var info = doc.Tracks[ti];
                 var lane = lanes.FirstOrDefault(l => l.TrackEntry == ti);
                 trackRows.Add((info.TrackType!, lane == null ? -1 : pairIndex[lane.Pair.Key], lane?.TrackValueIndex ?? 0, info.ClipIds.Count));
+                HashSet<uint>? shared = null;
                 foreach (var clipId in info.ClipIds)
                 {
                     var clip = doc.Clips[clipId];
-                    clipRows.Add((pairIndex[doc.Pairs[clip.PairId].Key], clipValueIndex[clipId], clip.Start, clip.End));
+                    var pair = pairIndex[doc.Pairs[clip.PairId].Key];
+                    clipRows.Add((pair, clipValueIndex[clipId], clip.Start, clip.End));
+                    if (clip.Clock == PresentationClock.Logical) continue;
+                    shared ??= info.ClipIds.GroupBy(id => doc.Clips[id].Start).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+                    clocks ??= new List<(int, uint, int, PresentationClock)>();
+                    clocks.Add((ti, clip.Start, shared.Contains(clip.Start) ? pair + 1 : 0, clip.Clock));
                 }
+            }
+            if (clocks != null)
+            {
+                clocks.Sort();
+                foreach (var entry in clocks)
+                    labels.Add((PresentationTime.ClockLabel(entry.Track | entry.Pair << 8, entry.Clock), unchecked((int)entry.Start), ""));
             }
             var tail = TlbMetadataBuilder.Build(pairTypes, labels, doc.Markers, trackRows, clipRows);
             var bytes = new byte[hotLength + tail.Length];

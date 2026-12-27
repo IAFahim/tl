@@ -221,6 +221,19 @@ public sealed class MotionTests
     }
 
     [Fact]
+    public void PoseContainsOnlyPortableFieldsAndLeavesPaddingZero()
+    {
+        Assert.Equal(32, Marshal.SizeOf<Pose>());
+        var fields = typeof(Pose).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+        Assert.Equal(new[] { "Position", "Scale", "Yaw", "Has" }, fields.Select(static f => f.Name).ToArray());
+        var pose = default(Pose);
+        MotionPosition.Apply(new Placed { Value = new float3(1f, 2f, 3f), Priority = 1 }, ref pose);
+        Assert.Equal(1, pose.Has);
+        var raw = MemoryMarshal.AsBytes(new Span<Pose>(ref pose));
+        for (var i = 29; i < 32; i++) Assert.Equal(0, raw[i]);
+    }
+
+    [Fact]
     public void ThePackUnityTestPinsTheSameLibraryAndHash()
     {
         var tests = Path.Combine(ForceTests.Root(), "packs", "Motion", "Tests");

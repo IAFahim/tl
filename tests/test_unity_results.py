@@ -10,42 +10,44 @@ from check_unity_results import check
 class UnityResultsTests(unittest.TestCase):
     def setUp(self):
         self.report = tree.Element("test-run")
-        tree.SubElement(self.report, "test-case", fullname="TlUiPackage.Tests.Panel.Show", result="Passed")
+        tree.SubElement(self.report, "test-case", fullname="Timeline.Play", result="Passed")
 
-    def test_kind_limit_fails_even_when_ui_passes(self):
+    def test_kind_limit_fails_even_when_playback_passes(self):
         case = tree.SubElement(self.report, "test-case", fullname="Timeline.Bake", result="Skipped")
         reason = tree.SubElement(case, "reason")
         message = tree.SubElement(reason, "message")
         message.text = "Requires a real graphics device"
-        check(self.report, "PlayMode", True, "0")
+        check(self.report, "PlayMode", "0")
         message.text = "This project has more kinds than Tl allows, so test kinds are left out"
         for mode in ("EditMode", "PlayMode"):
-            for ui in (True, "0"):
-                with self.subTest(mode=mode, ui=ui), self.assertRaisesRegex(ValueError, "64-kind"):
-                    check(self.report, mode, ui, "0")
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "64-kind"):
+                check(self.report, mode, "0")
 
-    def test_pack_and_regular_ui_require_separate_passes(self):
-        with self.assertRaisesRegex(ValueError, "UI pack tests"):
-            check(self.report, "PlayMode", True, "ui")
-        tree.SubElement(self.report, "test-case", fullname="TlUiPackage.Tests.Packs.Views.Bag", result="Passed")
-        check(self.report, "PlayMode", True, "ui")
-        self.report[0].set("result", "Skipped")
-        with self.assertRaisesRegex(ValueError, "Skipped"):
-            check(self.report, "PlayMode", True, "ui")
-        self.report.remove(self.report[0])
-        with self.assertRaisesRegex(ValueError, "TlUiPackage.Tests"):
-            check(self.report, "PlayMode", True, "ui")
+    def test_core_needs_the_snapshot_and_recording_with_test_kinds(self):
+        snapshot = tree.SubElement(self.report, "test-case", fullname="Tl.Unity.Tracks.Tests.TlTimelineSnapshotTests.KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations", result="Passed")
+        tree.SubElement(self.report, "test-case", fullname="Tl.Unity.Record.Tests.TlFrameRecorderTests.RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics", result="Passed")
+        check(self.report, "EditMode", "0")
+        snapshot.set("result", "Skipped")
+        with self.assertRaisesRegex(ValueError, "Snapshot"):
+            check(self.report, "EditMode", "0")
 
     def test_all_pack_run_needs_every_pack_suite(self):
-        for assembly in (Path(__file__).resolve().parents[1] / "packs").glob("*/Tests/*.asmdef"):
-            tree.SubElement(self.report, "test-case", fullname=f"{assembly.stem}.Library.Run", result="Passed")
-        check(self.report, "EditMode", False, "1")
-        self.report[-1].set("result", "Skipped")
+        catalog = tree.SubElement(self.report, "test-case", fullname="Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind", result="Skipped")
+        cases = (Path(__file__).resolve().parents[1] / "eng/unity/pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(38, len({name for name in cases if name.startswith("TlPacks.Tests.PackAdapterTests.")}))
+        for name in cases:
+            tree.SubElement(self.report, "test-case", fullname=name, result="Passed")
+        with self.assertRaisesRegex(ValueError, "EveryInstalledPackKind"):
+            check(self.report, "EditMode", "1")
+        catalog.set("result", "Passed")
+        check(self.report, "EditMode", "1")
+        anchor = next(case for case in self.report if case.get("fullname").endswith("ReusedActorStartsStepOnTheResetTick(50.0f)"))
+        anchor.set("result", "Skipped")
+        with self.assertRaisesRegex(ValueError, "ReusedActor"):
+            check(self.report, "EditMode", "1")
+        anchor.set("result", "Passed")
+        for case in self.report:
+            if case.get("fullname").startswith("Tl.Pack.Stats."):
+                case.set("result", "Skipped")
         with self.assertRaisesRegex(ValueError, "No passing tests for Tl.Pack"):
-            check(self.report, "EditMode", False, "1")
-
-    def test_editor_requires_editor_tests(self):
-        with self.assertRaisesRegex(ValueError, "EditorTests"):
-            check(self.report, "EditMode", True, "0")
-        tree.SubElement(self.report, "test-case", fullname="TlUiPackage.EditorTests.Menu.Add", result="Passed")
-        check(self.report, "EditMode", True, "0")
+            check(self.report, "EditMode", "1")

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Tl.Generated;
@@ -50,7 +51,8 @@ namespace Tl.Unity.Record.Tests
         [UnityTest]
         public IEnumerator RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics()
         {
-            if (TlTimelinePacker.Catalog.Names.Count < TimelineKindSets.Registry.Count)
+            var names = TlTimelinePacker.Catalog.Names;
+            if (names.Count < TimelineKindSets.Registry.Count && !names.Contains(typeof(global::ForceContract.ForceKind).FullName))
                 Assert.Ignore("This project has more kinds than Tl allows, so tl.unity's test kinds are left out of the timeline kinds (IAFahim/tl.unity#75). This test runs in tl.unity's own project.");
             var scenePath = BuildTestScene();
             var outDir = NewTempDirectory();

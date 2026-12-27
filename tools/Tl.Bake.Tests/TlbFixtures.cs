@@ -39,6 +39,7 @@ public readonly struct BlendTrack(float scale) : IBlend<BlendClip>
         => result = new BlendClip(first.Amount + (second.Amount - first.Amount) * factor);
 }
 
+[TlPresentation]
 public readonly struct DualAlphaClip(int value)
 {
     public readonly int Value = value;
