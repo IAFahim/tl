@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[2]
 errors = []
 guids = {}
 metas = subprocess.check_output(
-    ["git", "ls-files", "--recurse-submodules", "-z", "--", "unity/com.*/*.meta", "packs/*/*.meta"], cwd=root
+    ["git", "ls-files", "--recurse-submodules", "-z", "--", "unity/com.*/*.meta", "packs/*/*.meta", "demos/shared/*/*.meta"], cwd=root
 ).decode().split("\0")
 for name in filter(None, metas):
     match = re.search(r"^guid: ([0-9a-f]{32})$", (root / name).read_text(encoding="utf-8-sig"), re.M)

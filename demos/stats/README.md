@@ -7,9 +7,9 @@ step 0 and Haste at steps 100 and 250; the second start replaces the first on it
 ## Run it
 
 ```sh
-dotnet build packs/Stats -c Release
+dotnet build demos/shared/Stats -c Release
 dotnet run --project tools/Tl.Bake -- run demos/stats/stats.scene.json --steps 600 --checkpoints 50 --show \
-  --assembly packs/Stats/bin~/Release/net10.0/Tl.Pack.Stats.dll
+  --assembly demos/shared/Stats/bin~/Release/net10.0/Tl.Pack.Stats.dll
 ```
 
 | Step | Health | Attack (Base + Bonus) | Running hash |
@@ -22,5 +22,5 @@ Health is not clamped by the pack (a clamp cannot be undone, so rewind would dri
 
 ## What is checked
 
-`tests/Tl.Packs.Tests/SceneRunTests.cs` (the three checkpoints and the final hash) and `packs/Stats/Tests/StatsSceneTests.cs`
+`tests/Tl.Packs.Tests/SceneRunTests.cs` (the three checkpoints and the final hash) and `demos/shared/Stats/Tests/StatsSceneTests.cs`
 (the same scene JSON in a Unity world gives the same checkpoint and final hashes).

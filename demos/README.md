@@ -13,3 +13,6 @@ Each one runs from the repository root with the .NET 10 SDK, no Unity and no oth
 | [film](film) | the project's videos, made from Tl timelines | its README; it also needs Python and `ffmpeg` |
 
 `tests/Tl.Packs.Tests` runs all of them.
+
+[shared](shared) holds the Stats and Inventory clips as two small packages, because both these demos and the Unity samples of
+`com.tl.unity` play them.

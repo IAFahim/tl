@@ -12,7 +12,8 @@ def check(report, mode, packs):
         return
     passed = {case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"}
     if packs == "1":
-        for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/*Tests/*.asmdef"):
+        root = Path(__file__).resolve().parents[2]
+        for assembly in [*root.glob("packs/*/*Tests/*.asmdef"), *root.glob("demos/shared/*/*Tests/*.asmdef")]:
             data = json.loads(assembly.read_text(encoding="utf-8"))
             if "Editor" not in data.get("includePlatforms", []):
                 continue

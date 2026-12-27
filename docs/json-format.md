@@ -21,8 +21,8 @@ An optional Studio Editor installation exposes the same writers as `com.tl.unity
 The [Editor fixture](../tests/Tl.Packs.Tests/EditorExport/) has a Play On Awake director called `Backpack`, with an Inventory Bag that starts with two Stone. The `Gift` timeline runs at 60 ticks per second. Its `Supplies` track carries a `Reward` clip with `Item` set to `Wood` and `Count` set to 7, starting at tick 60 and ending before tick 120. From the repository root:
 
 ```bash
-dotnet build packs/Inventory/Tl.Pack.Inventory.csproj -c Release
-dotnet run --project tools/Tl.Bake -c Release -- run tests/Tl.Packs.Tests/EditorExport/export.scene.json --assembly packs/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll --steps 120 --checkpoints 30 --show
+dotnet build demos/shared/Inventory/Tl.Pack.Inventory.csproj -c Release
+dotnet run --project tools/Tl.Bake -c Release -- run tests/Tl.Packs.Tests/EditorExport/export.scene.json --assembly demos/shared/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll --steps 120 --checkpoints 30 --show
 ```
 
 At the checkpoints after 30 and 60 steps the bag contains 0 Wood. After 90 and 120 it contains 7 Wood. All four keep the two Stone. The .NET host supplies the same pack or game assembly for the types and systems named by the export. The baker rebuilds the kind tables from it. The host supplies external parameters and game logic.
@@ -32,17 +32,17 @@ At the checkpoints after 30 and 60 steps the bag contains 0 Wood. After 90 and 1
 ```json
 {
   "schema": 1,
-  "name": "push",
+  "name": "combo",
   "duration": 180,
   "channel": "body",
   "next": "rest",
   "tracks": [
     {
-      "name": "force",
-      "namespace": "Tl", "type": "TlNoSettings<Tl.Pack.Force.ForceClip>", "data": {},
+      "name": "damage",
+      "namespace": "Tl", "type": "TlNoSettings<Tl.Pack.Stats.HitClip>", "data": {},
       "clips": [
-        { "name": "shove", "namespace": "Tl.Pack.Force", "type": "ForceClip", "start": 0, "end": 60,
-          "data": { "Direction": { "x": 1, "y": 0, "z": 0 }, "Strength": 2, "Falloff": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,0,0,0,0,0,0] } }
+        { "name": "slash", "namespace": "Tl.Pack.Stats", "type": "HitClip", "start": 0, "end": 60,
+          "data": { "Amount": 12 } }
       ]
     }
   ],
@@ -62,9 +62,9 @@ At the checkpoints after 30 and 60 steps the bag contains 0 Wood. After 90 and 1
   "schema": 1,
   "tickRate": 60,
   "channels": ["body", "voice"],
-  "timelines": ["push.json", "moves/*.json"],
+  "timelines": ["combo.json", "moves/*.json"],
   "kinds": { "Game.Damage": { "gamePulses": 4 } },
-  "packs": [ { "name": "Tl.Force", "assembly": "Tl.Pack.Force", "version": "0.1.0", "layout": "<digest>" } ]
+  "packs": [ { "name": "Tl.Stats", "assembly": "Tl.Pack.Stats", "version": "0.1.0", "layout": "<digest>" } ]
 }
 ```
 
@@ -135,4 +135,4 @@ No compatibility layer is kept.
 - `library.json` is now `tl.project.json` and needs `"schema": 1`. Rename the file; the old name is not read.
 - The TLB cold metadata tail is version 2 (64-byte header, track and clip tables, generic type names, channel and next labels). Tails of version 1 are rejected by every metadata reader (`tl --report`, `tl decode`, `Tl.Tlb`); playback never reads the tail, so old files still play, but rebake them to inspect or decode them. Every TLB and `game.tlib` byte fixture was re-pinned; hot sections and all state hashes are unchanged (15725445039105234513, 6607956939547305625, 17113213892149364975).
 - `TlbMetadataView` gained `Tracks` and `Clips`; type rows of generic types now carry their arguments in `Name`.
-- Kinds are identified by full type name everywhere (library kind rows, `tl.project.json` `kinds` keys, `KindStore.IndexOf`/`Pulses<T>`, generated systems, the Unity registry and kind ids), so a pack's `Tl.Pack.Force.ForceKind` and a game's `ForceKind` coexist (IAFahim/tl#582). Write `"Game.Damage"` where you wrote `"Damage"`. The generated `KindCapacity` constants keep the short name unless two kinds share it.
+- Kinds are identified by full type name everywhere (library kind rows, `tl.project.json` `kinds` keys, `KindStore.IndexOf`/`Pulses<T>`, generated systems, the Unity registry and kind ids), so a pack's `Tl.Pack.Stats.StatsDamage` and a game's `ForceKind` coexist (IAFahim/tl#582). Write `"Game.Damage"` where you wrote `"Damage"`. The generated `KindCapacity` constants keep the short name unless two kinds share it.

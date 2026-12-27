@@ -218,15 +218,6 @@ public sealed class ForceTests
     }
 
     [Fact]
-    public void ThePackUnityTestPinsTheSameLibraryAndHash()
-    {
-        var tests = Path.Combine(Root(), "packs", "Force", "Tests");
-        var bytes = File.ReadAllText(Path.Combine(tests, "ForceLibraryBytes.cs"));
-        Assert.Contains("\"" + Convert.ToBase64String(Library()) + "\"", bytes);
-        Assert.Contains($"const ulong Pinned = {Pinned}UL;", File.ReadAllText(Path.Combine(tests, "ForcePackTests.cs")));
-    }
-
-    [Fact]
     public void ThePackKeepsTheFoldLayoutOfItsClip()
     {
         Assert.Equal(12, Marshal.SizeOf<float3>());

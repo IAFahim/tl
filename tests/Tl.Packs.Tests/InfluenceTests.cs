@@ -189,14 +189,6 @@ public sealed class InfluenceTests
     }
 
     [Fact]
-    public void ThePackUnityTestPinsTheSameLibraryAndHash()
-    {
-        var tests = Path.Combine(ForceTests.Root(), "packs", "Influence", "Tests");
-        Assert.Contains("\"" + Convert.ToBase64String(Library()) + "\"", File.ReadAllText(Path.Combine(tests, "InfluenceLibraryBytes.cs")));
-        Assert.Contains($"const ulong Pinned = {Pinned}UL;", File.ReadAllText(Path.Combine(tests, "InfluencePackTests.cs")));
-    }
-
-    [Fact]
     public void ThePackKeepsTheFoldLayoutOfItsClipsAndColumn()
     {
         Assert.Equal(4 + 4 * TlCurve.Samples, Marshal.SizeOf<AuraClip>());

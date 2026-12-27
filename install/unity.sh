@@ -3,7 +3,8 @@ set -euo pipefail
 
 PKG_NAME="com.tl.unity"
 PKG_URL="${TL_UNITY_PACKAGE:-https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main}"
-PACKS="com.tl.pack.force=https://github.com/IAFahim/tl.git?path=/packs/Force#main com.tl.pack.inventory=https://github.com/IAFahim/tl.git?path=/packs/Inventory#main com.tl.pack.motion=https://github.com/IAFahim/tl.motion.git#main com.tl.pack.stats=https://github.com/IAFahim/tl.git?path=/packs/Stats#main"
+demo_pack() { if [ -n "${TL_UNITY_DEMO_PACKS:-}" ]; then printf '%s/%s' "$TL_UNITY_DEMO_PACKS" "$1"; else printf 'https://github.com/IAFahim/tl.git?path=/demos/shared/%s#main' "$1"; fi; }
+PACKS=("com.tl.pack.inventory=$(demo_pack Inventory)" "com.tl.pack.motion=https://github.com/IAFahim/tl.motion.git#main" "com.tl.pack.stats=$(demo_pack Stats)")
 PKG_REPO="https://github.com/IAFahim/tl.git"
 TEST_NAME="com.unity.test-framework"
 TEST_VERSION="1.6.0"
@@ -560,7 +561,7 @@ step "4/$STEPS" "package from git, demo samples"
 MANIFEST="$PROJECT/Packages/manifest.json"
 [ -f "$MANIFEST" ] || die "missing $MANIFEST"
 say "manifest $PKG_NAME: $(add_dependency "$MANIFEST")"
-for pack in $PACKS; do say "manifest ${pack%%=*}: $(add_dependency "$MANIFEST" "${pack%%=*}" "${pack#*=}")"; done
+for pack in "${PACKS[@]}"; do say "manifest ${pack%%=*}: $(add_dependency "$MANIFEST" "${pack%%=*}" "${pack#*=}")"; done
 say "manifest com.unity.entities: $(ensure_dependency "$MANIFEST" com.unity.entities 6.7.0)"
 say "manifest com.unity.entities.graphics: $(ensure_dependency "$MANIFEST" com.unity.entities.graphics 7.0.0)"
 say "manifest $TEST_NAME: $(ensure_dependency "$MANIFEST" "$TEST_NAME" "$TEST_VERSION")"
@@ -570,7 +571,7 @@ fi
 if [ "$(drop_lock_entry "$PROJECT/Packages/packages-lock.json")" = removed ]; then
   say "$PKG_NAME: refreshing to the latest main (dropped the pinned commit from Packages/packages-lock.json)"
 fi
-for pack in $PACKS; do drop_lock_entry "$PROJECT/Packages/packages-lock.json" "${pack%%=*}" >/dev/null; done
+for pack in "${PACKS[@]}"; do drop_lock_entry "$PROJECT/Packages/packages-lock.json" "${pack%%=*}" >/dev/null; done
 write_helper
 IMPORT_LOG="$LOGS/import-$NAME.log"
 rc=0

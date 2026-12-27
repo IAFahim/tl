@@ -41,7 +41,7 @@ namespace TlPacks.Tests
         public void EveryPackClipGetsATimelineMenuEntry()
         {
             var wanted = TlMenuStubFiles.Wanted();
-            foreach (var stub in new[] { "Tl_Pack_Stats_HitClip_TlMenu.cs", "Tl_Pack_Stats_HealClip_TlMenu.cs", "Tl_Pack_Stats_PoisonClip_TlMenu.cs", "Tl_Pack_Stats_BuffClip_TlMenu.cs", "Tl_Pack_Inventory_GiveClip_TlMenu.cs", "Tl_Pack_Inventory_CraftClip_TlMenu.cs", "Tl_Pack_Force_ForceClip_TlMenu.cs" })
+            foreach (var stub in new[] { "Tl_Pack_Stats_HitClip_TlMenu.cs", "Tl_Pack_Stats_HealClip_TlMenu.cs", "Tl_Pack_Stats_PoisonClip_TlMenu.cs", "Tl_Pack_Stats_BuffClip_TlMenu.cs", "Tl_Pack_Inventory_GiveClip_TlMenu.cs", "Tl_Pack_Inventory_CraftClip_TlMenu.cs" })
                 Assert.IsTrue(wanted.ContainsKey(stub), stub);
             StringAssert.Contains("TlMenuMarker", wanted["Tl_Pack_Inventory_PickupMarker_TlMarkerMenu.cs"]);
         }
@@ -95,26 +95,12 @@ namespace TlPacks.Tests
         }
 
         [Test]
-        public void FreshForcePushesAtTheStartAndFallsToZero()
-        {
-            _timeline = TlTimelines.CreateAsset();
-            var data = FromMenu<Tl_Pack_Force_ForceClip_TlData>("Force/Force");
-            var clip = data.ToClip();
-            var frame = new Tl.Frame<Tl.TlNoSettings<Tl.Pack.Force.ForceClip>, Tl.Pack.Force.ForceClip>(default, clip, 0, 60, 0, 0, default);
-            var push = Tl.Pack.Force.ForceTrack.Evaluate(new Tl.TlFrame<Tl.Pack.Force.ForceClip>(frame));
-            Assert.AreEqual(new Tl.Mathematics.float3(1), push);
-            Assert.AreEqual(0f, clip.Falloff.Evaluate(1f));
-            data.Strength = 0f;
-            Assert.AreEqual(0f, data.ToClip().Strength);
-        }
-
-        [Test]
         public void SameNamedClipsInTwoNamespacesGetTwoMirrors()
         {
-            var pack = Type.GetType("Tl.Generated.Tl_Pack_Force_ForceClip_TlData, Tl.Pack.Force", true);
-            var game = Type.GetType("Tl.Generated.ForceContract_ForceClip_TlData, Tl.Unity.ForceContract", true);
-            Assert.AreEqual("Tl.Pack.Force.ForceClip", ((TlClipData)Activator.CreateInstance(pack)).ClipType.FullName);
-            Assert.AreEqual("ForceContract.ForceClip", ((TlClipData)Activator.CreateInstance(game)).ClipType.FullName);
+            var pack = Type.GetType("Tl.Generated.PushPack_PushClip_TlData, Tl.Unity.PushPack", true);
+            var game = Type.GetType("Tl.Generated.PackedRows_PushClip_TlData, Tl.Unity.PackedRows.Tests", true);
+            Assert.AreEqual("PushPack.PushClip", ((TlClipData)Activator.CreateInstance(pack)).ClipType.FullName);
+            Assert.AreEqual("PackedRows.PushClip", ((TlClipData)Activator.CreateInstance(game)).ClipType.FullName);
         }
 
         [Test]
@@ -150,7 +136,7 @@ namespace TlPacks.Tests
         public void ExportedGiftMatchesTheDotNetInventoryInput()
         {
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Tl.Pack.Inventory.Bag).Assembly);
-            var fixture = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", "tests", "Tl.Packs.Tests", "EditorExport");
+            var fixture = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", "..", "tests", "Tl.Packs.Tests", "EditorExport");
             _timeline = ScriptableObject.CreateInstance<TimelineAsset>();
             _timeline.name = "Gift";
             _timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
@@ -223,39 +209,6 @@ namespace TlPacks.Tests
             Assert.AreEqual(1, start.Key);
             Assert.AreEqual(0, start.Coin);
             Assert.IsTrue(entities.HasComponent(entity, ComponentType.ReadWrite(TimelineKindSets.Registry[TimelineKindSets.Registry.IndexOf("Tl.Pack.Inventory.InventoryItems")].Entry)), "the pickup marker reaches the InventoryItems kind");
-        }
-
-        [Test]
-        public void AForceClipBakesAPushThatMovesTheObjectForOneTickThenClears()
-        {
-            _timeline = ScriptableObject.CreateInstance<TimelineAsset>();
-            _timeline.name = "Shove";
-            var shove = _timeline.CreateTrack<TlTrack>(null, "Force");
-            shove.Template = new Tl_Pack_Force_ForceClip_TlData();
-            var clip = shove.CreateClip<TlClip>();
-            clip.start = 0;
-            clip.duration = 1;
-            _made = new GameObject("Crate");
-            var director = _made.AddComponent<PlayableDirector>();
-            director.playableAsset = _timeline;
-            using var baked = new Baked(_made);
-            var entities = baked.World.EntityManager;
-            var crate = baked.Single<TlTimelineSet>();
-            Assert.IsTrue(entities.HasComponent<Tl.Pack.Force.Force>(crate), "the Force clip reaches the pushed object");
-            Assert.IsTrue(entities.HasComponent<LocalTransform>(crate), "the pushed object can move");
-            entities.SetComponentData(crate, LocalTransform.Identity);
-            entities.SetComponentData(crate, new Tl.Pack.Force.Force { Value = new Tl.Mathematics.float3(3f, 0f, -1f) });
-            const float secondsPerTick = 0.5f;
-            baked.World.SetTime(new Unity.Core.TimeData(secondsPerTick, secondsPerTick));
-            var push = baked.World.CreateSystem<TlPacks.Force.ForcePushSystem>();
-            push.Update(baked.World.Unmanaged);
-            entities.CompleteAllTrackedJobs();
-            Assert.AreEqual(new float3(1.5f, 0f, -0.5f), entities.GetComponentData<LocalTransform>(crate).Position);
-            Assert.AreEqual(0f, entities.GetComponentData<Tl.Pack.Force.Force>(crate).Value.x);
-            Assert.AreEqual(0f, entities.GetComponentData<Tl.Pack.Force.Force>(crate).Value.z);
-            push.Update(baked.World.Unmanaged);
-            entities.CompleteAllTrackedJobs();
-            Assert.AreEqual(new float3(1.5f, 0f, -0.5f), entities.GetComponentData<LocalTransform>(crate).Position, "a push that no clip renews moves nothing on the next tick");
         }
 
         sealed class Baked : IDisposable

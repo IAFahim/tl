@@ -8,7 +8,7 @@ How a Timeline asset made in Unity's Timeline window becomes data that Burst sys
 
 | Object | Where | What it holds |
 |---|---|---|
-| `TlTrack` | sub-asset of the `.playable` | the clip type (`Template`, a generated `<Clip>_TlData` mirror; a clip in a namespace gets the namespace in front, `Tl.Pack.Force.ForceClip` -> `Tl_Pack_Force_ForceClip_TlData`, so same-named clips never clash). One package class for every clip type. |
+| `TlTrack` | sub-asset of the `.playable` | the clip type (`Template`, a generated `<Clip>_TlData` mirror; a clip in a namespace gets the namespace in front, `Tl.Pack.Stats.HitClip` -> `Tl_Pack_Stats_HitClip_TlData`, so same-named clips never clash). One package class for every clip type. |
 | `TlClip` | sub-asset | the clip's values as the same mirror (`[SerializeReference]`), so Unity's Inspector, Undo, prefab and copy logic apply |
 | `<Clip>_TlMenu` | `Assets/Tl Generated/Editor/TlMenus/<Clip>_TlMenu.cs`, written by Tl, never saved in a timeline | the **+** menu entry; picking it creates a real `TlTrack` in one Undo step. Timeline wants every track class in a file named after the class, so Tl writes one tiny file per clip (rewritten or deleted when the clip changes; commit or ignore it). Clips get one when compiled from `Assets/`, from a `com.tl.pack.*` package, or from any assembly marked `[assembly: Tl.Unity.TlMenuEntries]` (a UPM package of clips opts in this way, IAFahim/tl.unity#50) |
 | `TlTimelineSettings` | marker at time 0, made by the Tl section on the first change | When it ends (Stop, Loop, Hold, Next), Play next, Channel. Duplicating or renaming the `.playable` keeps it. |
@@ -82,7 +82,7 @@ For other packages that preview more than the Transform (IAFahim/tl.unity#49):
 (schema 1, the format of tl's `docs/json-format.md`). It goes through the same packer as baking, so `tl bake tl.project.json` on that
 folder bakes each timeline to the same TLB bytes the Editor packs (checked by `ExportWritesJsonThatBakesToTheSamePackedBytes`), and `tl decode` gives the JSON back. Channels are written with their names from `Project Settings > Tl`; a channel without a name is written as its number (`"1"`, `"2"`).
 `Tl > Import` makes Timeline assets from such a project.
-Kinds are identified by full type name (`Tl.Pack.Force.ForceKind` and a game's `ForceKind` are two kinds).
+Kinds are identified by full type name (`Tl.Pack.Stats.StatsDamage` and a game's `StatsDamage` are two kinds).
 
 ## Not supported yet
 

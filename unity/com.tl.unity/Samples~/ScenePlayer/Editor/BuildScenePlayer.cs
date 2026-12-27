@@ -39,7 +39,7 @@ public static class BuildScenePlayer
     static string Demo(Type pack, string demo, string file)
     {
         var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(pack.Assembly);
-        var path = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", "demos", demo, file);
+        var path = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", demo, file);
         if (path == null || !File.Exists(path))
             throw new FileNotFoundException("the tl demos folder is not next to the " + pack.Name + " pack: " + path);
         return path;

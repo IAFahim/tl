@@ -145,7 +145,7 @@ public sealed class GeneratorTests
     {
         var root = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(root, "tl.slnx"))) root = Path.GetDirectoryName(root)!;
-        var sources = new[] { "Force", "Influence", "Inventory", "Motion", "Stats" }.SelectMany(pack => Directory.GetFiles(Path.Combine(root, "packs", pack, pack == "Motion" ? "Tl.Pack.Motion" : ""), "*.cs")).Select(File.ReadAllText);
+        var sources = new[] { "tests/Fixtures/Force", "tests/Fixtures/Influence", "demos/shared/Inventory", "packs/Motion/Tl.Pack.Motion", "demos/shared/Stats" }.SelectMany(pack => Directory.GetFiles(Path.Combine(root, pack), "*.cs")).Select(File.ReadAllText);
         var views = "using Tl; [OnDemand] public partial struct View { public Tl.Pack.Force.Force Force; public Tl.Pack.Influence.Emission Emission; public Tl.Pack.Inventory.Bag Bag; public Tl.Pack.Stats.Health Health; public Tl.Pack.Stats.Attack Attack; public Tl.Pack.Motion.Tint Tint; public Tl.Pack.Motion.Pose Pose; }";
         var shipped = Run([views]);
         var proven = Run([.. sources, views]);
