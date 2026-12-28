@@ -84,6 +84,51 @@ namespace DirectorExample
     {
 #if UNITY_EDITOR
         [Test]
+        public void TickEndUsesTheBakedRateThroughGapsAfterTracksAndMarkers()
+        {
+            using var scene = new LiftScene();
+            var receiver = scene.Root.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0.75;
+            clip.duration = 0.25;
+            ((TlClip)clip.asset).Data = new PoseData();
+            foreach (var row in scene.Timeline.GetOutputTracks().OfType<TlTrack>())
+            {
+                using var serialized = new UnityEditor.SerializedObject(row);
+                serialized.FindProperty("bakedRate").intValue = 120;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            scene.Player.RebuildGraph();
+            var trace = new TickTrace();
+            scene.Bell.Clock = receiver.Clock = trace;
+            var seen = new (int Applies, int Rings)[121];
+            trace.Observe = tick => seen[tick] = (receiver.Applies, scene.Bell.Rings);
+            scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+            scene.Host.Seek(1);
+            scene.Host.Pause();
+            scene.Host.Seek(1);
+            scene.Host.Seek(1.001);
+            Assert.AreEqual(1, trace.Starts);
+            Assert.AreEqual(120u, trace.Rate);
+            Assert.AreEqual(121, trace.Ends);
+            Assert.AreEqual(0, trace.Errors);
+            for (var tick = 0; tick <= 120; tick++)
+            {
+                Assert.AreEqual(Math.Clamp(tick - 89, 0, 30), seen[tick].Applies);
+                Assert.AreEqual(tick < 90 ? 0 : tick < 120 ? 3 : 10, seen[tick].Rings);
+            }
+            scene.Host.Seek(0.75);
+            Assert.AreEqual(1, trace.Resets);
+            Assert.AreEqual(212, trace.Ends);
+            Assert.AreEqual((1, 3), seen[90]);
+            Assert.AreEqual(0, trace.Errors);
+            scene.Host.Stop();
+            Assert.AreEqual(1, trace.Releases);
+        }
+
+        [Test]
         public void LogicalApplyUsesTheDeliveringSequenceRateOnSharedAndReboundActors()
         {
             using var slow = new LiftScene();
@@ -134,6 +179,41 @@ namespace DirectorExample
             }
         }
 #endif
+
+        [Test]
+        public void TickEndReleasesOnlyAcquiredHostsWhenAnotherDirectorIsRefused()
+        {
+            using var owner = new LiftScene();
+            using var contender = new LiftScene();
+            var shared = new TickTrace();
+            var first = new TickTrace();
+            owner.Bell.Clock = shared;
+            owner.Host.Bind(owner.Lift, owner.Bell);
+            var pose = contender.Root.AddComponent<PoseReceiver>();
+            var track = contender.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = new PoseData();
+            pose.Clock = first;
+            contender.Bell.Clock = shared;
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tl: tick receiver unavailable"));
+            contender.Host.Bind(contender.Lift, contender.Bell, pose);
+            StringAssert.Contains("tick receiver unavailable", contender.Host.BindingError);
+            Assert.AreEqual(0, pose.Applies);
+            Assert.AreEqual(1, first.Releases);
+            Assert.AreEqual(0, shared.Releases);
+            owner.At(45);
+            Assert.AreEqual(46, shared.Ends);
+            owner.Host.Stop();
+            contender.Host.Bind(contender.Lift, contender.Bell, pose);
+            Assert.IsNull(contender.Host.BindingError);
+            Assert.AreSame(contender.Host, shared.Owner);
+            Assert.AreEqual(1, pose.Applies);
+            Assert.AreEqual(1, shared.Releases);
+            Assert.AreEqual(0, shared.Errors + first.Errors);
+        }
 
         [UnityTest]
         public IEnumerator VisibleLoopsSixTimesAndRestoresTheBoundHierarchy()
