@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -24,3 +25,4 @@ public sealed class CameraFromEntity : MonoBehaviour
         transform.SetPositionAndRotation(rig.Position, rig.Rotation);
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Tl;
 using Tl.Unity;
 using Unity.Burst;
@@ -55,3 +56,4 @@ public partial struct StartDashWhenFar : IJobEntity
         dash.Done = true;
     }
 }
+#endif
