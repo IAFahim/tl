@@ -26,6 +26,8 @@ namespace KindPure
 
     public struct MovedRow : IComponentData { }
 
+    public struct RewindMeter : IComponentData, IEnableableComponent { public int Value; }
+
     [SetUpFixture]
     public class PackTablesAreReadyAtOnce
     {
@@ -701,6 +703,83 @@ namespace KindPure
             world.Step(true, false);
             Assert.AreEqual(100, world.Health);
             return world;
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void CompanionSelectionFiltersWritesButKeepsEveryAuthoredRow(int mode)
+        {
+            using var scene = new KindPureDispatch.DispatchWorld(KindPureDispatch.DispatchWorld.Library(), false);
+            var manager = scene.Entities;
+            var left = scene.Row;
+            var right = scene.SpawnRow();
+            manager.AddComponentData(left, new RewindMeter { Value = 3 });
+            manager.AddComponentData(right, new RewindMeter { Value = 5 });
+            manager.SetComponentEnabled<RewindMeter>(left, false);
+            var chosen = new[] { left, left };
+            var owners = new TimelineCompanionOwners(manager, mode == 2 ? Array.Empty<Entity>() : chosen);
+            chosen[0] = chosen[1] = right;
+            var replacement = left;
+            replacement.Version++;
+            Assert.IsFalse(owners.Contains(replacement));
+            var registry = KindRegistry.Discover();
+            registry.RewindCompanions.Add((typeof(KindPureDispatch.Health), typeof(RewindMeter)));
+            var reader = default(TimelineSnapshotter);
+            var image = TimelineSnapshot.Create();
+            try
+            {
+                Assert.IsTrue(reader.Capture(manager, ref image, registry));
+                manager.SetComponentData(left, new RewindMeter { Value = 30 });
+                manager.SetComponentData(right, new RewindMeter { Value = 50 });
+                manager.SetComponentEnabled<RewindMeter>(left, true);
+                manager.SetComponentEnabled<RewindMeter>(right, false);
+                manager.SetComponentData(right, new KindPureDispatch.Health { Value = 22 });
+                manager.GetBuffer<TimelineRequest>(right).Add(TimelineRequest.Start(0, 1));
+                Assert.IsTrue(reader.Restore(manager, in image, registry, mode == 0 ? null : owners));
+                Assert.AreEqual(mode == 2 ? 30 : 3, manager.GetComponentData<RewindMeter>(left).Value);
+                Assert.AreEqual(mode == 0 ? 5 : 50, manager.GetComponentData<RewindMeter>(right).Value);
+                Assert.AreEqual(mode == 2, manager.IsComponentEnabled<RewindMeter>(left));
+                Assert.AreEqual(mode == 0, manager.IsComponentEnabled<RewindMeter>(right));
+                Assert.AreEqual(100, manager.GetComponentData<KindPureDispatch.Health>(right).Value);
+                Assert.AreEqual(0, manager.GetBuffer<TimelineRequest>(right).Length);
+            }
+            finally
+            {
+                reader.Dispose();
+                image.Dispose();
+            }
+        }
+
+        [Test]
+        public void AnUnownedMissingCompanionStillRejectsTheImageBeforeAnyWrites()
+        {
+            using var scene = new KindPureDispatch.DispatchWorld(KindPureDispatch.DispatchWorld.Library(), false);
+            var manager = scene.Entities;
+            var left = scene.Row;
+            var right = scene.SpawnRow();
+            manager.AddComponentData(left, new RewindMeter { Value = 3 });
+            manager.AddComponentData(right, new RewindMeter { Value = 5 });
+            var owners = new TimelineCompanionOwners(manager, new[] { left });
+            var registry = KindRegistry.Discover();
+            registry.RewindCompanions.Add((typeof(KindPureDispatch.Health), typeof(RewindMeter)));
+            var reader = default(TimelineSnapshotter);
+            var image = TimelineSnapshot.Create();
+            try
+            {
+                Assert.IsTrue(reader.Capture(manager, ref image, registry));
+                manager.SetComponentData(left, new RewindMeter { Value = 30 });
+                manager.SetComponentData(left, new KindPureDispatch.Health { Value = 22 });
+                manager.RemoveComponent<RewindMeter>(right);
+                Assert.IsFalse(reader.Restore(manager, in image, registry, owners));
+                Assert.AreEqual(30, manager.GetComponentData<RewindMeter>(left).Value);
+                Assert.AreEqual(22, scene.Health);
+            }
+            finally
+            {
+                reader.Dispose();
+                image.Dispose();
+            }
         }
 
         [Test]

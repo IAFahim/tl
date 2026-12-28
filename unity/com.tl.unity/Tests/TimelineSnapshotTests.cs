@@ -57,6 +57,26 @@ namespace Tl.Unity.Tests
             if (!worldFirst) Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot));
         }
 
+        [Test]
+        public void CompanionAuthorityExpiresWithTheWorldAndRejectsOtherManagers()
+        {
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, owners));
+            Assert.IsFalse(_snapshotter.Restore(_entities, in _snapshot, (TimelineCompanionOwners)null));
+            using var replacement = new World("new owners");
+            var manager = replacement.EntityManager;
+            var actor = manager.CreateEntity(typeof(Playback), typeof(TimelineRequest));
+            var different = new TimelineCompanionOwners(manager, new[] { actor });
+            Assert.IsFalse(_snapshotter.Restore(_entities, in _snapshot, different));
+            Assert.IsFalse(_snapshotter.Restore(manager, in _snapshot, different));
+            _world.Dispose();
+            Assert.IsFalse(_snapshotter.Restore(_entities, in _snapshot, owners));
+            _snapshotter.Dispose();
+            Assert.IsFalse(_snapshotter.Restore(manager, in _snapshot, owners));
+            Assert.IsTrue(manager.Exists(actor));
+        }
+
         [TearDown]
         public void TearDown()
         {

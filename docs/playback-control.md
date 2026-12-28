@@ -192,6 +192,10 @@ Only what still differs, and why:
 | Packed playbacks | every entity whose playbacks fit, for all kinds with a declared or inferred `Combine` | only kinds that opt in and are scheduled through `TimelineJobs.Fused` | the .NET store packs in its own tick |
 | Pulses waiting in kind rows across a library reload | evaluated authored and admitted game pulses kept; unevaluated clip pulses kept across completed byte-identical reloads; other unevaluated pulses dropped without a count. A packed entity sped up over 1x keeps those too: its pulses are evaluated before the reload, so those from ticks no system ran on are delivered with the old library's values | kept | evaluating them needs the old library |
 
+For integrations that own presentation on selected entities, create a `TimelineCompanionOwners` once with the scene's `EntityManager` and those entities. Pass it as the third argument to `TimelineSnapshotter.Restore`. The set retains its world and copies full entity identities including versions. It filters writes to registered rewind companions such as Motion's `LocalTransform` and `SpinOnTopOfRest`. A different or closed world fails the scoped restore. An empty set preserves all companions. Ordinary two-argument restore includes all companions.
+
+The snapshot still validates every player and restores world playback, clocks, generated kinds, authored columns and queues. Restoring companions for selected players provides no separate simulation clock or independent replay.
+
 ## Migration: `4.0.0-preview.3` to `5.0.0`
 
 Ships in `5.0.0`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs two other code changes:
