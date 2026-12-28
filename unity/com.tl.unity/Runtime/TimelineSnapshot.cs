@@ -12,6 +12,7 @@ namespace Tl.Unity
     public unsafe struct TimelineSnapshot : IDisposable
     {
         public NativeList<byte> Data;
+        internal ulong? CapturedWorld;
 
         public bool IsCreated => Data.IsCreated;
 
@@ -29,7 +30,7 @@ namespace Tl.Unity
         {
             if (Data.IsCreated)
                 Data.Dispose();
-            Data = default;
+            this = default;
         }
     }
 
@@ -157,17 +158,23 @@ namespace Tl.Unity
         private NativeList<SnapshotType> _columns;
         private NativeList<SnapshotType> _events;
 
+        private bool Accepts(EntityManager manager) =>
+            _queryWorld == null || (_queryWorld.IsCreated && ReferenceEquals(_queryWorld, manager.World));
+
         public bool Capture(EntityManager manager, ref TimelineSnapshot into)
             => Capture(manager, ref into, null);
 
         internal bool Capture(EntityManager manager, ref TimelineSnapshot into, KindRegistry registry)
         {
+            if (!Accepts(manager))
+                return false;
             manager.CompleteAllTrackedJobs();
             EnsureSchema(manager, registry);
 
             if (!into.IsCreated)
                 into = TimelineSnapshot.Create(Allocator.Persistent);
 
+            into.CapturedWorld = null;
             var data = into.Data;
             data.Clear();
 
@@ -390,6 +397,7 @@ namespace Tl.Unity
 
             ((Header*)data.GetUnsafePtr())->EntityCount = entityCount;
             into.Data = data;
+            into.CapturedWorld = manager.World.SequenceNumber;
             return true;
         }
 
@@ -404,7 +412,9 @@ namespace Tl.Unity
 
         internal bool Restore(EntityManager manager, in TimelineSnapshot from, KindRegistry registry, TimelineCompanionOwners companions)
         {
-            if (companions != null && (!companions.Matches(manager) || (_queryWorld != null && !ReferenceEquals(_queryWorld, manager.World))))
+            if (!Accepts(manager))
+                return false;
+            if (companions != null && (!companions.Matches(manager) || from.CapturedWorld != manager.World.SequenceNumber))
                 return false;
             if (!from.IsCreated || from.Length < sizeof(Header))
                 return false;

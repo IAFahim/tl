@@ -57,6 +57,93 @@ namespace Tl.Unity.Tests
             if (!worldFirst) Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CompanionRestoreRejectsAnotherWorldEvenAfterReaderAndWorldDisposal(bool retire)
+        {
+            var libraryData = _entities.GetComponentData<TimelineLibrary>(_library);
+            _entities.DestroyEntity(_row);
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            if (retire)
+            {
+                _snapshotter.Dispose();
+                _world.Dispose();
+            }
+            using var replacement = new World("new owners");
+            var manager = replacement.EntityManager;
+            var library = manager.CreateEntity();
+            manager.AddComponentData(library, libraryData);
+            manager.AddComponentData(library, new TimelineStep { Forward = false });
+            manager.AddComponentData(library, new TlKeepHandovers());
+            var actor = manager.CreateEntity(typeof(Playback), typeof(TimelineRequest));
+            var different = new TimelineCompanionOwners(manager, new[] { actor });
+            var reader = default(TimelineSnapshotter);
+            try
+            {
+                var changed = retire
+                    ? _snapshotter.Restore(manager, in _snapshot, different)
+                    : reader.Restore(manager, in _snapshot, different);
+                Assert.IsFalse(manager.GetComponentData<TimelineStep>(library).Forward, "new manager clock overwritten");
+                Assert.IsFalse(changed);
+            }
+            finally
+            {
+                reader.Dispose();
+                _snapshotter.Dispose();
+            }
+        }
+
+        [Test]
+        public void ARecorderStaysBoundUntilDisposedAndRecaptureRebindsTheImage()
+        {
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            using var next = new World("reuse");
+            var manager = next.EntityManager;
+            var library = manager.CreateEntity();
+            manager.AddComponentData(library, _entities.GetComponentData<TimelineLibrary>(_library));
+            manager.AddComponentData(library, new TimelineStep { Forward = false });
+            var owners = new TimelineCompanionOwners(manager, Array.Empty<Entity>());
+            Assert.IsFalse(_snapshotter.Capture(manager, ref _snapshot));
+            Assert.IsFalse(_snapshotter.Restore(manager, in _snapshot));
+            Assert.IsFalse(manager.GetComponentData<TimelineStep>(library).Forward);
+            Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, new TimelineCompanionOwners(_entities, new[] { _row })));
+            _snapshotter.Dispose();
+            try
+            {
+                Assert.IsTrue(_snapshotter.Capture(manager, ref _snapshot));
+                manager.SetComponentData(library, new TimelineStep { Forward = true });
+                Assert.IsTrue(_snapshotter.Restore(manager, in _snapshot, owners));
+                Assert.IsFalse(manager.GetComponentData<TimelineStep>(library).Forward);
+            }
+            finally { _snapshotter.Dispose(); }
+        }
+
+        [Test]
+        public void CompanionAuthorityRequiresALocalCaptureWhileUnscopedRestoreAcceptsRawBytes()
+        {
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            var reader = default(TimelineSnapshotter);
+            var bytes = TimelineSnapshot.Create();
+            try
+            {
+                bytes.Data.AddRange(_snapshot.Data.GetUnsafeReadOnlyPtr(), _snapshot.Length);
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+                Assert.IsFalse(reader.Restore(_entities, in bytes, owners));
+                Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.IsTrue(reader.Restore(_entities, in _snapshot, owners));
+                Assert.IsTrue(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+                Assert.IsTrue(reader.Restore(_entities, in bytes));
+                Assert.IsTrue(_entities.GetComponentData<TimelineStep>(_library).Forward);
+            }
+            finally
+            {
+                bytes.Dispose();
+                reader.Dispose();
+            }
+        }
+
         [Test]
         public void CompanionAuthorityExpiresWithTheWorldAndRejectsOtherManagers()
         {

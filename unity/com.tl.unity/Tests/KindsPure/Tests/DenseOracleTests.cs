@@ -752,6 +752,40 @@ namespace KindPure
         }
 
         [Test]
+        public void ReplacingAPlayerInTheSameWorldDoesNotTransferCompanionAuthority()
+        {
+            using var scene = new KindPureDispatch.DispatchWorld(KindPureDispatch.DispatchWorld.Library(), false);
+            var manager = scene.Entities;
+            manager.AddComponentData(scene.Row, new RewindMeter { Value = 5 });
+            var original = new TimelineCompanionOwners(manager, new[] { scene.Row });
+            var registry = KindRegistry.Discover();
+            registry.RewindCompanions.Add((typeof(KindPureDispatch.Health), typeof(RewindMeter)));
+            var reader = default(TimelineSnapshotter);
+            var image = TimelineSnapshot.Create();
+            try
+            {
+                Assert.IsTrue(reader.Capture(manager, ref image, registry));
+                manager.DestroyEntity(scene.Row);
+                var replacement = scene.SpawnRow();
+                manager.AddComponentData(replacement, new RewindMeter { Value = 9 });
+                Assert.IsFalse(reader.Restore(manager, in image, registry, original));
+                Assert.AreEqual(9, manager.GetComponentData<RewindMeter>(replacement).Value);
+                Assert.IsTrue(reader.Capture(manager, ref image, registry));
+                manager.SetComponentData(replacement, new RewindMeter { Value = 27 });
+                Assert.IsTrue(reader.Restore(manager, in image, registry, original));
+                Assert.AreEqual(27, manager.GetComponentData<RewindMeter>(replacement).Value);
+                var current = new TimelineCompanionOwners(manager, new[] { replacement });
+                Assert.IsTrue(reader.Restore(manager, in image, registry, current));
+                Assert.AreEqual(9, manager.GetComponentData<RewindMeter>(replacement).Value);
+            }
+            finally
+            {
+                reader.Dispose();
+                image.Dispose();
+            }
+        }
+
+        [Test]
         public void AnUnownedMissingCompanionStillRejectsTheImageBeforeAnyWrites()
         {
             using var scene = new KindPureDispatch.DispatchWorld(KindPureDispatch.DispatchWorld.Library(), false);
