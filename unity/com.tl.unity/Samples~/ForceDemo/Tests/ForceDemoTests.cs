@@ -25,6 +25,18 @@ namespace ForceDemo.Tests
         const int ShotWidth = 640;
         const int ShotHeight = 360;
 
+        [TestCase("Force", "Force")]
+        [TestCase("DashWhenFar", "Dash When Far")]
+        public void SavedTemplatesResolveTheirOriginalClipsAndBakers(string prefix, string menu)
+        {
+            var mirror = Game("Tl.Generated." + prefix + "Clip_TlData");
+            var template = (TlClipData)Activator.CreateInstance(mirror);
+            Assert.AreEqual(menu, template.MenuName);
+            Assert.AreEqual(Game(prefix + "Clip"), template.ClipType);
+            var baker = typeof(global::Tl.ITlBaker<>).MakeGenericType(template.ClipType);
+            Assert.IsTrue(baker.IsAssignableFrom(Game(prefix + "Baking")));
+        }
+
         [UnityTest]
         public IEnumerator TheCubeIsPushedThereAndBackAndTheCameraFollows()
         {

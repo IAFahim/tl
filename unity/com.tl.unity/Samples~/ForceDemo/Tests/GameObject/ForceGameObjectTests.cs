@@ -90,6 +90,17 @@ namespace ForceDemo.Tests
             }
         }
 
+        [Test]
+        public void ForceMenuUsesTheOriginalClipAndSampleAssembly()
+        {
+            var mirror = new ForceClip_TlData();
+            Assert.AreEqual("Force", mirror.MenuName);
+            Assert.AreEqual(typeof(ForceClip), mirror.ClipType);
+            Assert.AreEqual("Tl.Generated.ForceClip_TlData, Tl.Demo.ForceDemo",
+                mirror.GetType().FullName + ", " + mirror.GetType().Assembly.GetName().Name);
+            Assert.AreEqual(typeof(TlForce).Assembly, mirror.GetType().Assembly);
+        }
+
 #if UNITY_EDITOR
         [TestCase(37, 395502309100013639UL)]
         [TestCase(50, 605009252363917403UL)]

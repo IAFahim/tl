@@ -76,16 +76,23 @@ public struct ForceFalloff : IComponentData
 using Tl;
 using Unity.Mathematics;
 
+#if TL_ENTITIES
 [TlKind]
+#endif
 public struct ForceKind
 {
     public static void Combine(ref float3 total, in float3 next) => total += next;
     public static void Apply(in float3 total, ref Force force) => force.Value += total;
 }
 
-public struct ForceTrack : ITlTrack<ForceClip>
+public struct ForceTrack
+#if TL_ENTITIES
+    : ITlTrack<ForceClip>
+#endif
 {
+#if TL_ENTITIES
     [Feeds(typeof(ForceKind))]
+#endif
     public static float3 Evaluate(in TlFrame<ForceClip> frame)
         => frame.Clip.Direction * frame.Clip.Strength * frame.Clip.Falloff.Evaluate(frame.Progress) * frame.Direction;
 }
@@ -176,11 +183,8 @@ methods on the object's `DynamicBuffer<TimelineRequest>`. They only append to th
 ```csharp
 #if TL_ENTITIES
 using Tl;
-using Tl.Unity;
-using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.Transforms;
 
 [TlClip("Dash When Far")]
 public struct DashWhenFarClip
@@ -209,6 +213,16 @@ public struct DashWhenFarBaking : ITlBaker<DashWhenFarClip>
         baker.AddComponent(new DashWhenFar { Dash = clip.Dash, AtX = clip.AtX });
     }
 }
+#endif
+```
+
+```csharp
+#if TL_ENTITIES
+using Tl;
+using Tl.Unity;
+using Unity.Burst;
+using Unity.Entities;
+using Unity.Transforms;
 
 [BurstCompile]
 [UpdateInGroup(typeof(TlSimulationGroup), OrderFirst = true)]

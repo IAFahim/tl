@@ -6,11 +6,8 @@
     "Tl.Unity.Tracks",
     "Unity.Burst",
     "Unity.Collections",
-    "Unity.Entities",
-    "Unity.Entities.Hybrid",
     "Unity.Mathematics",
-    "Unity.Timeline",
-    "Unity.Transforms"
+    "Unity.Timeline"
   ],
   "allowUnsafeCode": true,
   "versionDefines": [

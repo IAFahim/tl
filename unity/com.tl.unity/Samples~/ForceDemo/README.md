@@ -43,10 +43,10 @@ Return is reached through Push's Next, so it bakes onto the cube without being l
 
 ## What the coder writes
 
-`Force/` is the five-file contract from `docs/USING-ECS.md` section 2: `ForceClip` (the clip fields), `ForceData`
+`Force/` and `Entities/ForceSystem.cs` are the five-file contract from `docs/USING-ECS.md` section 2: `ForceClip` (the clip fields), `ForceData`
 (components), `ForceKind` (kind + track), `ForceBaking` (what a clip adds to its entity), `ForceSystem` (a Burst job that moves the cube).
 
-`Presentation/` is what a real game adds around it, all Burst jobs scheduled from `ISystem`s:
+`Entities/Presentation/` is what a real game adds around it, all Burst jobs scheduled from `ISystem`s:
 
 | File | What it does |
 |---|---|
@@ -55,7 +55,7 @@ Return is reached through Push's Next, so it bakes onto the cube without being l
 | `ForceReadout.cs` | `ShowForce` copies the cube's summed force each tick before `ApplyForce` clears it, so the overlay can show it. |
 | `CameraFromEntity.cs`, `ForceOverlay.cs` | The only MonoBehaviours: read one entity per frame (an `EntityQuery`, no names) for the camera and the text. |
 
-`Control/DashWhenFar.cs` is a second scene (`Tl > Samples > Build Control Demo`): a Burst job starts a Dash timeline from a clip field when
+`Control/DashWhenFar.cs` and `Entities/DashWhenFarSystem.cs` drive a second scene (`Tl > Samples > Build Control Demo`): a Burst job starts a Dash timeline from a clip field when
 the cube passes x 2.
 
 ## Checked headless
