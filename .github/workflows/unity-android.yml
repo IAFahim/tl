@@ -70,6 +70,7 @@ jobs:
           cp -r artifacts/fight-files/Assets artifacts/fight-files/Packages artifacts/fight/
           sed -i "s#@PACKAGE@#$PWD#" artifacts/fight/Packages/manifest.json
           build fight "$PWD/artifacts/fight" BuildFight.Android
+          python3 eng/unity/check_burst_aborts.py "$(ls "$(dirname "$unity")"/Data/PlaybackEngines/AndroidPlayer/NDK/toolchains/llvm/prebuilt/*/bin/llvm-objdump)" artifacts/fight/Builds/Fight.apk || failed=1
           rm -rf artifacts/ondemand/Assets artifacts/ondemand/Packages
           cp -r artifacts/ondemand-files/Assets artifacts/ondemand-files/Packages artifacts/ondemand/
           build ondemand "$PWD/artifacts/ondemand" BuildOnDemand.Android
