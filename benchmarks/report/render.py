@@ -362,7 +362,7 @@ def fight_player(results, name, mode):
         how = "the middle of three stretches of 10 seconds" if windows == [3] else "10-second stretches, count " + ", ".join(map(str, windows))
     else:
         how = f"{receipt['runs']} runs of {receipt['steps']:,} steps"
-    return table(head, rows) + stamp(receipt, f"{receipt['command']}, {how}") + extra
+    return table(head, rows) + stamp(receipt, f"{receipt['command']}, {how}") + (extra and "\n" + extra)
 
 
 def stamp(receipt, how):

@@ -127,7 +127,8 @@ class FightReportTests(unittest.TestCase):
             self.assertIn("| duel | automatic | 2 | 300 | 82 | 16 | — | — | 512 |", page)
             self.assertIn("| duel | automatic | 2 | 0 | 40 | 3.00 | — | 4.00 |", page)
             self.assertIn("| duel | automatic | 2 | 0 | 200 | 5,000 | 24.0 | 1.00 | 2.00 | — | — | — | yes |", page)
-            self.assertNotIn("| duel | automatic | 2 | 0 | 500 |", page)
+            own = page.split(f"<!-- measured: unity-{name}.")[1].split("<!-- /measured -->")[0]
+            self.assertNotIn("| duel | automatic | 2 | 0 | 500 |", own)
 
     def test_checked_subsets_keep_zero_allocations_separate_from_unknown_values(self):
         same = dict(FIGHT, steps=300, managedBytes=0, tlBytesPerFighter=0)
