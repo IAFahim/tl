@@ -192,6 +192,14 @@ Only what still differs, and why:
 | Packed playbacks | every entity whose playbacks fit, for all kinds with a declared or inferred `Combine` | only kinds that opt in and are scheduled through `TimelineJobs.Fused` | the .NET store packs in its own tick |
 | Pulses waiting in kind rows across a library reload | evaluated authored and admitted game pulses kept; unevaluated clip pulses kept across completed byte-identical reloads; other unevaluated pulses dropped without a count. A packed entity sped up over 1x keeps those too: its pulses are evaluated before the reload, so those from ticks no system ran on are delivered with the old library's values | kept | evaluating them needs the old library |
 
+For a writable Unity snapshot, call `TimelineSnapshot.Create()` or pass a default `TimelineSnapshot` by `ref` to `TimelineSnapshotter.Capture`. Reuse one image per rewind slot. Struct copies share both the native list and its capture world. Capturing through any copy updates all copies, even when the list grows. Dispose the image once after every borrower has finished. Dispose the snapshotter before changing managers.
+
+To import saved bytes, put them in a separate `NativeList<byte>` and assign it to a default snapshot's `Data`. Use the two-argument `Restore` to replay it with all companions. A snapshot initialized only with `Data` is an import. `Capture` returns false for that target because the list may belong to another image. Use `Create` for the next capture. Direct edits to `Data` leave existing world metadata in place. Use the ordinary restore for edited bytes and capture again from the live world before restoring with owners.
+
+For selected presentation writes, construct `TimelineCompanionOwners` once from the world's `EntityManager` and the entities you own. Pass it as the third argument to `Restore`. It copies full entity identities including versions. The owners and the successful capture must belong to the same live world. A fresh snapshotter can read that capture. The world identity stays outside the saved bytes.
+
+The set filters writes to registered rewind companions such as Motion's `LocalTransform` and `SpinOnTopOfRest`. An empty set leaves every companion untouched. Restore still validates every saved player and restores playback, clocks, generated kinds, authored columns and queues across the world. Replaying the simulation group also advances other players in that world.
+
 ## Migration: `4.0.0-preview.3` to `5.0.0`
 
 Ships in `5.0.0`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs two other code changes:
