@@ -1,0 +1,35 @@
+{
+  "name": "Tl.Unity.Pack.Inventory.GameObject.Tests",
+  "rootNamespace": "TlPacks.Inventory.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Pack.Inventory",
+    "Tl.Unity.Pack.Inventory",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TL_PACK_UNITY",
+    "UNITY_INCLUDE_TESTS",
+    "TL_PACK_INVENTORY"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_PACK_UNITY"
+    },
+    {
+      "name": "com.tl.pack.inventory",
+      "expression": "0.0.0",
+      "define": "TL_PACK_INVENTORY"
+    }
+  ]
+}
