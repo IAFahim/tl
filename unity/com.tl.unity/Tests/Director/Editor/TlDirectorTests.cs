@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using NUnit.Framework;
 using UnityEngine;
@@ -19,6 +20,66 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        struct RecordedAsset
+        {
+            public long LocalId;
+            public bool Loops;
+        }
+
+        [StructLayout(LayoutKind.Explicit, Size = 8)]
+        struct Overlay
+        {
+            [FieldOffset(0)] public uint Word;
+            [FieldOffset(0)] public byte First;
+            [FieldOffset(6)] public ushort Last;
+        }
+
+        struct AuthoredMotion
+        {
+            public RecordedAsset Source;
+            public Overlay Payload;
+            public TlCurve Curve;
+            public PresentationClock Clock;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ClipWritesKeepFixedSamplesAndSharedFieldsButClearNestedAndTailPadding(bool populated)
+        {
+            var size = TlClipBytes.SizeOf<AuthoredMotion>();
+            var source = Enumerable.Repeat((byte)0xcc, size).ToArray();
+            ref var clip = ref MemoryMarshal.Cast<byte, AuthoredMotion>(source.AsSpan())[0];
+            clip.Source.LocalId = populated ? long.MinValue + 7 : 0;
+            clip.Source.Loops = populated;
+            clip.Payload.Word = populated ? 0x31425364u : 0u;
+            clip.Payload.First = populated ? (byte)0x15 : (byte)0;
+            clip.Payload.Last = populated ? (ushort)0x8007 : (ushort)0;
+            clip.Curve = TlCurve.Constant(populated ? -1.25f : 0f);
+            clip.Clock = populated ? PresentationClock.UnityUnscaled : PresentationClock.Logical;
+            int payload = TlClipBytes.SizeOf<RecordedAsset>();
+            int end = payload + 8 + TlClipBytes.SizeOf<TlCurve>() + 1;
+            var expected = new byte[size];
+            source.AsSpan(0, 9).CopyTo(expected);
+            source.AsSpan(payload, 4).CopyTo(expected.AsSpan(payload));
+            source.AsSpan(payload + 6, end - payload - 6).CopyTo(expected.AsSpan(payload + 6));
+            var first = Enumerable.Repeat((byte)0xee, size + 2).ToArray();
+            TlClipBytes.Write(in clip, first, 1);
+            Assert.AreEqual(0xee, first[0]);
+            Assert.AreEqual(0xee, first[size + 1]);
+            CollectionAssert.AreEqual(expected, first.Skip(1).Take(size));
+            var second = new byte[size];
+            source.AsSpan(9, payload - 9).Fill(0x55);
+            source.AsSpan(payload + 4, 2).Fill(0x55);
+            source.AsSpan(end).Fill(0x55);
+            TlClipBytes.Write(in clip, second, 0);
+            CollectionAssert.AreEqual(expected, second);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 4096; i++) TlClipBytes.Write(in clip, second, 0);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            CollectionAssert.AreEqual(expected, second);
+            Assert.AreEqual(0, allocated);
+        }
+
         [Test]
         public void ATrackNamesTheComponentThatReceivesItsClips()
         {
