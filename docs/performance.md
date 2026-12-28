@@ -406,7 +406,7 @@ The figures are the middle of three runs, and one run for a million entities. `T
 
 ### The fight in Unity, on a PC and a phone
 
-The same fight as [in .NET](#speed-of-a-fight), in a Unity player that first checks its state against .NET. `automatic` is what a library does by default. `fused` is for a game that writes its own systems, and its fight has no `Idle` and no events. Workers are job workers beside the main thread, so *no workers* is one core. A cell is the middle time of one step in ms, and in brackets the slowest of 100. Both players were built with tl `ac7b62e6`, one change before the engine of the .NET tables. That change renames the count of an entity's slots to `SlotCountOf`, and `CountOf` now counts what plays.
+The same fight as [in .NET](#speed-of-a-fight), in a Unity player that first checks its state against .NET. `automatic` is what a library does by default. `fused` is for a game that writes its own systems, and its fight has no `Idle` and no events. Workers are job workers beside the main thread, so *no workers* is one core. A cell is the middle time of one step in ms, and in brackets the slowest of 100. The PC player was built with tl `ac7b62e6`, one change before the engine of the .NET tables. That change renames the count of an entity's slots to `SlotCountOf`, and `CountOf` now counts what plays. The phone player was built with tl `68d47e1e`, which is newer.
 
 #### On a PC
 
@@ -520,11 +520,14 @@ On an Android phone at 60 steps a second, which is what a game sees:
 <!-- measured: unity-phone-paced. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | `automatic`, no workers | `automatic`, 4 workers | `fused`, no workers | `fused`, 4 workers | `fused`, nothing packed, no workers | `fused`, nothing packed, 4 workers |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| duel | 2 | 0.338 (0.666) | 0.454 (1.65) | 0.438 (0.806) | 0.486 (1.10) | 0.422 (0.744) | 0.450 (1.04) |
-| pack | 24 | 0.462 (0.843) | 0.545 (2.26) | 0.525 (1.04) | 0.684 (2.64) | 0.472 (0.929) | 0.586 (2.01) |
-| horde | 500 | 2.57 (3.26) | 1.41 (2.48) | 2.12 (3.17) | 1.63 (2.54) | 1.59 (2.26) | 1.04 (1.86) |
+| duel | 2 | 0.281 (0.520) | 0.281 (0.522) | 0.291 (0.573) | 0.299 (0.648) | 0.284 (0.505) | 0.293 (0.516) |
+| pack | 24 | 0.380 (0.778) | 0.381 (0.780) | 0.377 (0.729) | 0.379 (0.735) | 0.345 (0.620) | 0.343 (0.630) |
+| arena | 120 | 0.799 (1.27) | 0.812 (1.20) | 0.737 (1.21) | 0.692 (1.40) | 0.610 (1.03) | 0.609 (0.988) |
+| horde | 500 | 2.07 (2.94) | 1.31 (4.19) | 1.74 (2.40) | 1.33 (4.89) | 1.41 (2.24) | 1.11 (5.41) |
+| raid | 2,000 | 7.61 (9.38) | 3.30 (4.43) | 6.23 (7.64) | 2.71 (4.91) | 6.29 (7.67) | 2.90 (6.72) |
+| battle | 10,000 | 15.6 (16.9) | 6.37 (8.44) | 10.8 (13.5) | 5.33 (9.21) | 10.5 (11.7) | 5.30 (7.44) |
 
-Engine `ac7b62e6`, OPPO CPH2819, 8 cores, Android OS 17, tl.unity `5ab2d6ff`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-24: `eng/fight` of tl.unity at `2b40d09d`, the middle of three stretches of 10 seconds
+Engine `68d47e1e`, OPPO CPH2819, 8 cores, Android OS 17, com.tl.unity `68d47e1e`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-28: `eng/unity/fight` of tl at `68d47e1e`, the middle of three stretches of 10 seconds
 <!-- /measured -->
 
 The same phone with the steps played back to back, which is kinder than a game is:
@@ -532,18 +535,150 @@ The same phone with the steps played back to back, which is kinder than a game i
 <!-- measured: unity-phone. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | `automatic`, no workers | `automatic`, 4 workers | `fused`, no workers | `fused`, 4 workers | `fused`, nothing packed, no workers | `fused`, nothing packed, 4 workers |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| duel | 2 | 0.057 (0.082) | 0.093 (0.143) | 0.073 (0.118) | 0.113 (0.189) | 0.071 (0.107) | 0.102 (0.169) |
-| pack | 24 | 0.079 (0.107) | 0.098 (0.141) | 0.088 (0.148) | 0.114 (0.162) | 0.079 (0.109) | 0.104 (0.148) |
-| arena | 120 | 0.204 (0.241) | 0.165 (0.208) | 0.235 (0.283) | 0.253 (0.351) | 0.155 (0.214) | 0.160 (0.218) |
-| horde | 500 | 0.682 (0.799) | 0.332 (0.418) | 0.577 (0.707) | 0.424 (0.518) | 0.377 (0.462) | 0.246 (0.299) |
+| duel | 2 | 0.027 (0.054) | 0.026 (0.055) | 0.032 (0.067) | 0.032 (0.064) | 0.031 (0.054) | 0.031 (0.057) |
+| pack | 24 | 0.045 (0.075) | 0.045 (0.075) | 0.043 (0.073) | 0.043 (0.072) | 0.040 (0.063) | 0.039 (0.062) |
+| arena | 120 | 0.152 (0.194) | 0.150 (0.190) | 0.127 (0.161) | 0.126 (0.160) | 0.109 (0.134) | 0.108 (0.133) |
+| horde | 500 | 0.537 (0.686) | 0.296 (0.378) | 0.400 (0.487) | 0.257 (0.310) | 0.346 (0.419) | 0.223 (0.277) |
+| raid | 2,000 | 4.11 (4.49) | 1.56 (1.74) | 3.15 (3.48) | 1.33 (1.50) | 2.91 (3.13) | 1.13 (1.26) |
+| battle | 10,000 | 15.2 (16.0) | 5.04 (5.59) | 10.7 (11.5) | 3.85 (4.34) | 10.5 (11.1) | 4.07 (4.60) |
 
-Engine `ac7b62e6`, OPPO CPH2819, 8 cores, Android OS 17, tl.unity `5ab2d6ff`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-24: `eng/fight` of tl.unity at `2b40d09d`, 3 runs of 1,200 steps
+Engine `68d47e1e`, OPPO CPH2819, 8 cores, Android OS 17, com.tl.unity `68d47e1e`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-28: `eng/unity/fight` of tl at `68d47e1e`, 5 runs of 1,200 steps
+
+| Fight | Route | Fighters | Steps | tl B per fighter | Game B per fighter | Managed B | Process B before | Process B after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| duel | automatic | 2 | 300 | 1,384 | 166 | — | 234,049,536 | 243,503,104 |
+| duel | fused | 2 | 300 | 602 | 166 | — | 243,503,104 | 246,386,688 |
+| duel | fused-exact | 2 | 300 | 602 | 166 | — | 246,386,688 | 246,386,688 |
+| pack | automatic | 24 | 300 | 1,155 | 166 | — | 246,386,688 | 246,874,112 |
+| pack | fused | 24 | 300 | 373 | 166 | — | 246,874,112 | 252,416,000 |
+| pack | fused-exact | 24 | 300 | 373 | 166 | — | 252,416,000 | 252,416,000 |
+| arena | automatic | 120 | 300 | 1,378 | 166 | — | 252,416,000 | 254,611,456 |
+| arena | fused | 120 | 300 | 596 | 166 | — | 254,611,456 | 255,164,416 |
+| arena | fused-exact | 120 | 300 | 596 | 166 | — | 255,164,416 | 255,164,416 |
+| horde | automatic | 500 | 300 | 1,251 | 166 | — | 255,164,416 | 256,745,472 |
+| horde | fused | 500 | 300 | 469 | 166 | — | 256,745,472 | 256,356,352 |
+| horde | fused-exact | 500 | 300 | 469 | 166 | — | 256,356,352 | 255,152,128 |
+| raid | automatic | 2,000 | 300 | 1,469 | 166 | — | 255,152,128 | 254,226,432 |
+| raid | fused | 2,000 | 300 | 687 | 166 | — | 253,956,096 | 257,871,872 |
+| raid | fused-exact | 2,000 | 300 | 687 | 166 | — | 257,871,872 | 250,376,192 |
+| battle | automatic | 10,000 | 300 | 1,357 | 166 | — | 248,537,088 | 270,364,672 |
+| battle | fused | 10,000 | 300 | 575 | 166 | — | 270,385,152 | 264,548,352 |
+| battle | fused-exact | 10,000 | 300 | 575 | 166 | — | 264,445,952 | 260,550,656 |
+
+| Fight | Route | Fighters | Workers | Steps kept | Buffer B | B per step | Step off, ms | Step on, ms | Record, ms | Record p99, ms | Single step back, ms | Exact |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| duel | automatic | 2 | 0 | 500 | 464,145 | 513.3 | 0.080 | 0.092 | 0.084 | 0.254 | 0.031 | yes |
+| duel | automatic | 2 | 4 | 500 | 496,913 | 513.3 | 0.066 | 0.087 | 0.118 | 0.351 | 0.037 | yes |
+| duel | fused | 2 | 0 | 500 | 508,054 | 527.3 | 0.082 | 0.118 | 0.090 | 0.222 | 0.030 | yes |
+| duel | fused | 2 | 4 | 500 | 516,246 | 543.7 | 0.059 | 0.076 | 0.099 | 0.335 | 0.041 | yes |
+| pack | automatic | 24 | 0 | 500 | 1,632,574 | 2,755.4 | 0.080 | 0.095 | 0.071 | 0.190 | 0.043 | yes |
+| pack | automatic | 24 | 4 | 500 | 1,632,574 | 2,755.4 | 0.069 | 0.085 | 0.089 | 0.250 | 0.059 | yes |
+| pack | fused | 24 | 0 | 500 | 1,516,838 | 2,544.2 | 0.068 | 0.082 | 0.058 | 0.160 | 0.038 | yes |
+| pack | fused | 24 | 4 | 500 | 1,516,838 | 2,544.2 | 0.061 | 0.074 | 0.074 | 0.200 | 0.052 | yes |
+| arena | automatic | 120 | 0 | 500 | 7,566,016 | 14,444.5 | 0.196 | 0.218 | 0.126 | 0.298 | 0.101 | yes |
+| arena | automatic | 120 | 4 | 500 | 7,566,016 | 14,444.5 | 0.196 | 0.223 | 0.129 | 0.411 | 0.124 | yes |
+| arena | fused | 120 | 0 | 500 | 7,262,166 | 13,881.7 | 0.175 | 0.196 | 0.116 | 0.285 | 0.086 | yes |
+| arena | fused | 120 | 4 | 500 | 7,262,166 | 13,881.7 | 0.175 | 0.204 | 0.144 | 0.366 | 0.108 | yes |
+| horde | automatic | 500 | 0 | 500 | 30,482,542 | 59,620.8 | 0.679 | 0.848 | 0.583 | 0.903 | 0.461 | yes |
+| horde | automatic | 500 | 4 | 500 | 30,466,126 | 59,588.0 | 0.457 | 0.573 | 0.345 | 0.522 | 0.315 | yes |
+| horde | fused | 500 | 0 | 500 | 29,391,794 | 57,633.0 | 0.562 | 0.684 | 0.445 | 0.735 | 0.295 | yes |
+| horde | fused | 500 | 4 | 500 | 29,391,794 | 57,633.0 | 0.440 | 0.529 | 0.290 | 0.433 | 0.206 | yes |
+| raid | automatic | 2,000 | 0 | 500 | 147,253,530 | 289,951.5 | 4.89 | 5.15 | 3.38 | 4.04 | 3.46 | yes |
+| raid | automatic | 2,000 | 4 | 500 | 147,368,442 | 290,181.4 | 2.33 | 2.48 | 1.43 | 2.16 | 1.70 | yes |
+| raid | fused | 2,000 | 0 | 500 | 152,948,682 | 302,133.8 | 4.00 | 4.37 | 2.79 | 3.87 | 2.85 | yes |
+| raid | fused | 2,000 | 4 | 500 | 152,932,266 | 302,101.0 | 2.37 | 2.57 | 1.43 | 2.32 | 1.40 | yes |
+| battle | automatic | 10,000 | 0 | 500 | 596,741,289 | 1,176,191.1 | 19.5 | 19.9 | 15.5 | 25.4 | 17.7 | yes |
+| battle | automatic | 10,000 | 4 | 500 | 596,708,457 | 1,176,125.5 | 9.40 | 9.23 | 5.65 | 7.45 | 7.22 | yes |
+| battle | fused | 10,000 | 0 | 500 | 574,594,690 | 1,135,992.1 | 14.9 | 15.5 | 12.6 | 18.6 | 13.0 | yes |
+| battle | fused | 10,000 | 4 | 500 | 574,529,026 | 1,135,860.8 | 7.66 | 7.68 | 4.62 | 7.48 | 5.58 | yes |
+
+| Fight | Route | Fighters | Workers | Steps back | Back, ms | Return, ms | Replay, ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| duel | automatic | 2 | 0 | 1 | 0.080 | 0.049 | 0.289 |
+| duel | automatic | 2 | 0 | 40 | 0.083 | 0.049 | 5.77 |
+| duel | automatic | 2 | 0 | 500 | 0.067 | 0.040 | 43.8 |
+| duel | automatic | 2 | 4 | 1 | 0.183 | 0.111 | 0.726 |
+| duel | automatic | 2 | 4 | 40 | 0.232 | 0.124 | 6.87 |
+| duel | automatic | 2 | 4 | 500 | 0.065 | 0.036 | 57.8 |
+| duel | fused | 2 | 0 | 1 | 0.134 | 0.080 | 0.493 |
+| duel | fused | 2 | 0 | 40 | 0.140 | 0.083 | 6.58 |
+| duel | fused | 2 | 0 | 500 | 0.068 | 0.042 | 46.9 |
+| duel | fused | 2 | 4 | 1 | 0.108 | 0.065 | 0.765 |
+| duel | fused | 2 | 4 | 40 | 0.242 | 0.153 | 6.48 |
+| duel | fused | 2 | 4 | 500 | 0.069 | 0.040 | 60.1 |
+| pack | automatic | 24 | 0 | 1 | 0.097 | 0.061 | 0.306 |
+| pack | automatic | 24 | 0 | 40 | 0.119 | 0.106 | 6.86 |
+| pack | automatic | 24 | 0 | 500 | 0.073 | 0.044 | 64.1 |
+| pack | automatic | 24 | 4 | 1 | 0.124 | 0.073 | 0.544 |
+| pack | automatic | 24 | 4 | 40 | 0.130 | 0.066 | 6.84 |
+| pack | automatic | 24 | 4 | 500 | 0.107 | 0.058 | 76.5 |
+| pack | fused | 24 | 0 | 1 | 0.087 | 0.054 | 0.361 |
+| pack | fused | 24 | 0 | 40 | 0.081 | 0.047 | 6.31 |
+| pack | fused | 24 | 0 | 500 | 0.067 | 0.038 | 62.8 |
+| pack | fused | 24 | 4 | 1 | 0.117 | 0.114 | 0.451 |
+| pack | fused | 24 | 4 | 40 | 0.128 | 0.068 | 6.44 |
+| pack | fused | 24 | 4 | 500 | 0.103 | 0.056 | 74.5 |
+| arena | automatic | 120 | 0 | 1 | 0.119 | 0.078 | 0.659 |
+| arena | automatic | 120 | 0 | 40 | 0.159 | 0.088 | 14.9 |
+| arena | automatic | 120 | 0 | 500 | 0.166 | 0.094 | 173 |
+| arena | automatic | 120 | 4 | 1 | 0.148 | 0.089 | 0.888 |
+| arena | automatic | 120 | 4 | 40 | 0.339 | 0.101 | 15.5 |
+| arena | automatic | 120 | 4 | 500 | 0.316 | 0.117 | 175 |
+| arena | fused | 120 | 0 | 1 | 0.100 | 0.065 | 0.532 |
+| arena | fused | 120 | 0 | 40 | 0.138 | 0.076 | 13.6 |
+| arena | fused | 120 | 0 | 500 | 0.144 | 0.079 | 157 |
+| arena | fused | 120 | 4 | 1 | 0.126 | 0.081 | 0.988 |
+| arena | fused | 120 | 4 | 40 | 0.178 | 0.094 | 14.9 |
+| arena | fused | 120 | 4 | 500 | 0.199 | 0.098 | 176 |
+| horde | automatic | 500 | 0 | 1 | 0.395 | 0.242 | 2.98 |
+| horde | automatic | 500 | 0 | 40 | 0.846 | 0.412 | 58.6 |
+| horde | automatic | 500 | 0 | 500 | 0.896 | 0.443 | 716 |
+| horde | automatic | 500 | 4 | 1 | 0.344 | 0.214 | 1.88 |
+| horde | automatic | 500 | 4 | 40 | 0.511 | 0.311 | 38.7 |
+| horde | automatic | 500 | 4 | 500 | 0.547 | 0.322 | 465 |
+| horde | fused | 500 | 0 | 1 | 0.262 | 0.177 | 2.35 |
+| horde | fused | 500 | 0 | 40 | 0.541 | 0.261 | 48.1 |
+| horde | fused | 500 | 0 | 500 | 0.642 | 0.313 | 574 |
+| horde | fused | 500 | 4 | 1 | 0.267 | 0.157 | 1.63 |
+| horde | fused | 500 | 4 | 40 | 0.414 | 0.201 | 35.0 |
+| horde | fused | 500 | 4 | 500 | 0.418 | 0.220 | 420 |
+| raid | automatic | 2,000 | 0 | 1 | 3.78 | 2.63 | 18.1 |
+| raid | automatic | 2,000 | 0 | 40 | 5.59 | 3.00 | 367 |
+| raid | automatic | 2,000 | 0 | 500 | 6.02 | 3.04 | 4,280 |
+| raid | automatic | 2,000 | 4 | 1 | 1.88 | 1.36 | 8.07 |
+| raid | automatic | 2,000 | 4 | 40 | 2.56 | 1.50 | 168 |
+| raid | automatic | 2,000 | 4 | 500 | 2.63 | 1.56 | 2,017 |
+| raid | fused | 2,000 | 0 | 1 | 2.72 | 1.93 | 16.7 |
+| raid | fused | 2,000 | 0 | 40 | 4.46 | 2.32 | 311 |
+| raid | fused | 2,000 | 0 | 500 | 4.74 | 2.32 | 3,584 |
+| raid | fused | 2,000 | 4 | 1 | 1.45 | 1.11 | 7.42 |
+| raid | fused | 2,000 | 4 | 40 | 2.12 | 1.22 | 151 |
+| raid | fused | 2,000 | 4 | 500 | 2.18 | 1.26 | 1,857 |
+| battle | automatic | 10,000 | 0 | 1 | 17.7 | 11.9 | 69.8 |
+| battle | automatic | 10,000 | 0 | 40 | 26.2 | 13.9 | 1,458 |
+| battle | automatic | 10,000 | 0 | 500 | 27.9 | 14.2 | 19,349 |
+| battle | automatic | 10,000 | 4 | 1 | 7.63 | 5.57 | 30.7 |
+| battle | automatic | 10,000 | 4 | 40 | 10.6 | 6.26 | 649 |
+| battle | automatic | 10,000 | 4 | 500 | 11.1 | 6.52 | 7,804 |
+| battle | fused | 10,000 | 0 | 1 | 14.2 | 10.2 | 59.1 |
+| battle | fused | 10,000 | 0 | 40 | 19.9 | 10.3 | 1,143 |
+| battle | fused | 10,000 | 0 | 500 | 21.4 | 10.3 | 13,997 |
+| battle | fused | 10,000 | 4 | 1 | 5.88 | 4.46 | 24.2 |
+| battle | fused | 10,000 | 4 | 40 | 8.41 | 4.91 | 552 |
+| battle | fused | 10,000 | 4 | 500 | 8.59 | 4.84 | 6,719 |
+
+Engine `68d47e1e`, OPPO CPH2819, 8 cores, Android OS 17, com.tl.unity `68d47e1e`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-28: `eng/unity/fight` of tl at `68d47e1e`, — means unavailable
 <!-- /measured -->
 
-- **In small fights use no workers.** With 2 and 24 fighters, four workers are slower than none, because handing out the jobs costs more than they save.
-- **At 60 steps a second a step takes about four to six times as long as back to back.** Plan with the first table, not the second.
-- **Packing did not pay in this fight on the phone.** `fused` with nothing packed was faster than `fused` in every cell.
-- `raid` and `battle`, the memory and the allocations were not measured on the phone.
+- **Small fights cost the same with and without workers.** With 2 and 24 fighters, the middle step with four workers and with none are within about 3 % of each other.
+- **From 500 fighters on, workers help.** Four of them take a fifth to three fifths off the middle step at 60 steps a second. At 500 fighters they also make the slowest step of 100 take 1.4 to 2.4 times as long.
+- **At 60 steps a second a step takes longer than back to back**: 8 to 11 times as long with 2 and 24 fighters, 4 to 6 times with 120 and 500, 1.9 to 2.6 times with 2,000, and up to 1.4 times with 10,000. Plan with the first table, not the second.
+- **The `battle` with `automatic` and no workers did not keep 60 steps a second.** Its three stretches of 10 seconds held 502, 479 and 477 steps instead of 600. Every other row held at least 590.
+- **Packing mostly does not pay in this fight on the phone.** In most cells `fused` took longer than `fused` with nothing packed, up to 24 % longer. With 4 workers packed was faster in the `raid` at 60 steps a second, by 7 %, and in the `battle` back to back, by 5 %. Without workers the `raid` at 60 steps a second took about the same both ways.
+- **Rewind fits in memory.** The phone kept 500 steps of the `battle` in 569 MB (1 MB is 1,048,576 bytes). 1,000 steps were not tried there.
+- **In the `battle`, rewind needs the workers to have time.** A step with the buffer plus `Record`, timed back to back, took 35.4 ms with `automatic` and 28.0 ms with `fused` without workers, and 14.9 and 12.3 ms with 4. A frame at 60 steps a second has 16.7 ms.
+- **Small times move between launches.** A second launch with only `duel` and `pack` gave back to back times 18 to 33 % higher, while workers and none stayed within 2 % of each other in both launches. Compare rows of one launch.
+- Allocations were not measured on the phone, because this player can't count them.
 
 ## Values on demand
 
