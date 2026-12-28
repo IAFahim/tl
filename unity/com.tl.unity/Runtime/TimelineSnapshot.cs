@@ -1,5 +1,6 @@
 #if TL_ENTITIES || TL_STANDIN
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -11,6 +12,22 @@ namespace Tl.Unity
     public unsafe struct TimelineSnapshot : IDisposable
     {
         public NativeList<byte> Data;
+        private struct Origin
+        {
+            internal IntPtr List;
+            internal ulong? World;
+        }
+
+        private NativeReference<Origin> _origin;
+
+        internal bool OwnsStorage => Data.IsCreated && _origin.IsCreated &&
+            _origin.Value.List == (IntPtr)Data.GetUnsafeList();
+
+        internal ulong? CapturedWorld
+        {
+            get => OwnsStorage ? _origin.Value.World : null;
+            set => _origin.Value = new Origin { List = (IntPtr)Data.GetUnsafeList(), World = value };
+        }
 
         public bool IsCreated => Data.IsCreated;
 
@@ -18,18 +35,46 @@ namespace Tl.Unity
 
         public static TimelineSnapshot Create(Allocator allocator = Allocator.Persistent, int initialCapacity = 4096)
         {
-            return new TimelineSnapshot
+            var image = new TimelineSnapshot { Data = new NativeList<byte>(initialCapacity, allocator) };
+            try
             {
-                Data = new NativeList<byte>(initialCapacity, allocator),
-            };
+                image._origin = new NativeReference<Origin>(new Origin { List = (IntPtr)image.Data.GetUnsafeList() }, allocator);
+                return image;
+            }
+            finally
+            {
+                if (!image._origin.IsCreated)
+                    image.Data.Dispose();
+            }
         }
 
         public void Dispose()
         {
+            if (_origin.IsCreated)
+                _origin.Dispose();
             if (Data.IsCreated)
                 Data.Dispose();
-            Data = default;
+            this = default;
         }
+    }
+
+    public sealed class TimelineCompanionOwners
+    {
+        readonly World world;
+        readonly HashSet<Entity> owners;
+
+        public TimelineCompanionOwners(EntityManager manager, IEnumerable<Entity> entities)
+        {
+            world = manager.World;
+            owners = new HashSet<Entity>(entities);
+            foreach (var entity in owners)
+                if (!manager.Exists(entity))
+                    throw new ArgumentException("Tl: choose live companion owners from this world", nameof(entities));
+        }
+
+        internal bool Matches(EntityManager manager) => world.IsCreated && ReferenceEquals(world, manager.World);
+
+        internal bool Contains(Entity entity) => owners.Contains(entity);
     }
 
     public unsafe struct TimelineSnapshotter : IDisposable
@@ -137,14 +182,25 @@ namespace Tl.Unity
         private NativeList<SnapshotType> _columns;
         private NativeList<SnapshotType> _events;
 
+        private bool Accepts(EntityManager manager) =>
+            _queryWorld == null || (_queryWorld.IsCreated && ReferenceEquals(_queryWorld, manager.World));
+
         public bool Capture(EntityManager manager, ref TimelineSnapshot into)
+            => Capture(manager, ref into, null);
+
+        internal bool Capture(EntityManager manager, ref TimelineSnapshot into, KindRegistry registry)
         {
+            if (!Accepts(manager))
+                return false;
             manager.CompleteAllTrackedJobs();
-            EnsureSchema(manager);
+            EnsureSchema(manager, registry);
 
             if (!into.IsCreated)
                 into = TimelineSnapshot.Create(Allocator.Persistent);
 
+            if (!into.OwnsStorage)
+                return false;
+            into.CapturedWorld = null;
             var data = into.Data;
             data.Clear();
 
@@ -367,14 +423,25 @@ namespace Tl.Unity
 
             ((Header*)data.GetUnsafePtr())->EntityCount = entityCount;
             into.Data = data;
+            into.CapturedWorld = manager.World.SequenceNumber;
             return true;
         }
 
         public bool Restore(EntityManager manager, in TimelineSnapshot from)
-            => Restore(manager, in from, null);
+            => Restore(manager, in from, null, null);
+
+        public bool Restore(EntityManager manager, in TimelineSnapshot from, TimelineCompanionOwners companions)
+            => companions != null && Restore(manager, in from, null, companions);
 
         internal bool Restore(EntityManager manager, in TimelineSnapshot from, KindRegistry registry)
+            => Restore(manager, in from, registry, null);
+
+        internal bool Restore(EntityManager manager, in TimelineSnapshot from, KindRegistry registry, TimelineCompanionOwners companions)
         {
+            if (!Accepts(manager))
+                return false;
+            if (companions != null && (!companions.Matches(manager) || from.CapturedWorld != manager.World.SequenceNumber))
+                return false;
             if (!from.IsCreated || from.Length < sizeof(Header))
                 return false;
 
@@ -454,7 +521,7 @@ namespace Tl.Unity
                     manager.GetBuffer<ClosedPlayback>(closedEntities[i]).Clear();
             }
 
-            return ReadEntities(manager, reader, in header, denseSpace, known, apply: true);
+            return ReadEntities(manager, reader, in header, denseSpace, known, apply: true, companions);
         }
 
         private NativeList<Entity> Newer(NativeHashSet<Entity> known)
@@ -525,7 +592,7 @@ namespace Tl.Unity
             return moved;
         }
 
-        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply)
+        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply, TimelineCompanionOwners companions = null)
         {
             var legacy = header.Version == LegacyFormatVersion;
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
@@ -607,9 +674,14 @@ namespace Tl.Unity
                 for (var k = 0; k < _enableds.Length; k++)
                     if (!ReadDynamicComponent(manager, in chunk, row, _enableds[k], ref reader, apply))
                         return false;
+                var includeCompanions = !apply || companions == null || companions.Contains(entity);
                 for (var i = 0; i < _columns.Length; i++)
-                    if (!ReadDynamicComponent(manager, in chunk, row, _columns[i], ref reader, apply))
+                {
+                    var column = _columns[i];
+                    var write = apply && (includeCompanions || column.RequiredColumn == TypeIndex.Null);
+                    if (!ReadDynamicComponent(manager, in chunk, row, in column, ref reader, write))
                         return false;
+                }
                 for (var i = 0; i < _events.Length; i++)
                     if (!ReadDynamicBuffer(manager, in chunk, row, _events[i], ref reader, apply))
                         return false;
