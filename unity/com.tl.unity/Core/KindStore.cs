@@ -852,7 +852,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     entry->Timeline = firing.Timeline;
                     entry->Slot = hit.Slot;
                     entry->Flags |= Ready;
-                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = 1 });
+                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = KindBatch.First });
                 }
             }
             i = end;

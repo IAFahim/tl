@@ -36,12 +36,35 @@ public struct KindProvenance(ushort tick, sbyte direction, byte substep)
     public int Batch;
 }
 
+internal unsafe interface IKindBatches
+{
+    KindProvenance Read(int index, KindEntry* entry, int location);
+    void Set(int index, KindEntry* entry, int location, KindProvenance value);
+}
+
 [EditorBrowsable(EditorBrowsableState.Never)]
 public struct KindBatch(int entries)
 {
-    int _batch = entries == 0 ? 0 : 1;
+    internal const int First = 1;
+    int _batch = entries == 0 ? 0 : First;
     int _next;
     public readonly int Substep => Math.Max(-1, -_batch);
+
+    [MethodImpl(KindStore.Inline)]
+    internal static int After(int first, int previous) => Math.Max(first, previous + 1);
+
+    [MethodImpl(KindStore.Inline)]
+    internal static unsafe void Defer<T>(ref T storage, byte* data, int length, int stride, int location, int first) where T : struct, IKindBatches
+    {
+        for (var i = 0; i < length; i++)
+        {
+            var entry = (KindEntry*)(data + (long)i * stride);
+            if ((entry->Flags & (Pulse | Deferred)) != Pulse) continue;
+            var value = storage.Read(i, entry, location);
+            value.Batch = first + value.Substep;
+            storage.Set(i, entry, location, value);
+        }
+    }
 
     public bool Includes(KindProvenance value)
     {
@@ -57,7 +80,7 @@ public struct KindBatch(int entries)
     }
 }
 
-public unsafe struct KindTable
+public unsafe struct KindTable : IKindBatches
 {
     [StructLayout(LayoutKind.Sequential)]
     struct Page
@@ -362,18 +385,17 @@ public unsafe struct KindTable
     internal void Defer(int row)
     {
         var len = LengthOf(row);
-        var first = 1;
+        if (len == 0) return;
+        var first = KindBatch.First;
         if (DeferredOf(row) != 0)
             for (var j = 0; j < len; j++)
-                if ((At(row, j)->Flags & Deferred) != 0) first = Math.Max(first, Provenance(row, j).Batch + 1);
-        for (var j = 0; j < len; j++)
-        {
-            if ((At(row, j)->Flags & (Pulse | Deferred)) != Pulse) continue;
-            var p = Provenance(row, j);
-            p.Batch = first + p.Substep;
-            SetProvenance(row, j, p);
-        }
+                if ((At(row, j)->Flags & Deferred) != 0) first = KindBatch.After(first, Provenance(row, j).Batch);
+        KindBatch.Defer(ref this, Data(row), len, Stride, row, first);
     }
+
+    KindProvenance IKindBatches.Read(int index, KindEntry* entry, int row) => Provenance(row, index);
+
+    void IKindBatches.Set(int index, KindEntry* entry, int row, KindProvenance value) => SetProvenance(row, index, value);
 
     public void Clear(int row) => Active[row >> 6] &= ~(1ul << row);
 

@@ -41,6 +41,27 @@ public sealed class HostParityFixtureTests
                 return score[0].Value;
             }
 
+            public static uint Trace(byte[] library, bool defer, bool swap)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var kinds = new KindStore(world, players);
+                var pulses = kinds.Pulses<int>("ParityPack.ScorePulse");
+                var score = kinds.Column<ParityPack.Score>();
+                players.Start(0, 6);
+                for (var i = 1; i <= 7; i += 2)
+                {
+                    if (i == 5) players.SetSpeed(0, 6, 48);
+                    pulses.To(0, swap && i == 3 ? 4 : i);
+                    pulses.To(0, swap && i == 3 ? 3 : i + 1);
+                    world.Tick(players);
+                    if (defer && i != 7) continue;
+                    new Tl.Generated.TlAuto_Tl_Unity_ParityGame().Run(world, players, true);
+                    new Tl.Generated.TlAuto_Tl_Unity_ParityPack().Run(world, players, true);
+                }
+                return score[0].Trace;
+            }
+
             public static int Pulses(byte[] library, int scenario, bool defer)
             {
                 using var world = new TimelineWorld(library);
@@ -225,6 +246,19 @@ public sealed class HostParityFixtureTests
 
     static string[] Play(Built built, byte[] library, string script, bool owned = false)
         => (string[])built.Host.GetType("ParityHost", true)!.GetMethod("Play")!.Invoke(null, [library, script, Rows, owned])!;
+
+    [Fact]
+    public void MixedPulsesKeepTheirBatchAndSubmissionOrder()
+    {
+        var built = Assemblies.Value;
+        var library = Library(built.Pack, built.Game);
+        var trace = built.Host.GetType("ParityHost", true)!.GetMethod("Trace")!;
+        uint Read(bool defer, bool swap) => (uint)trace.Invoke(null, [library, defer, swap])!;
+        var expected = Read(false, false);
+        Assert.Equal(2933897259u, expected);
+        Assert.Equal(expected, Read(true, false));
+        Assert.NotEqual(expected, Read(true, true));
+    }
 
     [Theory]
     [InlineData(0, 13)]

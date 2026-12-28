@@ -154,13 +154,19 @@ What each piece is:
 | `[TlKind]` | how values from overlapping clips combine (`Combine`) and where the result goes (`Apply`, into your own `IComponentData`). |
 | `ITlTrack<TClip>` + `[Feeds]` | evaluates one clip at the current tick. `TlFrame` gives `Clip`, `Tick`, `ClipLength`, `WithinClip`, `Progress` (0 to 1). |
 | `ITlBaker<TClip>` | optional: components the object needs because it plays this clip. Runs once per clip. `AddComponent`/`AddBuffer` add once; `AddBlob` and `AddComponent(value)` keep the first value and warn only when a later clip sets a different one. Without it, the components written by `Apply` are added anyway. |
-| `TlSimulationGroup` | the fixed-step group Tl ticks in. The rate is always 60 ticks per second (`Project Settings > Tl` shows it), so leave the Entities fixed step at 60. `OrderLast` runs after the kinds were applied. |
+| `TlSimulationGroup` | Tl advances one logical tick per ECS fixed step. `OrderLast` runs after the kinds were applied. |
 
 A kind’s default inline capacity is 0 when Tl works out its values ahead of time, which it does for a plain sum, maximum, minimum or "last one wins". Otherwise it divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` with `n` of 1 or more sets the capacity explicitly. Editing a timeline never compiles code.
 
+Set **Project Settings > Tl > Ticks per second** to the logical rate (1 to 1,000, default 60). In each ECS world, set
+`FixedStepSimulationSystemGroup.Timestep` to `1f / rate` seconds. At 50 ticks per second use a 0.02 s step.
+If the world takes 60 steps per second, a 100-tick clip plays in about 1.67 seconds instead of two. The Editor warns about
+this mismatch. After changing the project rate, reopen loaded SubScenes and reload running worlds to pick up the new bakes.
+
 ## 3. The designer's part
 
-1. Project window > `Create > Tl > Timeline` (or Unity's own Timeline asset; set its frame rate to 60, the tick rate. The asset's **Tl** section has a button for it).
+1. Project window > `Create > Tl > Timeline`. New assets use the project rate for snapping. On existing assets, the **Tl**
+   section offers to match the grid to that rate. You can keep a different grid for editing.
 2. Open it in `Window > Sequencing > Timeline`, click **+** > **Force**. Right-click the track > **Add Tl Clip**. Set Direction, Strength
    and the Falloff curve in the Inspector.
 3. In a SubScene, add a **Playable Director** to an object, drag the timeline into **Playable**, tick **Play On Awake**.

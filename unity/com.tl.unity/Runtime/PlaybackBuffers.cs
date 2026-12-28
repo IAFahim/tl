@@ -62,7 +62,7 @@ namespace Tl.Unity
         [System.Runtime.InteropServices.FieldOffset(12)] public int Index;
     }
 
-    public unsafe struct KindEntrySides
+    public unsafe struct KindEntrySides : global::Tl.IKindBatches
     {
         internal const global::Tl.KindEntryFlags CapturedFrame = (global::Tl.KindEntryFlags)128;
         internal const int KindMask = 63;
@@ -216,23 +216,14 @@ namespace Tl.Unity
 
         internal void Defer(byte* data, int length, int stride, int firingAt)
         {
-            var first = 1;
+            var first = global::Tl.KindBatch.First;
             if (DeferredCount != 0)
                 for (var i = 0; i < _items.Length; i++)
                 {
                     var item = _items[i];
-                    if (item.Kind == _kind && item.Index >= 0) first = System.Math.Max(first, item.Value.Batch + 1);
+                    if (item.Kind == _kind && item.Index >= 0) first = global::Tl.KindBatch.After(first, item.Value.Batch);
                 }
-            for (var i = 0; i < length; i++)
-            {
-                var entry = (global::Tl.KindEntry*)(data + (long)i * stride);
-                var flags = entry->Flags;
-                const global::Tl.KindEntryFlags pulse = global::Tl.KindEntryFlags.Pulse;
-                if ((flags & (pulse | global::Tl.KindEntryFlags.Deferred)) != pulse) continue;
-                var provenance = Read(i, entry, firingAt);
-                provenance.Batch = first + provenance.Substep;
-                Set(i, entry, firingAt, provenance);
-            }
+            global::Tl.KindBatch.Defer(ref this, data, length, stride, firingAt, first);
         }
     }
 
