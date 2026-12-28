@@ -11,8 +11,17 @@ namespace Tl.Unity
         void SamplePresentation(in PresentationSample sample, ReadOnlySpan<byte> payload);
     }
 
+    public interface ITlTickEnd
+    {
+        bool TryBeginTicks(TlDirector director, uint rate);
+        void EndTick(TlDirector director, int tick, uint rate);
+        void ResetTicks(TlDirector director);
+        void ReleaseTicks(TlDirector director);
+    }
+
     public abstract class TlBinding : MonoBehaviour
     {
+        public virtual ITlTickEnd TickEnd => null;
         public abstract Type ValueType { get; }
         internal abstract void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length, uint rate);
         public abstract void ResetState();

@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Tl;
 using Unity.Burst;
 using Unity.Entities;
@@ -28,3 +29,4 @@ public partial struct ShowForce : IJobEntity
         shown.Value = force.Value;
     }
 }
+#endif

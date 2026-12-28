@@ -147,7 +147,7 @@ namespace Tl.Unity
             root = default;
             asset = null;
             bindingError = null;
-            old?.Reset();
+            old?.Reset(this);
         }
 
         internal void Drop(Playable source)
@@ -182,15 +182,20 @@ namespace Tl.Unity
 #if UNITY_EDITOR
             if (sequence != null && sequence.Preview && sequence.NeedsRebuild(asset, sequence == checkedGraph))
             {
-                sequence.Reset();
+                var token = ++generation;
+                var previous = sequence;
                 sequence = null;
+                previous.Reset(this);
+                if (!Active(token)) return;
             }
 #endif
             if (sequence == null)
             {
                 try
                 {
-                    sequence = new TlSequence(asset, bindings, player);
+                    var next = new TlSequence(asset, bindings, player);
+                    if (!next.Begin(this, generation)) return;
+                    sequence = next;
                 }
                 catch (InvalidOperationException problem)
                 {

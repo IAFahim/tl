@@ -2,6 +2,7 @@
   "name": "Tl.Demo.ForceDemo.Editor",
   "references": [
     "Tl.Demo.ForceDemo",
+    "Tl.Demo.ForceDemo.Entities",
     "Tl.Unity.Tracks",
     "Tl.Unity.Tracks.Editor",
     "Unity.Scenes",

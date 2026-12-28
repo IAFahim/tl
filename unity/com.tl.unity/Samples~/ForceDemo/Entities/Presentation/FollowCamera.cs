@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -43,3 +44,4 @@ public partial struct FollowJob : IJobEntity
         transform.Position = math.lerp(transform.Position, goal, 1f - math.exp(-follow.Sharpness * DeltaTime));
     }
 }
+#endif

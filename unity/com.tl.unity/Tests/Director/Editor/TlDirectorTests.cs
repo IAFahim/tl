@@ -765,6 +765,129 @@ namespace DirectorExample
         }
 
         [Test]
+        public void TickEndCompletesTheLoopTailBeforeReplayAndReleasesOnRebinding()
+        {
+            using var scene = new LiftScene();
+            var trace = new TickTrace();
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(74 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            scene.Host.Play();
+            scene.At(72);
+            var tail = 0;
+            trace.Observe = tick =>
+            {
+                if (tick == 74) tail = scene.Bell.Rings;
+            };
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            graph.Evaluate(1f / 60f);
+            var before = trace.Ends;
+            graph.Evaluate(4f / 60f);
+            Assert.AreEqual(21, tail);
+            Assert.AreEqual(1, trace.Resets);
+            Assert.AreEqual(2 + scene.Host.Tick, trace.Ends - before);
+            Assert.AreEqual(0, trace.Errors);
+            var releases = trace.Releases;
+            scene.Bell.Clock = null;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.AreEqual(releases + 1, trace.Releases);
+            before = trace.Ends;
+            scene.At(60);
+            Assert.AreEqual(before, trace.Ends);
+        }
+
+        [Test]
+        public void TickEndDisablingTheDirectorDuringAJumpCancelsRemainingHostsAndTicks()
+        {
+            using var scene = new LiftScene();
+            var receiver = scene.Root.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = new PoseData();
+            var first = new TickTrace();
+            var second = new TickTrace();
+            receiver.Clock = first;
+            scene.Bell.Clock = second;
+            first.Observe = tick =>
+            {
+                if (tick == 4) scene.Host.enabled = false;
+            };
+            scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+            scene.At(30);
+            Assert.AreEqual(5, first.Ends);
+            Assert.AreEqual(4, second.Ends);
+            Assert.AreEqual(1, first.Releases);
+            Assert.AreEqual(1, second.Releases);
+            Assert.AreEqual(-1, scene.Host.Tick);
+            first.Observe = null;
+            scene.Host.enabled = true;
+            scene.At(2);
+            Assert.AreEqual(3, first.Next);
+            Assert.AreEqual(3, second.Next);
+            Assert.AreEqual(0, first.Errors + second.Errors);
+        }
+
+        [Test]
+        public void TickEndIgnoresAnUnboundOrMissingReceiverWhileOtherActorsAdvance()
+        {
+            using var scene = new LiftScene();
+            var unused = scene.Root.AddComponent<PoseReceiver>();
+            var trace = new TickTrace();
+            unused.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell, unused);
+            scene.At(45);
+            Assert.AreEqual(0, trace.Starts);
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            var count = trace.Ends;
+            scene.Bell.enabled = false;
+            scene.At(50);
+            Assert.AreEqual(count, trace.Ends);
+            Object.DestroyImmediate(scene.Bell);
+            scene.At(61);
+            Assert.AreEqual(count, trace.Ends);
+            Assert.AreEqual(61, scene.Host.Tick);
+            Assert.AreEqual(100, scene.Root.transform.localPosition.y);
+            scene.Host.Stop();
+            Assert.AreEqual(1, trace.Releases);
+        }
+
+        [Test]
+        public void WarmSharedTickEnd()
+        {
+            using var scene = new LiftScene();
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            const int runs = 40;
+            for (var i = 0; i < 3; i++) Sweep();
+            var start = trace.Ends;
+            var timer = new System.Diagnostics.Stopwatch();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            timer.Start();
+            for (var i = 0; i < runs; i++) Sweep();
+            timer.Stop();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(runs * 75, trace.Ends - start);
+            Assert.AreEqual(0, trace.Errors);
+            Assert.AreEqual(10, scene.Bell.Rings);
+            Assert.AreEqual(100f, scene.Root.transform.localPosition.y);
+            TestContext.WriteLine($"One director, shared tick end, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0, allocated);
+
+            void Sweep()
+            {
+                for (var i = 0; i < 75; i++) scene.At(i);
+            }
+        }
+
+        [Test]
         public void LoopDeliversTheLastMarkerBeforeResetting()
         {
             using var scene = new LiftScene();

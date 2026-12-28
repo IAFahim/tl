@@ -92,6 +92,26 @@ namespace Tl.Unity
         int markerCursor;
         readonly List<Window> markers = new List<Window>();
         readonly TlBinding[] targets;
+        readonly List<TickGroup> tickGroups;
+
+        sealed class TickGroup
+        {
+            internal readonly List<TlBinding> Inputs = new List<TlBinding>();
+            internal ITlTickEnd Host;
+
+            internal bool Alive => Host != null && !(Host is UnityEngine.Object instance && instance == null);
+
+            internal bool Listening()
+            {
+                if (!Alive || Host is UnityEngine.Behaviour behaviour && !behaviour.isActiveAndEnabled)
+                    return false;
+                foreach (var input in Inputs)
+                    if (input != null && input.isActiveAndEnabled)
+                        return true;
+                return false;
+            }
+        }
+
         global::Tl.LibraryTimeline definition;
         global::Tl.Playback playback;
         public int Tick { get; private set; } = -1;
@@ -226,6 +246,19 @@ namespace Tl.Unity
             definition.Duration = (uint)duration;
             definition.Id = 1;
             targets = tracks.SelectMany(track => track.Clips).Concat(markers).Select(item => item.Target).Distinct().ToArray();
+            foreach (var target in targets)
+            {
+                var host = target.TickEnd;
+                if (host == null) continue;
+                tickGroups ??= new List<TickGroup>();
+                var group = tickGroups.Find(item => ReferenceEquals(item.Host, host));
+                if (group == null)
+                {
+                    group = new TickGroup { Host = host };
+                    tickGroups.Add(group);
+                }
+                group.Inputs.Add(target);
+            }
 
             void AddMarkers(TrackAsset track, TlBinding[] receivers)
             {
@@ -254,13 +287,42 @@ namespace Tl.Unity
             }
         }
 
-        public void Reset()
+        public bool Begin(TlDirector owner, int token)
+        {
+            if (tickGroups == null) return true;
+            var acquired = 0;
+            try
+            {
+                foreach (var group in tickGroups)
+                {
+                    if (!group.Alive || !group.Host.TryBeginTicks(owner, Rate))
+                        throw new InvalidOperationException("Tl: tick receiver unavailable. Restore its host and release its previous director before binding.");
+                    acquired++;
+                    if (!owner.Active(token)) return false;
+                }
+                return true;
+            }
+            finally
+            {
+                if (acquired != tickGroups.Count || !owner.Active(token))
+                    while (acquired > 0)
+                    {
+                        var group = tickGroups[--acquired];
+                        if (group.Alive) group.Host.ReleaseTicks(owner);
+                    }
+            }
+        }
+
+        public void Reset(TlDirector owner)
         {
             visibility?.Restore();
             Restart();
             foreach (var target in targets)
                 if (target != null)
                     target.ReleaseState();
+            if (tickGroups != null)
+                foreach (var group in tickGroups)
+                    if (group.Alive) group.Host.ReleaseTicks(owner);
         }
 
         public void Settle(bool ended)
@@ -304,6 +366,13 @@ namespace Tl.Unity
                         target.LoopState();
                     else
                         target.ResetState();
+                if (tickGroups != null)
+                    foreach (var group in tickGroups)
+                    {
+                        if (!owner.Active(token)) return;
+                        if (group.Alive)
+                            group.Host.ResetTicks(owner);
+                    }
             }
             AdvanceTo(goal, owner, token);
             if (!owner.Active(token)) return;
@@ -393,7 +462,19 @@ namespace Tl.Unity
                             marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1, Rate);
                         if (!owner.Active(token)) return;
                     }
+                    if (tickGroups != null)
+                        FinishTick(owner, token);
                 }
+            }
+        }
+
+        void FinishTick(TlDirector owner, int token)
+        {
+            foreach (var group in tickGroups)
+            {
+                if (group.Listening())
+                    group.Host.EndTick(owner, Tick, Rate);
+                if (!owner.Active(token)) return;
             }
         }
 
