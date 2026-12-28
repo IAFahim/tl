@@ -618,15 +618,20 @@ namespace Tl.Unity
 
         public static void Spread(v128 hits, int count, int* on)
         {
+            if (X86.Avx2.IsAvx2Supported)
+            {
+                var lanes = new v256(1, 2, 4, 8, 16, 32, 64, 128);
+                for (var at = 0; at < count; at += 8)
+                {
+                    var bits = (int)((at < 64 ? hits.ULong0 : hits.ULong1) >> (at & 63));
+                    X86.Avx.mm256_storeu_si256(on + at, X86.Avx2.mm256_cmpeq_epi32(X86.Avx2.mm256_and_si256(X86.Avx.mm256_set1_epi32(bits), lanes), lanes));
+                }
+                return;
+            }
             for (var at = 0; at < count; at += 8)
             {
                 var bits = (int)((at < 64 ? hits.ULong0 : hits.ULong1) >> (at & 63));
-                if (X86.Avx2.IsAvx2Supported)
-                {
-                    var lanes = new v256(1, 2, 4, 8, 16, 32, 64, 128);
-                    X86.Avx.mm256_storeu_si256(on + at, X86.Avx2.mm256_cmpeq_epi32(X86.Avx2.mm256_and_si256(X86.Avx.mm256_set1_epi32(bits), lanes), lanes));
-                }
-                else for (var i = 0; i < 8; i++) on[at + i] = bits << 31 - i >> 31;
+                for (var i = 0; i < 8; i++) on[at + i] = bits << 31 - i >> 31;
             }
         }
 
