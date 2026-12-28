@@ -406,7 +406,7 @@ The figures are the middle of three runs, and one run for a million entities. `T
 
 ### The fight in Unity, on a PC and a phone
 
-The same fight as [in .NET](#speed-of-a-fight), in a Unity player that first checks its state against .NET. `automatic` is what a library does by default. `fused` is for a game that writes its own systems, and its fight has no `Idle` and no events. Workers are job workers beside the main thread, so *no workers* is one core. A cell is the middle time of one step in ms, and in brackets the slowest of 100. Both players were built with tl `ac7b62e6`, one change before the engine of the .NET tables. That change renames the count of an entity's slots to `SlotCountOf`, and `CountOf` now counts what plays.
+The same fight as [in .NET](#speed-of-a-fight), in a Unity player that first checks its state against .NET. `automatic` is what a library does by default. `fused` is for a game that writes its own systems, and its fight has no `Idle` and no events. Workers are job workers beside the main thread, so *no workers* is one core. A cell is the middle time of one step in ms, and in brackets the slowest of 100. The PC player was built with tl `ac7b62e6`, one change before the engine of the .NET tables. That change renames the count of an entity's slots to `SlotCountOf`, and `CountOf` now counts what plays. The phone player was built with tl `68d47e1e`, which is newer.
 
 #### On a PC
 
@@ -670,11 +670,14 @@ Engine `68d47e1e`, OPPO CPH2819, 8 cores, Android OS 17, com.tl.unity `68d47e1e`
 Engine `68d47e1e`, OPPO CPH2819, 8 cores, Android OS 17, com.tl.unity `68d47e1e`, Unity 7000.0.0a23 with IL2CPP and Burst, 2026-12-28: `eng/unity/fight` of tl at `68d47e1e`, — means unavailable
 <!-- /measured -->
 
-- **Small fights cost the same with and without workers.** With 2 and 24 fighters, four workers and none are within about 3 % of each other.
-- **From 500 fighters on, workers help.** Four of them take a fifth to three fifths off the middle step at 60 steps a second. At 500 fighters they also make the slowest step of 100 worse.
+- **Small fights cost the same with and without workers.** With 2 and 24 fighters, the middle step with four workers and with none are within about 3 % of each other.
+- **From 500 fighters on, workers help.** Four of them take a fifth to three fifths off the middle step at 60 steps a second. At 500 fighters they also make the slowest step of 100 take 1.4 to 2.4 times as long.
 - **At 60 steps a second a step takes longer than back to back**: 8 to 11 times as long with 2 and 24 fighters, 4 to 6 times with 120 and 500, 1.9 to 2.6 times with 2,000, and up to 1.4 times with 10,000. Plan with the first table, not the second.
-- **Packing mostly does not pay in this fight on the phone.** In most cells `fused` took longer than `fused` with nothing packed, up to 24 % longer. Packed was faster only in `raid` at 60 steps a second, by 1 to 7 %, and in `battle` back to back with 4 workers, by 5 %.
-- **Rewind fits.** The phone kept 500 steps of the `battle` in 569 MB (1 MB is 1,048,576 bytes). 1,000 steps were not tried there.
+- **The `battle` with `automatic` and no workers did not keep 60 steps a second.** Its three stretches of 10 seconds held 502, 479 and 477 steps instead of 600. Every other row held at least 590.
+- **Packing mostly does not pay in this fight on the phone.** In most cells `fused` took longer than `fused` with nothing packed, up to 24 % longer. With 4 workers packed was faster in the `raid` at 60 steps a second, by 7 %, and in the `battle` back to back, by 5 %. Without workers the `raid` at 60 steps a second took about the same both ways.
+- **Rewind fits in memory.** The phone kept 500 steps of the `battle` in 569 MB (1 MB is 1,048,576 bytes). 1,000 steps were not tried there.
+- **In the `battle`, rewind needs the workers to have time.** A step with the buffer plus `Record`, timed back to back, took 35.4 ms with `automatic` and 28.0 ms with `fused` without workers, and 14.9 and 12.3 ms with 4. A frame at 60 steps a second has 16.7 ms.
+- **Small times move between launches.** A second launch with only `duel` and `pack` gave back to back times 18 to 33 % higher, while workers and none stayed within 2 % of each other in both launches. Compare rows of one launch.
 - Allocations were not measured on the phone, because this player can't count them.
 
 ## Values on demand
