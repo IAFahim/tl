@@ -20,7 +20,7 @@
 
 **Channel**: a lane for timelines on one entity. Only one timeline plays per channel: starting another one on the same channel replaces the first. "None" means the timeline is on no channel and several can play at once. Names come from Project Settings > Tl.
 
-**Tick**: one step of Tl's clock. There are 60 ticks per second (Project Settings > Tl shows the rate). Clips are rounded to whole ticks when they bake.
+**Tick**: one logical step of Tl. **Project Settings > Tl > Ticks per second** sets the rate from 1 to 1,000 (default 60). At 50 Hz a tick lasts 0.02 seconds. Tl rounds clip boundaries to ticks when baking.
 
 **Pulse**: a one-time effect at an instant: when a clip starts, when it ends, at a marker, or sent by game code. One step back undoes exactly what the last step played, tick zero included.
 
