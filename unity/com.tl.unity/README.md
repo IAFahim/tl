@@ -122,6 +122,8 @@ A `TlText` field delivers the key from `TlText.Of(text)`. The GameObject host ha
 
 Missing bindings name the required type in `BindingError` and the Console. The ordinary host reads serialized values through `TlClipData.WriteClip`. Supply the GameObject behavior in the receiver. Entity component writes, baker services, generated kind jobs, entity parameters, cross-timeline starts and ECS channels require the Entities host. Build at least one active Tl track for the mixer and split long timelines before 65,535 ticks.
 
+Open the track on its **Tl Director** to edit values for GameObject playback. The clip Inspector disables the parameter list and **Chain…** there. If a field already has a link, choose **Use baked value** for that field to remove the link and keep the typed value. This edits the shared Timeline asset. Undo restores the link. Open the same Timeline through an Entities director to edit its links.
+
 Use an unmuted Tl Track containing a clip even for marker-driven playback. Without a mixer, check the Playable Director Inspector or `BindingError`. Keep Tl Settings at **Stop**, clear **Next**, set channel to zero and use literal field values. Choose Loop or Hold on the Playable Director. The host reports unsupported transitions, channels, parameter chains and assigned timeline references when binding. Use Entities for generated systems and kind jobs. The plain import generates clip and marker mirrors for typed receivers.
 
 ## ECS projects and upgrades

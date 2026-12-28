@@ -12,6 +12,7 @@ using UnityEditor;
 using Tl;
 using Tl.Generated;
 using Tl.Unity;
+using Tl.Unity.Editor;
 using Object = UnityEngine.Object;
 
 namespace DirectorExample
@@ -657,6 +658,75 @@ namespace DirectorExample
             scene.Host.Bind(scene.Lift, scene.Bell);
             Assert.That(scene.Host.BindingError, Does.Contain($"End={end}, Channel={channel}"));
             Assert.AreEqual(-1, scene.Host.Tick);
+        }
+
+        [Test]
+        public void ParameterControlsFollowTheInspectedPlayerOfTheClip()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var clip = (TlClip)track.GetClips().First().asset;
+            var data = (Tl_Unity_Lift_TlData)clip.Data;
+            data.Height_Param = "Altitude";
+            var entity = new GameObject("Other director");
+            try
+            {
+                var other = entity.AddComponent<PlayableDirector>();
+                other.playOnAwake = false;
+                other.playableAsset = scene.Timeline;
+                Assert.IsNull(TlClipSource.HostFor(clip, null, out _));
+                using var fields = new SerializedObject(clip);
+                var chain = fields.FindProperty(nameof(TlClip.Data)).FindPropertyRelative(nameof(Tl_Unity_Lift_TlData.Height_Param));
+                Assert.IsNull(TlClipSource.HostFor(clip, other, out var same));
+                Assert.AreSame(track, same);
+                TlClipEditor.PickParam(chain, "OtherAltitude", false);
+                Assert.AreEqual("OtherAltitude", chain.stringValue);
+                TlClipEditor.PickParam(chain, "Altitude", false);
+                Assert.AreSame(scene.Host, TlClipSource.HostFor(clip, scene.Player, out var bound));
+                Assert.AreSame(track, bound);
+                StringAssert.Contains("Entities", TlClipEditor.EntitiesOnly);
+                Assert.IsNull(TlClipSource.HostFor(clip, other, out _));
+                scene.Player.playableAsset = null;
+                Assert.IsNull(TlClipSource.HostFor(clip, scene.Player, out _));
+                Assert.AreEqual("Altitude", data.Height_Param);
+            }
+            finally
+            {
+                Object.DestroyImmediate(entity);
+            }
+        }
+
+        [Test]
+        public void LockedInspectorLeavesAnotherTimelineAloneAndCanUndoAnExplicitUnlink()
+        {
+            using var scene = new LiftScene();
+            using var unrelated = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var clip = (TlClip)track.GetClips().First().asset;
+            Assert.IsNull(TlClipSource.HostFor(clip, unrelated.Player, out _));
+            var data = (Tl_Unity_Lift_TlData)clip.Data;
+            data.Height = 4.25f;
+            data.Height_Param = "MissingAltitude";
+            Assert.AreSame(scene.Host, TlClipSource.HostFor(clip, scene.Player, out _));
+            Assert.AreEqual("MissingAltitude", data.Height_Param);
+            Undo.IncrementCurrentGroup();
+            using (var fields = new SerializedObject(clip))
+            {
+                var chain = fields.FindProperty(nameof(TlClip.Data)).FindPropertyRelative(nameof(Tl_Unity_Lift_TlData.Height_Param));
+                TlClipEditor.PickParam(chain, "OtherAltitude", true);
+                Assert.AreEqual("MissingAltitude", chain.stringValue);
+                TlClipEditor.PickParam(chain, string.Empty, true);
+                Assert.IsTrue(fields.ApplyModifiedProperties());
+            }
+            Assert.IsEmpty(((Tl_Unity_Lift_TlData)clip.Data).Height_Param);
+            Assert.AreEqual(4.25f, ((Tl_Unity_Lift_TlData)clip.Data).Height);
+            Undo.PerformUndo();
+            Assert.AreEqual("MissingAltitude", ((Tl_Unity_Lift_TlData)clip.Data).Height_Param);
+            Assert.AreEqual(4.25f, ((Tl_Unity_Lift_TlData)clip.Data).Height);
+            Undo.PerformRedo();
+            Assert.IsEmpty(((Tl_Unity_Lift_TlData)clip.Data).Height_Param);
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.IsNull(scene.Host.BindingError);
         }
 
         [Test]
