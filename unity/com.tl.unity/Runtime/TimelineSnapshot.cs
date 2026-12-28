@@ -12,7 +12,22 @@ namespace Tl.Unity
     public unsafe struct TimelineSnapshot : IDisposable
     {
         public NativeList<byte> Data;
-        internal ulong? CapturedWorld;
+        private struct Origin
+        {
+            internal IntPtr List;
+            internal ulong? World;
+        }
+
+        private NativeReference<Origin> _origin;
+
+        internal bool OwnsStorage => Data.IsCreated && _origin.IsCreated &&
+            _origin.Value.List == (IntPtr)Data.GetUnsafeList();
+
+        internal ulong? CapturedWorld
+        {
+            get => OwnsStorage ? _origin.Value.World : null;
+            set => _origin.Value = new Origin { List = (IntPtr)Data.GetUnsafeList(), World = value };
+        }
 
         public bool IsCreated => Data.IsCreated;
 
@@ -20,14 +35,23 @@ namespace Tl.Unity
 
         public static TimelineSnapshot Create(Allocator allocator = Allocator.Persistent, int initialCapacity = 4096)
         {
-            return new TimelineSnapshot
+            var image = new TimelineSnapshot { Data = new NativeList<byte>(initialCapacity, allocator) };
+            try
             {
-                Data = new NativeList<byte>(initialCapacity, allocator),
-            };
+                image._origin = new NativeReference<Origin>(new Origin { List = (IntPtr)image.Data.GetUnsafeList() }, allocator);
+                return image;
+            }
+            finally
+            {
+                if (!image._origin.IsCreated)
+                    image.Data.Dispose();
+            }
         }
 
         public void Dispose()
         {
+            if (_origin.IsCreated)
+                _origin.Dispose();
             if (Data.IsCreated)
                 Data.Dispose();
             this = default;
@@ -174,6 +198,8 @@ namespace Tl.Unity
             if (!into.IsCreated)
                 into = TimelineSnapshot.Create(Allocator.Persistent);
 
+            if (!into.OwnsStorage)
+                return false;
             into.CapturedWorld = null;
             var data = into.Data;
             data.Clear();

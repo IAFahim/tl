@@ -705,6 +705,52 @@ namespace KindPure
             return world;
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AnAliasMustNeverReauthorizeBytesRecapturedElsewhere(bool copyBeforeCapture)
+        {
+            using var first = new World("first");
+            using var other = new World("other");
+            using var library = TlLibrary.FromBytes(KindPureDispatch.DispatchWorld.Library());
+            var manager = first.EntityManager;
+            var clock = library.Publish(manager);
+            var second = other.EntityManager;
+            var mirror = second.CreateEntity();
+            second.AddComponentData(mirror, manager.GetComponentData<TimelineLibrary>(clock));
+            second.AddComponentData(mirror, new TimelineStep { Forward = false });
+            second.AddComponentData(mirror, new TlKeepHandovers());
+            manager.SetComponentData(clock, new TimelineStep { Forward = true });
+            var owners = new TimelineCompanionOwners(manager, Array.Empty<Entity>());
+            var recorder = default(TimelineSnapshotter);
+            var next = default(TimelineSnapshotter);
+            var image = TimelineSnapshot.Create(Allocator.Persistent, 1);
+            try
+            {
+                var alias = image;
+                Assert.IsTrue(recorder.Capture(manager, ref image));
+                if (!copyBeforeCapture) alias = image;
+                Assert.IsTrue(recorder.Restore(manager, in image, owners));
+                Assert.IsTrue(recorder.Restore(manager, in alias, owners));
+                Assert.IsTrue(next.Capture(second, ref alias));
+                var restored = recorder.Restore(manager, in image, owners);
+                var forward = manager.GetComponentData<TimelineStep>(clock).Forward;
+                Assert.IsTrue(!restored && forward, $"captured through alias before={copyBeforeCapture} restored={restored} first clock={forward}");
+                var otherOwners = new TimelineCompanionOwners(second, Array.Empty<Entity>());
+                second.SetComponentData(mirror, new TimelineStep { Forward = true });
+                Assert.IsTrue(next.Restore(second, in image, otherOwners));
+                Assert.IsFalse(second.GetComponentData<TimelineStep>(mirror).Forward);
+                Assert.IsTrue(recorder.Capture(manager, ref image));
+                Assert.IsTrue(recorder.Restore(manager, in alias, owners));
+                Assert.IsFalse(next.Restore(second, in alias, otherOwners));
+            }
+            finally
+            {
+                next.Dispose();
+                recorder.Dispose();
+                image.Dispose();
+            }
+        }
+
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]

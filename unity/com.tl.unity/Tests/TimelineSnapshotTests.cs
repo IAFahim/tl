@@ -119,6 +119,105 @@ namespace Tl.Unity.Tests
         }
 
         [Test]
+        public void RawImportsStillReplayButCannotCaptureThroughAnotherImagesList()
+        {
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            var detached = new TimelineSnapshot { Data = new NativeList<byte>(_snapshot.Length, Allocator.Persistent) };
+            try
+            {
+                detached.Data.AddRange(_snapshot.Data.GetUnsafeReadOnlyPtr(), _snapshot.Length);
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+                var untracked = new TimelineSnapshot { Data = _snapshot.Data };
+                Assert.IsFalse(_snapshotter.Capture(_entities, ref untracked));
+                Assert.IsFalse(_snapshotter.Restore(_entities, in untracked, owners));
+                Assert.IsFalse(_snapshotter.Restore(_entities, in detached, owners));
+                Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.IsTrue(_snapshotter.Restore(_entities, in detached));
+                Assert.IsTrue(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, owners));
+            }
+            finally { detached.Dispose(); }
+        }
+
+        [Test]
+        public void RewindWindowReusesItsReceiptEachFrame()
+        {
+            const int slots = 64;
+            var ring = new TimelineSnapshot[slots];
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            try
+            {
+                for (var frame = 0; frame < slots; ++frame)
+                {
+                    Assert.IsTrue(_snapshotter.Capture(_entities, ref ring[frame]));
+                    Assert.IsTrue(_snapshotter.Restore(_entities, in ring[frame], owners));
+                }
+                long managed = 0;
+                var success = true;
+                for (int frame = 0; frame < slots * 8; frame++)
+                {
+                    int at = frame % slots;
+                    long before = GC.GetAllocatedBytesForCurrentThread();
+                    success &= _snapshotter.Capture(_entities, ref ring[at]);
+                    success &= _snapshotter.Restore(_entities, in ring[at], owners);
+                    managed += GC.GetAllocatedBytesForCurrentThread() - before;
+                }
+                Assert.IsTrue(success);
+                Assert.AreEqual(0L, managed);
+            }
+            finally
+            {
+                for (int i = 0; i < ring.Length; i++) ring[i].Dispose();
+            }
+        }
+
+        [Test]
+        public void CopiedStorageNeedsItsOwnCaptureAndCannotGrantAuthorityToAnotherList()
+        {
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            var copy = TimelineSnapshot.Create();
+            try
+            {
+                copy.Data.AddRange(_snapshot.Data.GetUnsafeReadOnlyPtr(), _snapshot.Length);
+                var swapped = _snapshot;
+                swapped.Data = copy.Data;
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+                Assert.IsFalse(_snapshotter.Restore(_entities, in swapped, owners));
+                Assert.IsFalse(_snapshotter.Capture(_entities, ref swapped));
+                Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.IsTrue(_snapshotter.Restore(_entities, in copy));
+                Assert.IsTrue(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.IsTrue(_snapshotter.Capture(_entities, ref copy));
+                Assert.IsTrue(_snapshotter.Restore(_entities, in copy, owners));
+                Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, owners));
+            }
+            finally { copy.Dispose(); }
+        }
+
+        [Test]
+        public void RetireSnapshotThenAllocateAgainDoesNotReviveCaptureAuthority()
+        {
+            var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            var bytes = new byte[_snapshot.Length];
+            for (int i = 0; i < bytes.Length; ++i) bytes[i] = _snapshot.Data[i];
+            _snapshot.Dispose();
+            _snapshot.Dispose();
+            Assert.IsFalse(_snapshotter.Restore(_entities, in _snapshot, owners));
+            _snapshot = TimelineSnapshot.Create();
+            foreach (var value in bytes) _snapshot.Data.Add(value);
+            _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+            Assert.IsFalse(_snapshotter.Restore(_entities, in _snapshot, owners));
+            Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            _entities.SetComponentData(_library, new TimelineStep { Forward = true });
+            Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, owners));
+            Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+        }
+
+        [Test]
         public void CompanionAuthorityRequiresALocalCaptureWhileUnscopedRestoreAcceptsRawBytes()
         {
             var owners = new TimelineCompanionOwners(_entities, new[] { _row });
