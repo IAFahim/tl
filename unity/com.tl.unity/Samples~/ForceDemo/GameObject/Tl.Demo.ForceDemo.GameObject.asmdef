@@ -1,0 +1,10 @@
+{
+  "name": "Tl.Demo.ForceDemo.GameObject",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Demo.ForceDemo",
+    "Unity.Mathematics"
+  ]
+}

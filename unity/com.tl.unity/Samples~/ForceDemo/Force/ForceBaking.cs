@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Tl;
 
 public struct ForceBaking : ITlBaker<ForceClip>
@@ -9,3 +10,4 @@ public struct ForceBaking : ITlBaker<ForceClip>
         baker.AddBlob(new ForceFalloff { Curve = baker.CreateCurve(clip.Falloff) });
     }
 }
+#endif

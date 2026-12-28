@@ -4,6 +4,7 @@
   "references": [
     "Tl.Core",
     "Tl.Unity",
+    "Tl.Unity.Tracks",
     "Tl.Pack.Stats",
     "Unity.Entities",
     "Unity.Entities.Hybrid"
@@ -11,8 +12,7 @@
   "allowUnsafeCode": false,
   "autoReferenced": true,
   "defineConstraints": [
-    "TL_PACK_UNITY",
-    "TL_ENTITIES"
+    "TL_PACK_UNITY"
   ],
   "versionDefines": [
     {

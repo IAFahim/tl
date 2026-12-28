@@ -20,23 +20,28 @@ public sealed class StatsTests
         return track;
     }
 
-    internal static byte[] Library()
+    static TypedTimeline DuelTimeline()
     {
         var hit = new HitClip { Amount = 12 };
-        var timelines = new List<TypedTimeline>
+        return new TypedTimeline
         {
-            new()
+            Name = "duel", Duration = 600,
+            Tracks =
             {
-                Name = "duel", Duration = 600,
-                Tracks =
-                {
-                    Track((60, 61, hit), (120, 121, hit), (180, 181, hit)),
-                    Track((240, 480, new PoisonClip { Amount = 1, Every = 20 })),
-                    Track((500, 501, new HealClip { Amount = 20 })),
-                },
+                Track((60, 61, hit), (120, 121, hit), (180, 181, hit)),
+                Track((240, 480, new PoisonClip { Amount = 1, Every = 20 })),
+                Track((500, 501, new HealClip { Amount = 20 })),
             },
-            new() { Name = "haste", Duration = 300, Channel = "haste", Tracks = { Track((0, 300, new BuffClip { AttackBonus = 10 })) } },
         };
+    }
+
+    internal static byte[] Library() => Bake([
+        DuelTimeline(),
+        new() { Name = "haste", Duration = 300, Channel = "haste", Tracks = { Track((0, 300, new BuffClip { AttackBonus = 10 })) } },
+    ]);
+
+    static byte[] Bake(List<TypedTimeline> timelines)
+    {
         var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), ["haste"], 60);
         var kinds = LibraryBake.Kinds([typeof(HitClip).Assembly]);
         var parts = new List<LibraryPart>();
@@ -74,6 +79,36 @@ public sealed class StatsTests
             checkpoint?.Invoke(step + 1, health[0], attack[0]);
         }
         return h;
+    }
+
+    [Fact]
+    public void OneLiteralBuffMatchesAllSixHundredGameObjectTicks()
+    {
+        var timeline = DuelTimeline();
+        timeline.Tracks.Add(Track((100, 550, new BuffClip { AttackBonus = 10 })));
+        using var world = new TimelineWorld(Bake([timeline]));
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        var health = new[] { new Health { Value = 100, Max = 100 } };
+        var attack = new[] { new Attack { Base = 10 } };
+        var stats = new Tl.Generated.TlAuto_Tl_Pack_Stats { Health = health, Attack = attack };
+        players.Start(0, Duel);
+        var hash = global::Tl.TlStateHash.Begin();
+        var expected = 100;
+        for (var tick = 0; tick < 600; tick++)
+        {
+            world.Tick(players, true);
+            stats.Run(world, players, true);
+            if (tick is 60 or 120 or 180) expected -= 12;
+            if (tick is >= 240 and < 480 && tick % 20 == 0) expected--;
+            if (tick == 500) expected += 20;
+            Assert.Equal(expected, health[0].Value);
+            Assert.Equal(tick is >= 100 and < 549 ? 20 : 10, attack[0].Value);
+            hash.Int(health[0].Value);
+            hash.Int(attack[0].Base);
+            hash.Int(attack[0].Bonus);
+        }
+        Assert.Equal(Pinned, hash.Value);
     }
 
     [Fact]

@@ -1,0 +1,35 @@
+{
+  "name": "Tl.Unity.Pack.Stats.GameObject.Tests",
+  "rootNamespace": "TlPacks.Stats.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Pack.Stats",
+    "Tl.Unity.Pack.Stats",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TL_PACK_UNITY",
+    "UNITY_INCLUDE_TESTS",
+    "TL_PACK_STATS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.unity",
+      "expression": "",
+      "define": "TL_PACK_UNITY"
+    },
+    {
+      "name": "com.tl.pack.stats",
+      "expression": "0.0.0",
+      "define": "TL_PACK_STATS"
+    }
+  ]
+}

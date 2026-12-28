@@ -1,0 +1,17 @@
+{
+  "name": "Tl.Samples.ForceDemo.GameObject.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Demo.ForceDemo",
+    "Tl.Demo.ForceDemo.GameObject",
+    "Unity.Mathematics",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,6 +1,14 @@
 # Force demo (A)
 
-Install Entities and Entities Graphics before importing this ECS sample.
+## Push a GameObject
+
+Import **Force demo** from Package Manager. Add **Tl > Samples > Force** to a cube. Create a Timeline on a separate object with a Playable Director and a Tl Director. Add a **Force** track, drag the cube onto its track header and add a two-second clip. Set Direction to (1, 0, 0), Strength to 4 and Falloff to a line from 1 to 0. Scrub the Timeline or press Play. At 60 ticks per second the cube travels about 4.03 local units.
+
+`TlForce` moves the Transform in parent space. A rotated or scaled parent changes the world-space motion. Use one director per cube and put simultaneous pushes on separate tracks. The receiver sums them for each tick and multiplies by the tick duration. Empty ticks keep the last position. Seeking backward restores the starting position and replays the push. Stopping, disabling or releasing the binding restores the local position captured on the first push. Give this receiver sole control of the cube's position during playback. Use the ECS scene for the camera rig, the control demo and world rewind.
+
+## Play the ECS scene
+
+Install Entities and Entities Graphics before importing for the scene builders.
 
 A blue cube on a grid floor (1 m lines, numbered in metres). One Force clip pushes it right, fast at first, slowing, and it stops at
 x 4.03 m. After a 1 s pause the Return timeline pushes it back to 0, then Push starts again, forever. The camera follows the cube. Top left:
@@ -35,10 +43,10 @@ Return is reached through Push's Next, so it bakes onto the cube without being l
 
 ## What the coder writes
 
-`Force/` is the five-file contract from `docs/USING-ECS.md` section 2, unchanged: `ForceClip` (the clip fields), `ForceData`
+`Force/` and `Entities/ForceSystem.cs` are the five-file contract from `docs/USING-ECS.md` section 2: `ForceClip` (the clip fields), `ForceData`
 (components), `ForceKind` (kind + track), `ForceBaking` (what a clip adds to its entity), `ForceSystem` (a Burst job that moves the cube).
 
-`Presentation/` is what a real game adds around it, all Burst jobs scheduled from `ISystem`s:
+`Entities/Presentation/` is what a real game adds around it, all Burst jobs scheduled from `ISystem`s:
 
 | File | What it does |
 |---|---|
@@ -47,7 +55,7 @@ Return is reached through Push's Next, so it bakes onto the cube without being l
 | `ForceReadout.cs` | `ShowForce` copies the cube's summed force each tick before `ApplyForce` clears it, so the overlay can show it. |
 | `CameraFromEntity.cs`, `ForceOverlay.cs` | The only MonoBehaviours: read one entity per frame (an `EntityQuery`, no names) for the camera and the text. |
 
-`Control/DashWhenFar.cs` is a second scene (`Tl > Samples > Build Control Demo`): a Burst job starts a Dash timeline from a clip field when
+`Control/DashWhenFar.cs` and `Entities/DashWhenFarSystem.cs` drive a second scene (`Tl > Samples > Build Control Demo`): a Burst job starts a Dash timeline from a clip field when
 the cube passes x 2.
 
 ## Checked headless
