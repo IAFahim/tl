@@ -8,7 +8,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class MotionTests
 {
-    internal const ulong Pinned = 14881653450773647005UL;
+    internal const ulong Pinned = 1335420708725243860UL;
     internal const ushort Breathe = 1;
     internal const ushort Glide = 2;
     internal const ushort Hop = 3;
@@ -63,15 +63,16 @@ public sealed class MotionTests
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
     }
 
-    static float P(int within, int length) => length == 0 ? 0f : within / (float)length;
+    static float3 At(MoveClip move, int tick, int ticks)
+    {
+        if (tick == ticks - 1) return move.To;
+        var weight = move.Ease.Evaluate(tick / (float)(ticks - 1));
+        return move.From + (move.To - move.From) * weight;
+    }
 
-    static float3 GlideAt(int tick) => tick < 60
-        ? Ease.Lerp(Right.From, Right.To, Right.Ease.Evaluate(P(tick, 60)))
-        : Ease.Lerp(Left.From, Left.To, Left.Ease.Evaluate(P(tick - 60, 60)));
+    static float3 GlideAt(int tick) => tick < 60 ? At(Right, tick, 60) : At(Left, tick - 60, 60);
 
-    static float3 HopAt(int tick) => tick >= 40 && tick < 80
-        ? Ease.Lerp(Pull.From, Pull.To, Pull.Ease.Evaluate(P(tick - 40, 40)))
-        : Ease.Lerp(Jump.From, Jump.To, Jump.Ease.Evaluate(P(tick, 120)));
+    static float3 HopAt(int tick) => tick >= 40 && tick < 80 ? At(Pull, tick - 40, 40) : At(Jump, tick, 120);
 
     static ulong Mix(ulong h, float v) { var s = new global::Tl.TlStateHash { Value = h }; s.Float(v); return s.Value; }
 
@@ -113,6 +114,75 @@ public sealed class MotionTests
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.x), BitConverter.SingleToInt32Bits(actual.x));
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.y), BitConverter.SingleToInt32Bits(actual.y));
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.z), BitConverter.SingleToInt32Bits(actual.z));
+    }
+
+    static TlFrame<T> Sample<T>(T clip, ushort tick, ushort length, FrameFlags flags) where T : unmanaged
+        => new(new Frame<TlNoSettings<T>, T>(default, clip, tick, length, tick, 0, flags));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(18)]
+    [InlineData(60)]
+    [InlineData(ushort.MaxValue)]
+    public void LastPoseIsExactlyTheAuthoredTargetInEitherDirection(ushort length)
+    {
+        var tick = (ushort)(length - 1);
+        var start = new float3(float.MaxValue, -1e25f, 1e36f);
+        var finish = new float3(-float.MaxValue, 2f, -3f);
+        var color = new Rgba(-0.25f, 1f, 0.375f, 0.75f);
+        var falling = Ramp();
+        for (var i = 0; i < TlCurve.Samples; i++) falling[i] = 1f - falling[i];
+        foreach (var flags in new[] { default(FrameFlags), FrameFlags.Reverse })
+        {
+            var move = new MoveClip { From = start, To = finish, Priority = 3, Ease = Ramp() };
+            var active = Sample(move, tick, length, flags);
+            Assert.Equal(tick / (float)length, active.Progress);
+            var placed = MoveTrack.Evaluate(active);
+            Assert.Equal(3, placed.Priority);
+            Same(finish, placed.Value);
+            Same(finish, ScaleTrack.Evaluate(Sample(new ScaleClip { From = start, To = finish, Ease = falling }, tick, length, flags)));
+            var turn = new SpinClip { FromYaw = -float.MaxValue, ToYaw = 90f, Ease = Ramp() };
+            Assert.Equal(90f, SpinTrack.Evaluate(Sample(turn, tick, length, flags)));
+            var other = new Rgba(1e20f, -float.MaxValue, 1e25f, float.MaxValue);
+            var tint = new TintClip { From = other, To = color, Ease = TlCurve.Constant(0.25f) };
+            Assert.Equal(color, TintTrack.Evaluate(Sample(tint, tick, length, flags)));
+            if (length > 1)
+            {
+                Same(start, MoveTrack.Evaluate(Sample(move, 0, length, flags)).Value);
+                Same(finish, ScaleTrack.Evaluate(Sample(new ScaleClip { From = start, To = finish, Ease = falling }, 0, length, flags)));
+            }
+        }
+    }
+
+    [Fact]
+    public void EarlierFramesUseTheAuthoredCurveAndIgnorePlaybackDirection()
+    {
+        var move = new MoveClip { From = new float3(0f), To = new float3(6f), Ease = Ramp() };
+        var turn = new SpinClip { FromYaw = 0, ToYaw = 90f, Ease = Ramp() };
+        var scale = new ScaleClip { From = new float3(1f), To = new float3(3f), Ease = Triangle() };
+        var tint = new TintClip { From = new Rgba(1, 0, 0, 1), To = new Rgba(0, 1, 1, 0), Ease = TlCurve.Constant(0.25f) };
+        for (ushort tick = 0; tick < 60; tick++)
+        {
+            var expected = tick == 59 ? move.To : new float3(6f * move.Ease.Evaluate(tick / 59f));
+            Same(expected, MoveTrack.Evaluate(Sample(move, tick, 60, default)).Value);
+            Same(expected, MoveTrack.Evaluate(Sample(move, tick, 60, FrameFlags.Reverse)).Value);
+        }
+        for (ushort tick = 0; tick < 18; tick++)
+        {
+            var expected = tick == 17 ? 90f : 90f * turn.Ease.Evaluate(tick / 17f);
+            Assert.Equal(expected, SpinTrack.Evaluate(Sample(turn, tick, 18, default)));
+            Assert.Equal(expected, SpinTrack.Evaluate(Sample(turn, tick, 18, FrameFlags.Reverse)));
+        }
+        foreach (var flags in new[] { default(FrameFlags), FrameFlags.Reverse })
+        {
+            Same(new float3(1f + 2f * scale.Ease.Evaluate(0.25f)), ScaleTrack.Evaluate(Sample(scale, 1, 5, flags)));
+            Assert.Equal(new Rgba(0.75f, 0.25f, 0.25f, 0.75f), TintTrack.Evaluate(Sample(tint, 3, 5, flags)));
+            Assert.Equal(tint.To, TintTrack.Evaluate(Sample(tint, 4, 5, flags)));
+            var overshoot = new SpinClip { FromYaw = 20f, ToYaw = 100f, Ease = TlCurve.Constant(1.25f) };
+            Assert.Equal(120f, SpinTrack.Evaluate(Sample(overshoot, 1, 3, flags)));
+            Assert.Equal(100f, SpinTrack.Evaluate(Sample(overshoot, 2, 3, flags)));
+        }
     }
 
     [Fact]

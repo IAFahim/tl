@@ -13,12 +13,14 @@ dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 6
   --assembly packs/Motion.DotNet/bin~/Release/net10.0/Tl.Pack.Motion.dll
 ```
 
+The Motion pack now writes each absolute clip's target on its last tick. Existing dance files use the same keys. To keep a pulse smooth, split it into two clips with opposite endpoints and a rising ease on each. A single triangular ease can jump back to the target on the final tick. Use the new checkpoints below when comparing updated clients and servers.
+
 | Step | Running hash |
 |---|---|
-| 150 | 4483540017221611796 |
-| 300 | 3023856772940684917 |
-| 450 | 18173102685482712549 |
-| 600 | 8135196821926729955 |
+| 150 | 5757853526201358503 |
+| 300 | 3102900473566384015 |
+| 450 | 13734267214361596210 |
+| 600 | 16020710923590891551 |
 
 ## What this shows, and what it does not
 
@@ -43,7 +45,7 @@ dotnet run --project demos/crowd/Server -c Release -- demos/crowd/crowd.tlib
 ```
 
 ```
-crowd server steps=600 dancers=625 hash=8135196821926729955
+crowd server steps=600 dancers=625 hash=16020710923590891551
 ```
 
 `SceneRunTests.AServerThatUsesOnlyCoreTheLibraryAndThePackGivesTheCrowdHash` keeps it equal.
