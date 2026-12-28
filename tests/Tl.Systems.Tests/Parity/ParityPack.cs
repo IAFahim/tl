@@ -37,13 +37,18 @@ namespace ParityPack
     public partial struct Score
     {
         public int Value;
+        public uint Trace;
     }
 
     [TlKind(Accepts = KindEntries.Pulses)]
     public struct ScorePulse
     {
-        public static void Combine(ref int total, in int next) => total += next;
-        public static void Apply(in int total, ref Score score) => score.Value = total;
+        public static void Combine(ref int total, in int next) => total = total * 31 + next;
+        public static void Apply(in int total, ref Score score)
+        {
+            score.Value = total;
+            score.Trace = unchecked(score.Trace * 257 + (uint)total);
+        }
     }
 
     [TlClip("Parity/Mood")]
