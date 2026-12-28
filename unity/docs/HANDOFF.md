@@ -35,7 +35,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 ## Pinned numbers (must not move without a decision)
 
 - State hashes: `15725445039105234513`, `11390137040212972464`, `17113213892149364975`, bullets `3081412629212866412`.
-- Packs: Force `16993713455929553462`, Influence `11919029966980232776`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `14881653450773647005`.
+- Packs: Force `16993713455929553462`, Influence `11919029966980232776`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `1335420708725243860`.
 - Scenes: inventory `3685127046838425096` (1500 steps), inventory-fast `12868531973391114407` (300), inventory-mixed `3868938547492460125` (700), stats `17066186686448159530` (600), crowd `17890254663916712984` (600), hello `13966574682605917409` (150).
 - tl's tests hold every pin except `11390137040212972464`, which this package's kind and plain host tests hold. The **Scene player** sample carries the inventory and stats scenes, the **Bullets** and **Kinds** player samples their own hashes.
 
