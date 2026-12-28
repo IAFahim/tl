@@ -8,6 +8,7 @@ using UnityEditor.Compilation;
 using UnityEditor.Timeline;
 using UnityEngine;
 using UnityEngine.Timeline;
+using UnityEngine.Playables;
 
 namespace Tl.Unity.Editor
 {
@@ -94,18 +95,25 @@ namespace Tl.Unity.Editor
                 DrawObject(new GUIContent("Script", "The code of this clip. Edit opens it at " + _type.Name + "."), Script, typeof(MonoScript), Script, Line);
         }
 
-        public static void DrawReceiver(TlClip clip)
+        internal static TlDirector HostFor(TlClip clip, PlayableDirector director, out TlTrack track)
+        {
+            track = clip != null && director != null && director.playableAsset is TimelineAsset timeline
+                ? timeline.GetOutputTracks().OfType<TlTrack>().FirstOrDefault(item => item.GetClips().Any(window => window.asset == clip)) : null;
+            return track != null ? director.GetComponent<TlDirector>() : null;
+        }
+
+        public static bool DrawReceiver(TlClip clip)
         {
             var director = TimelineEditor.inspectedDirector;
-            var track = director != null && director.playableAsset is TimelineAsset timeline
-                ? timeline.GetOutputTracks().OfType<TlTrack>().FirstOrDefault(item => item.GetClips().Any(window => window.asset == clip)) : null;
+            var host = HostFor(clip, director, out var track);
             if (track == null)
-                return;
-            var receiver = director.TryGetComponent<TlDirector>(out var host) ? host.ReceiverOf(track) : null;
+                return false;
+            var receiver = host != null ? host.ReceiverOf(track) : null;
             if (receiver == null)
                 TlTargetTrackEditor.DrawProblem(director, track);
             else
                 DrawObject(new GUIContent("Receiver", "The component that applies this clip to the object. Edit opens its code."), receiver, typeof(TlBinding), MonoScript.FromMonoBehaviour(receiver), 0);
+            return host != null;
         }
 
         static void DrawObject(GUIContent label, UnityEngine.Object shown, Type type, MonoScript script, int line)
