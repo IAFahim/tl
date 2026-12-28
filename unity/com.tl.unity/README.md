@@ -100,6 +100,19 @@ GameObject playback caches the target's renderers when binding and uses `Rendere
 
 Inside the existing `TlBinding<T>.Apply` callback, convert local ticks to seconds with `within / (double)TickRate`. The delivering sequence supplies this protected property immediately before every clip and marker callback. Read it in Apply even if a different director previously used the same receiver.
 
+### Finish a logical tick on a GameObject
+
+Existing bindings keep their current behavior. To step one simulation from several bindings, use `public override ITlTickEnd TickEnd => world;` on each participating `TlBinding<T>`. Return the same host object for the same world. Collect commands in `Apply` and advance the world in `EndTick`. Remove any extra stepping from clips, markers, Update or presentation sampling. This opt-in lives in `Tl.Unity.Tracks` in the `Tl.Unity` namespace.
+
+| Member on `ITlTickEnd` | Host responsibility |
+|---|---|
+| `bool TryBeginTicks(TlDirector director, uint rate)` | Reserve the world and start with empty inputs before the first clip or marker. Refuse another owner by returning false. The director reports `BindingError` and releases only the hosts it acquired. |
+| `void EndTick(TlDirector director, int tick, uint rate)` | Consume and clear this tick's inputs once after all logical clips and markers. The rate is ticks per second. Tick zero, gaps and each tick crossed by a forward seek all count. Repeating the same tick, a paused clock and fractional presentation samples add no steps. |
+| `void ResetTicks(TlDirector director)` | Restore initial state and clear pending inputs after receiver resets and before replay from zero. A loop completes the old pass through its final tick first. A backward seek replays through the requested tick. |
+| `void ReleaseTicks(TlDirector director)` | Discard pending work and relinquish ownership on stop, director disable, graph replacement or rebind. A replacement acquires the world again and replays from zero. |
+
+Each sequence resolves its clip and marker receivers once and groups hosts by reference in first receiver order. A disabled or missing input submits nothing. A host with another active input still receives ticks. When all its inputs are inactive or its Behaviour is disabled, the host misses ticks but retains the reservation until release. Bind again after changing hosts, removing inputs or interrupting a stateful host. Destroyed Unity hosts receive no calls. Keep ownership on the host, check the delivering director, and make release safe during callbacks. A director stopped or disabled by a callback cancels the remaining deliveries for that sequence.
+
 ### Presentation clock
 
 Add `[TlPresentation]` alongside `[TlClip]` on a visual clip struct. Implement `Tl.Unity.ITlPresentationSampler` on the assigned `TlBinding<T>`. Select the clip in Timeline and choose **Presentation Clock** in its Inspector or set `((TlClip)clip.asset).Clock = PresentationClock.Interpolated`. Only capable clip types expose this option. The zero value **Logical** keeps the original tick path. Older assets and JSON without a clock use Logical. Re-export opted-in timelines with matching tools before making a player build.

@@ -22,6 +22,8 @@ namespace DirectorExample
 
     public sealed class PoseReceiver : Tl.Unity.TlBinding<Pose>, Tl.Unity.ITlPresentationSampler
     {
+        [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
+        public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
         public int Applies;
         public int Samples;
@@ -76,6 +78,8 @@ namespace DirectorExample
 
     public sealed class TlBellCounter : Tl.Unity.TlBinding<Bell>
     {
+        [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
+        public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         public int Rings { get; private set; }
 
         public int Delivered { get; private set; }
@@ -87,5 +91,45 @@ namespace DirectorExample
         }
 
         public override void ResetState() => Rings = 0;
+    }
+
+    public sealed class TickTrace : Tl.Unity.ITlTickEnd
+    {
+        public Tl.Unity.TlDirector Owner;
+        public int Starts, Ends, Resets, Releases, Next, Errors;
+        public uint Rate;
+        public System.Action<int> Observe;
+
+        public bool TryBeginTicks(Tl.Unity.TlDirector director, uint rate)
+        {
+            if (Owner != null) return false;
+            Owner = director;
+            Starts++;
+            Next = 0;
+            Rate = rate;
+            return true;
+        }
+
+        public void EndTick(Tl.Unity.TlDirector director, int tick, uint rate)
+        {
+            if (Owner != director || tick != Next || rate != Rate || director.Tick != tick) Errors++;
+            Ends++;
+            Next++;
+            Observe?.Invoke(tick);
+        }
+
+        public void ResetTicks(Tl.Unity.TlDirector director)
+        {
+            if (director != Owner) Errors++;
+            Next = 0;
+            Resets++;
+        }
+
+        public void ReleaseTicks(Tl.Unity.TlDirector director)
+        {
+            if (director != Owner) Errors++;
+            Releases++;
+            Owner = null;
+        }
     }
 }
