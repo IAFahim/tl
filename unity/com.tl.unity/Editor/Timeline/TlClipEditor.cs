@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Director.Editor.Tests")]
+
 namespace Tl.Unity.Editor
 {
     [CustomEditor(typeof(TlClip))]
@@ -71,8 +73,7 @@ namespace Tl.Unity.Editor
             var authored = (TlClipData)data.managedReferenceValue;
             _source = TlClipSource.Of(_source, authored.ClipType);
             _source?.Draw(authored.MenuName);
-            if (clip != null)
-                TlClipSource.DrawReceiver(clip);
+            var gameObjectPlayback = clip != null && TlClipSource.DrawReceiver(clip);
             EditorGUILayout.Space();
             if (clip != null && clip.SupportsPresentation)
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("clock"), new GUIContent("Presentation Clock",
@@ -81,6 +82,7 @@ namespace Tl.Unity.Editor
             var end = data.GetEndProperty();
             var field = data.Copy();
             var enter = true;
+            var explained = false;
             while (field.NextVisible(enter) && !SerializedProperty.EqualContents(field, end))
             {
                 enter = false;
@@ -90,7 +92,12 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.PropertyField(field, true);
                     continue;
                 }
-                DrawChained(field, chain, precombined);
+                if (gameObjectPlayback && !explained)
+                {
+                    EditorGUILayout.HelpBox(EntitiesOnly, MessageType.Info);
+                    explained = true;
+                }
+                DrawChained(field, chain, precombined, gameObjectPlayback);
             }
             serializedObject.ApplyModifiedProperties();
         }
@@ -101,7 +108,15 @@ namespace Tl.Unity.Editor
             return kind != null && (kind.Associative || kind.Combine != global::Tl.KindCombine.Custom);
         }
 
-        void DrawChained(SerializedProperty field, SerializedProperty chain, bool precombined)
+        internal const string EntitiesOnly = "Linked values need Entities. Enter the value directly for GameObject playback.";
+
+        internal static void PickParam(SerializedProperty chain, string param, bool gameObjectPlayback)
+        {
+            if (!gameObjectPlayback || string.IsNullOrEmpty(param))
+                chain.stringValue = param;
+        }
+
+        void DrawChained(SerializedProperty field, SerializedProperty chain, bool precombined, bool gameObjectPlayback)
         {
             var wanted = TypeOf(field);
             var names = new List<string> { Unchained };
@@ -120,22 +135,32 @@ namespace Tl.Unity.Editor
             {
                 var label = new GUIContent(field.displayName + (chained ? " (default)" : ""), chained ? "Plays the value of param " + current + " for each entity; this number is used when the entity has no value for it." : field.tooltip);
                 EditorGUILayout.PropertyField(field, label, true);
-                var picked = EditorGUILayout.Popup(index, names.ToArray(), GUILayout.Width(120));
-                if (picked != index)
-                    chain.stringValue = picked == 0 ? string.Empty : names[picked];
-                if (ChainToHost != null && GUILayout.Button(new GUIContent("Chain…", "Chain " + field.displayName + " to a value of the game, through the host's picker."), GUILayout.Width(56)))
-                    ChainToHost(new TlChainRequest
-                    {
-                        Clip = serializedObject.targetObject,
-                        ParamPath = chain.propertyPath,
-                        Field = field.displayName,
-                        Suggested = chained ? current : ParamNameFor(field.name),
-                        Type = wanted,
-                        Button = GUILayoutUtility.GetLastRect(),
-                    });
+                using (new EditorGUI.DisabledScope(gameObjectPlayback))
+                {
+                    var picked = EditorGUILayout.Popup(index, names.ToArray(), GUILayout.Width(120));
+                    if (picked != index)
+                        PickParam(chain, picked == 0 ? string.Empty : names[picked], gameObjectPlayback);
+                    if (ChainToHost != null && GUILayout.Button(new GUIContent("Chain…", "Chain " + field.displayName + " to a value of the game, through the host's picker."), GUILayout.Width(56)))
+                        ChainToHost(new TlChainRequest
+                        {
+                            Clip = serializedObject.targetObject,
+                            ParamPath = chain.propertyPath,
+                            Field = field.displayName,
+                            Suggested = chained ? current : ParamNameFor(field.name),
+                            Type = wanted,
+                            Button = GUILayoutUtility.GetLastRect(),
+                        });
+                }
             }
             if (!chained)
                 return;
+            if (gameObjectPlayback)
+            {
+                EditorGUILayout.HelpBox(field.displayName + " is linked to '" + current + "'. This director cannot play the timeline while that link is set.", MessageType.Error);
+                if (GUILayout.Button("Use baked value for " + field.displayName))
+                    PickParam(chain, string.Empty, gameObjectPlayback);
+                return;
+            }
             if (!TlProjectSettings.instance.TryParamType(current, out var type))
                 EditorGUILayout.HelpBox("'" + current + "' is not a param in Project Settings > Tl, so the clip plays its baked value. Add it there or pick another.", MessageType.Warning);
             else if (type != wanted)
