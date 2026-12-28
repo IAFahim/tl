@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Unity.Entities;
 using UnityEngine;
 
@@ -16,3 +17,4 @@ public sealed class FollowTargetBaker : Baker<FollowTargetAuthoring>
             AddComponent<ForceShown>(entity);
     }
 }
+#endif

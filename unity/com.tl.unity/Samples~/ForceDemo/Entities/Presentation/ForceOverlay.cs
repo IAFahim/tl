@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using System.Globalization;
 using System.Text;
 using Tl.Unity;
@@ -63,3 +64,4 @@ public sealed class ForceOverlay : MonoBehaviour
         return Encoding.UTF8.GetString(text);
     }
 }
+#endif

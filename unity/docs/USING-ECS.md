@@ -27,8 +27,9 @@ demos ready in one hub scene (section 8).
 
 ## 2. The coder's part: five small files
 
-This is the whole Force track. No asmdef is needed (the files can live in `Assets/`); with your own asmdef, reference `Tl.Unity` and
-`Unity.Timeline`.
+The sample assembly defines `TL_ENTITIES` when `com.unity.entities` is installed. When copying these ECS files to your own assembly,
+add the same version define or keep just the Entities branches. Reference `Tl.Core`, `Tl.Unity`, `Unity.Mathematics`,
+`Unity.Burst`, `Unity.Entities` and `Unity.Transforms`.
 
 ```csharp
 using Tl;
@@ -44,34 +45,61 @@ public struct ForceClip
 ```
 
 ```csharp
-using Unity.Entities;
 using Unity.Mathematics;
+#if TL_ENTITIES
+using Unity.Entities;
+#endif
 
-public struct Force : IComponentData { public float3 Value; }
-public struct ForceLog : IBufferElementData { public float3 Value; public int Tick; }
-public struct ForceFalloff : IComponentData { public BlobAssetReference<TlCurveBlob> Curve; }
+public struct Force
+#if TL_ENTITIES
+    : IComponentData
+#endif
+{
+    public float3 Value;
+}
+
+#if TL_ENTITIES
+public struct ForceLog : IBufferElementData
+{
+    public float3 Value;
+    public int Tick;
+}
+
+public struct ForceFalloff : IComponentData
+{
+    public BlobAssetReference<TlCurveBlob> Curve;
+}
+#endif
 ```
 
 ```csharp
 using Tl;
 using Unity.Mathematics;
 
+#if TL_ENTITIES
 [TlKind]
+#endif
 public struct ForceKind
 {
     public static void Combine(ref float3 total, in float3 next) => total += next;
     public static void Apply(in float3 total, ref Force force) => force.Value += total;
 }
 
-public struct ForceTrack : ITlTrack<ForceClip>
+public struct ForceTrack
+#if TL_ENTITIES
+    : ITlTrack<ForceClip>
+#endif
 {
+#if TL_ENTITIES
     [Feeds(typeof(ForceKind))]
+#endif
     public static float3 Evaluate(in TlFrame<ForceClip> frame)
         => frame.Clip.Direction * frame.Clip.Strength * frame.Clip.Falloff.Evaluate(frame.Progress) * frame.Direction;
 }
 ```
 
 ```csharp
+#if TL_ENTITIES
 using Tl;
 
 public struct ForceBaking : ITlBaker<ForceClip>
@@ -83,9 +111,11 @@ public struct ForceBaking : ITlBaker<ForceClip>
         baker.AddBlob(new ForceFalloff { Curve = baker.CreateCurve(clip.Falloff) });
     }
 }
+#endif
 ```
 
 ```csharp
+#if TL_ENTITIES
 using Tl;
 using Unity.Burst;
 using Unity.Entities;
@@ -113,6 +143,7 @@ public partial struct ApplyForce : IJobEntity
         force.Value = default;
     }
 }
+#endif
 ```
 
 What each piece is:
@@ -156,12 +187,10 @@ Give the clip a `TlTimeline` field; the designer drags a timeline into it. Bake 
 methods on the object's `DynamicBuffer<TimelineRequest>`. They only append to the buffer, so they work inside Burst jobs.
 
 ```csharp
+#if TL_ENTITIES
 using Tl;
-using Tl.Unity;
-using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
-using Unity.Transforms;
 
 [TlClip("Dash When Far")]
 public struct DashWhenFarClip
@@ -190,6 +219,16 @@ public struct DashWhenFarBaking : ITlBaker<DashWhenFarClip>
         baker.AddComponent(new DashWhenFar { Dash = clip.Dash, AtX = clip.AtX });
     }
 }
+#endif
+```
+
+```csharp
+#if TL_ENTITIES
+using Tl;
+using Tl.Unity;
+using Unity.Burst;
+using Unity.Entities;
+using Unity.Transforms;
 
 [BurstCompile]
 [UpdateInGroup(typeof(TlSimulationGroup), OrderFirst = true)]
@@ -213,6 +252,7 @@ public partial struct StartDashWhenFar : IJobEntity
         dash.Done = true;
     }
 }
+#endif
 ```
 
 - `requests.Start(timeline, atTick)`, `Stop(timeline)`, `Pause(timeline)`, `Resume(timeline)`, `Seek(timeline, tick)`,

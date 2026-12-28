@@ -38,7 +38,7 @@ public sealed class ForceTests
         return track;
     }
 
-    internal static byte[] Library()
+    internal static byte[] Library(uint rate = 60)
     {
         var timelines = new List<TypedTimeline>
         {
@@ -46,7 +46,7 @@ public sealed class ForceTests
             new() { Name = "hold", Duration = 60, Hold = true, Channel = "move", Tracks = { Track((0, 60, Lift)) } },
             new() { Name = "push", Duration = 180, Channel = "move", Tracks = { Track((0, 120, Push)), Track((30, 150, Lift)) } },
         };
-        var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), ["move"], 60);
+        var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), ["move"], rate);
         var kinds = LibraryBake.Kinds([typeof(ForceClip).Assembly]);
         var parts = new List<LibraryPart>();
         foreach (var timeline in timelines)
@@ -56,7 +56,7 @@ public sealed class ForceTests
         }
         var settings = LibrarySettings.Default;
         settings.ChannelCount = 1;
-        return LibraryAssembler.Assemble(parts, 60, settings);
+        return LibraryAssembler.Assemble(parts, rate, settings);
     }
 
     static float3 Evaluate(in ForceClip clip, int within, int length)
@@ -122,6 +122,32 @@ public sealed class ForceTests
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.x), BitConverter.SingleToInt32Bits(actual.x));
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.y), BitConverter.SingleToInt32Bits(actual.y));
         Assert.Equal(BitConverter.SingleToInt32Bits(expected.z), BitConverter.SingleToInt32Bits(actual.z));
+    }
+
+    [Theory]
+    [InlineData(37, 395502309100013639UL)]
+    [InlineData(50, 605009252363917403UL)]
+    [InlineData(60, 6950943403859469428UL)]
+    [InlineData(120, 17954512972229600372UL)]
+    public void TwoTracksIntegrateOncePerTickInParentSpace(int rate, ulong expected)
+    {
+        using var world = new TimelineWorld(Library((uint)rate));
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        var states = new ForceState[1];
+        var system = new Tl.Generated.TlAuto_Tl_Pack_Force { Force = states };
+        var position = new float3(0f);
+        var h = global::Tl.TlStateHash.Seed;
+        players.Start(0, 3);
+        for (var tick = 0; tick < 180; tick++)
+        {
+            world.Tick(players, true);
+            system.Run(world, players, true);
+            AssertSameBits(PushOnLastStep(tick + 1), states[0].Value);
+            position += states[0].Value * (1f / rate);
+            h = Mix(Mix(Mix(h, position.x), position.y), position.z);
+        }
+        Assert.Equal(expected, h);
     }
 
     [Fact]

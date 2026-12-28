@@ -7,6 +7,7 @@ using System.Linq;
 using NUnit.Framework;
 using Tl.Unity;
 using Tl.Unity.Editor;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Scenes;
 using Unity.Scenes.Editor;
@@ -21,7 +22,7 @@ using UnityEngine.Timeline;
 
 namespace ForceDemo.Tests
 {
-    public class ForceDemoPreviewTests
+    public partial class ForceDemoPreviewTests
     {
         static readonly int[] Ticks = { 30, 60, 90 };
         const double Gap = 2.5;
@@ -65,37 +66,9 @@ namespace ForceDemo.Tests
 
             var play = new Dictionary<int, float>();
             yield return new EnterPlayMode();
-            var entities = World.DefaultGameObjectInjectionWorld.EntityManager;
-            var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>(), ComponentType.ReadOnly<LocalTransform>());
-            var deadline = Time.realtimeSinceStartup + 60f;
-            var started = false;
-            var playEnd = float.NaN;
-            while (Time.realtimeSinceStartup < deadline)
-            {
-                yield return null;
-                if (query.IsEmpty)
-                    continue;
-                var entity = query.GetSingletonEntity();
-                var playbacks = entities.GetBuffer<Playback>(entity);
-                var x = entities.GetComponentData<LocalTransform>(entity).Position.x;
-                var push = entities.GetBuffer<TlTimelineSet>(entity)[0].Id;
-                if (playbacks.Length == 0 || playbacks[0].Timeline == 0 || playbacks[0].Timeline != push)
-                {
-                    if (!started)
-                        continue;
-                    break;
-                }
-                started = true;
-                var at = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
-                if (at >= 125 && at <= 175)
-                {
-                    playEnd = x;
-                    break;
-                }
-                if ((playbacks[0].Flags & global::Tl.PlaybackFlags.StartPending) == 0 && Ticks.Contains(at) && !play.ContainsKey(at))
-                    play[at] = x;
-            }
+            yield return ObservePush(play);
             yield return new ExitPlayMode();
+            var playEnd = play[125];
 
             var line = string.Format(CultureInfo.InvariantCulture, "ForceDemo preview end={0:0.0000} play={1:0.0000} strength8={2:0.0000} undone={3:0.0000} rest={4} restored={5} sceneDirty={6} shot={7}", end, playEnd, stronger, undone, rest, restored, sceneDirty, shot ?? "none");
             foreach (var tick in Ticks)
@@ -104,9 +77,7 @@ namespace ForceDemo.Tests
             Assert.AreEqual(4.0333f, end, 0.01f, "the end of Push in Edit mode");
             Assert.AreEqual(playEnd, end, 1e-3f, "Edit mode ends where Play ends");
             foreach (var tick in Ticks)
-                if (play.TryGetValue(tick, out var x))
-                    Assert.AreEqual(x, preview[tick], 1e-3f, "same x at tick " + tick);
-            Assert.GreaterOrEqual(play.Count, 1, "Play was sampled at one of the compared ticks");
+                Assert.AreEqual(play[tick], preview[tick], 1e-3f, "same x at tick " + tick);
             Assert.AreEqual(8.0667f, stronger, 0.02f, "Strength 8 previews twice as far");
             Assert.AreEqual(end, undone, 1e-4f, "Undo brings the preview back");
             Assert.AreEqual(rest, restored, "leaving the preview puts the cube back");
@@ -138,42 +109,29 @@ namespace ForceDemo.Tests
             }
             Assert.AreEqual(rest, director.transform.localPosition, "leaving the preview puts the cube back");
 
-            var play = new SortedDictionary<uint, float>();
+            var play = new Dictionary<int, float>();
             yield return new EnterPlayMode();
-            var entities = World.DefaultGameObjectInjectionWorld.EntityManager;
-            var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>(), ComponentType.ReadOnly<LocalTransform>());
-            var deadline = Time.realtimeSinceStartup + 60f;
-            var started = false;
-            while (Time.realtimeSinceStartup < deadline)
-            {
-                yield return null;
-                if (query.IsEmpty)
-                    continue;
-                var entity = query.GetSingletonEntity();
-                var playbacks = entities.GetBuffer<Playback>(entity);
-                var push = entities.GetBuffer<TlTimelineSet>(entity)[0].Id;
-                if (playbacks.Length == 0 || playbacks[0].Timeline == 0 || playbacks[0].Timeline != push)
-                {
-                    if (!started)
-                        continue;
-                    break;
-                }
-                started = true;
-                if ((playbacks[0].Flags & global::Tl.PlaybackFlags.StartPending) == 0)
-                    play[TimelineTicks.Dense(entities).TickAt(playbacks, 0)] = entities.GetComponentData<LocalTransform>(entity).Position.x;
-            }
+            yield return ObservePush(play);
             yield return new ExitPlayMode();
 
+            Assert.IsNotEmpty(play, "No fixed-step Push samples arrived within 60 seconds");
             var last = play.Keys.Max();
             var line = "ForceDemo end of Push: play last tick=" + last + " x=" + play[last].ToString("0.0000", CultureInfo.InvariantCulture);
             foreach (var time in EndTimes)
-                line += string.Format(CultureInfo.InvariantCulture, " t{0}: preview={1:0.0000} play={2}", time, preview[time], play.TryGetValue(Tick(time), out var p) ? p.ToString("0.0000", CultureInfo.InvariantCulture) : "missed");
+            {
+                var tick = Tick(time);
+                var sample = tick > last ? "held at " + last : play[tick].ToString("0.0000", CultureInfo.InvariantCulture);
+                line += string.Format(CultureInfo.InvariantCulture, " t{0}: preview={1:0.0000} play={2}", time, preview[time], sample);
+            }
             Debug.Log(line);
-            Assert.GreaterOrEqual(last, 179u, "Play reached the end of Push");
+            Assert.AreEqual(179, last, "Push plays through its final tick");
+            Assert.Greater(play[119], play[118], "the last force tick still moves the cube");
+            Assert.AreEqual(play[119], play[120], "the first empty tick keeps the push");
+            Assert.AreEqual(play[120], play[179], "the gap holds through the last playable tick");
             foreach (var time in EndTimes)
             {
                 var tick = Tick(time);
-                var expected = play.TryGetValue(tick, out var x) ? x : play[last];
+                var expected = tick >= 180 ? play[last] : play[tick];
                 Assert.AreEqual(expected, preview[time], 1e-3f, "same x as Play at " + time + " s (tick " + tick + ")");
                 Assert.AreEqual(4.0333f, preview[time], 0.01f, "Push has settled at " + time + " s");
             }
@@ -181,7 +139,73 @@ namespace ForceDemo.Tests
 
         static readonly double[] EndTimes = { 2.0, 2.5, 2.999, 3.0, 3.001 };
 
-        static uint Tick(double time) => (uint)Math.Round(time * 60.0);
+        static int Tick(double time) => (int)Math.Round(time * 60.0);
+
+        [DisableAutoCreation]
+        [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+        [UpdateAfter(typeof(global::Tl.TlSimulationGroup))]
+        partial struct PushObserver : ISystem
+        {
+            public struct Sample
+            {
+                public int Tick;
+                public float X;
+            }
+
+            EntityQuery cubes;
+            public FixedList4096Bytes<Sample> Samples;
+            public bool Finished;
+
+            public void OnCreate(ref SystemState state)
+            {
+                cubes = state.GetEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>(),
+                    ComponentType.ReadOnly<LocalTransform>());
+            }
+
+            public void OnUpdate(ref SystemState state)
+            {
+                if (Finished || cubes.IsEmpty)
+                    return;
+                var entities = state.EntityManager;
+                var cube = cubes.GetSingletonEntity();
+                var playbacks = entities.GetBuffer<Playback>(cube, true);
+                var push = entities.GetBuffer<TlTimelineSet>(cube, true)[0].Id;
+                if (playbacks.Length == 0 || playbacks[0].Timeline == 0 || playbacks[0].Timeline != push)
+                {
+                    Finished = Samples.Length != 0;
+                    return;
+                }
+                if ((playbacks[0].Flags & global::Tl.PlaybackFlags.StartPending) != 0)
+                    return;
+                var at = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
+                Samples.Add(new Sample { Tick = at, X = entities.GetComponentData<LocalTransform>(cube).Position.x });
+            }
+        }
+
+        static IEnumerator ObservePush(Dictionary<int, float> play)
+        {
+            var world = World.DefaultGameObjectInjectionWorld;
+            var group = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
+            var observer = world.CreateSystem<PushObserver>();
+            try
+            {
+                group.AddSystemToUpdateList(observer);
+                var deadline = Time.realtimeSinceStartup + 60f;
+                while (!world.Unmanaged.GetUnsafeSystemRef<PushObserver>(observer).Finished && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                foreach (var sample in world.Unmanaged.GetUnsafeSystemRef<PushObserver>(observer).Samples)
+                    play[sample.Tick] = sample.X;
+            }
+            finally
+            {
+                if (world.IsCreated)
+                {
+                    group.RemoveSystemFromUpdateList(observer);
+                    group.SortSystems();
+                    world.DestroySystem(observer);
+                }
+            }
+        }
 
         static float Scrub(PlayableDirector director, double time)
         {

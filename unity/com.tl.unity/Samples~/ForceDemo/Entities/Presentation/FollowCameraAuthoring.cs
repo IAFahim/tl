@@ -1,3 +1,4 @@
+#if TL_ENTITIES
 using Unity.Entities;
 using UnityEngine;
 
@@ -14,3 +15,4 @@ public sealed class FollowCameraBaker : Baker<FollowCameraAuthoring>
         AddComponent(GetEntity(TransformUsageFlags.Dynamic), new FollowCamera { Offset = authoring.Offset, Sharpness = authoring.Sharpness });
     }
 }
+#endif

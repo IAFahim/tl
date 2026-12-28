@@ -9,7 +9,7 @@ squash = lambda text: re.sub(r"\s+", "", text)
 blocks = {squash(m.group(1)) for m in re.finditer(r"```csharp\n(.*?)\n```", guide, re.S)}
 legacy = re.compile(r"TimelineLibraryAsset|TimelinePlayerAuthoring|TimelineBridge|Kinds\.g\.cs|library\.json|\btlb\b|Tl\.Unity\.Generate|RequiresKinds|KindProfile")
 failed = 0
-for folder, files in (("Force", None), ("Control", None)):
+for folder, files in (("Force", None), ("Control", None), ("Entities", None)):
     for name in sorted(os.listdir(os.path.join(sample, folder))):
         if not name.endswith(".cs"):
             continue
