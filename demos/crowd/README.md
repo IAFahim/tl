@@ -8,9 +8,9 @@ forward again. `make_crowd.py` writes `dance.json`, `tl.project.json` and the sc
 ## Run it
 
 ```sh
-dotnet build packs/Motion -c Release
+dotnet build packs/Motion.DotNet -c Release
 dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 600 --checkpoints 150 \
-  --assembly packs/Motion/bin~/Release/net10.0/Tl.Pack.Motion.dll
+  --assembly packs/Motion.DotNet/bin~/Release/net10.0/Tl.Pack.Motion.dll
 ```
 
 | Step | Running hash |
@@ -23,7 +23,7 @@ dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 6
 ## What this shows, and what it does not
 
 Every dancer is one playback; the hash covers all 625 playbacks and their `Pose` and `Tint` after every step, so one wrong dancer anywhere
-changes it. The same JSON gives the same hashes in Unity (Burst jobs), where `packs/Motion/Tests/MotionSceneTests.cs` runs it against
+changes it. The same JSON gives the same hashes in Unity (Burst jobs), where `packs/Motion/Tl.Pack.Motion.Tests/MotionSceneTests.cs` runs it against
 `crowd.tlib`, the library `tl bake demos/crowd/tl.project.json` writes (a test keeps the two equal).
 
 Motion sets values (a position, a yaw) instead of adding to them, so a rewind cannot restore a value from before a clip: after the

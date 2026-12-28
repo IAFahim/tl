@@ -4,6 +4,8 @@
 **/obj/
 packs/**/bin~/
 packs/**/obj~/
+demos/shared/**/bin~/
+demos/shared/**/obj~/
 artifacts/
 
 BenchmarkDotNet.Artifacts/

@@ -23,11 +23,11 @@
     <ProjectReference Include="..\Tl.OnDemand\Tl.OnDemand.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />
     <ProjectReference Include="..\Tl.OnDemand.Gen\Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
     <ProjectReference Include="..\..\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
-    <ProjectReference Include="..\..\packs\Force\Tl.Pack.Force.csproj" />
-    <ProjectReference Include="..\..\packs\Stats\Tl.Pack.Stats.csproj" />
-    <ProjectReference Include="..\..\packs\Inventory\Tl.Pack.Inventory.csproj" />
-    <ProjectReference Include="..\..\packs\Motion\Tl.Pack.Motion.csproj" />
-    <ProjectReference Include="..\..\packs\Influence\Tl.Pack.Influence.csproj" />
+    <ProjectReference Include="..\..\tests\Fixtures\Force\Tl.Pack.Force.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Stats\Tl.Pack.Stats.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Inventory\Tl.Pack.Inventory.csproj" />
+    <ProjectReference Include="..\..\packs\Motion.DotNet\Tl.Pack.Motion.csproj" />
+    <ProjectReference Include="..\..\tests\Fixtures\Influence\Tl.Pack.Influence.csproj" />
     <ProjectReference Include="..\..\tools\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" />
     <Compile Include="..\..\benchmarks\KindShape\PureDomain.cs" Link="PureDomain.cs" />
   </ItemGroup>

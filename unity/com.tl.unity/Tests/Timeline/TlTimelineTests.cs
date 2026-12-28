@@ -910,6 +910,76 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [Serializable]
+        sealed class PickNamed : TlTrackPick
+        {
+            public ulong Number = 7;
+            public string Name = "Picked";
+
+            public override ulong Who => Number;
+
+            public override GameObject Find(GameObject player) => GameObject.Find(Name);
+        }
+
+        [Test]
+        public void ATrackThatPicksItsObjectPlaysOnWhoeverIsFoundWhenTheTimelineStarts()
+        {
+            var timeline = GlowTimeline("Both", 2f);
+            var second = timeline.CreateTrack<TlTrack>(null, "Picked glow");
+            second.Template = new AutoKinds_GlowClip_TlData();
+            second.Pick = new PickNamed();
+            var clip = second.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((AutoKinds_GlowClip_TlData)((TlClip)clip.asset).Data).Amount = 5f;
+            using var baked = new Baked(Director("Player", timeline).gameObject);
+            var entities = baked.World.EntityManager;
+            var player = baked.Single<TlPickedActor>();
+            Assert.AreEqual(2, entities.GetBuffer<TlTimelineSet>(player).Length);
+            var picks = entities.GetBuffer<TlPickedActor>(player);
+            Assert.AreEqual(1, picks.Length);
+            Assert.AreEqual(7ul, picks[0].Who);
+            Assert.AreEqual(0, picks[0].Slot);
+            Assert.AreEqual(1, picks[0].Set);
+            var other = entities.CreateEntity();
+            picks = entities.GetBuffer<TlPickedActor>(player);
+            var pick = picks[0];
+            pick.Found = other;
+            picks[0] = pick;
+
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)), true);
+            live.Step(10);
+
+            Assert.AreEqual(20f, entities.GetComponentData<AutoKinds.Glow>(player).Value);
+            Assert.AreEqual(50f, entities.GetComponentData<AutoKinds.Glow>(other).Value);
+        }
+
+        [Test]
+        public void PreviewPlaysAPickedTrackOnWhoeverIsFoundNow()
+        {
+            FixtureKinds.Require();
+            var timeline = GlowTimeline("Picked", 2f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            track.Pick = new PickNamed { Name = "Picked in preview" };
+            var director = Director("Player", timeline);
+            try
+            {
+                Assert.IsNull(TlTrack.TargetOf(director, track));
+                Assert.That(TlTargetTrackEditor.Problem(director, track, out _), Does.Contain("finds nobody"));
+                var actor = new GameObject("Picked in preview");
+                _made.Add(actor);
+                Assert.AreSame(actor, TlTrack.TargetOf(director, track));
+                var samples = new List<float>();
+                Assert.IsTrue(TlPreview.Record(director, track, (world, entity, tick) => samples.Add(world.GetComponentData<AutoKinds.Glow>(entity).Value)));
+                Assert.AreEqual(2f, samples[0]);
+                Assert.AreEqual(120f, samples[59]);
+            }
+            finally
+            {
+                TlPreview.Clear();
+            }
+        }
+
         [Test]
         public void BrokenMiddleTimelineCannotRouteTheLastSlotToAnotherAsset()
         {
@@ -2316,7 +2386,7 @@ namespace Tl.Unity.Tracks.Tests
             readonly World _world;
             readonly SystemHandle[] _systems;
 
-            public LiveWorld(World world, bool control = false, Type apply = null)
+            public LiveWorld(World world, bool control = false, Type apply = null, bool picks = false)
             {
                 _world = world;
                 var systems = new List<SystemHandle>
@@ -2326,6 +2396,11 @@ namespace Tl.Unity.Tracks.Tests
                     world.CreateSystem<TlPlayOnAwakeSystem>(),
                     world.CreateSystem<TlBoundRequestSystem>(),
                 };
+                if (picks)
+                {
+                    systems.Add(world.CreateSystem<TlPickRequestSystem>());
+                    systems.Add(world.CreateSystem<TlKindReachSystem>());
+                }
                 if (control)
                 {
                     systems.Add(world.CreateSystem<ThenPlaySystem>());

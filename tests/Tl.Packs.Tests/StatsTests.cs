@@ -113,7 +113,7 @@ public sealed class StatsTests
     [Fact]
     public void ThePackUnityTestPinsTheSameLibraryAndHash()
     {
-        var tests = Path.Combine(ForceTests.Root(), "packs", "Stats", "Tests");
+        var tests = Path.Combine(ForceTests.Root(), "demos", "shared", "Stats", "Tests");
         Assert.Contains("\"" + Convert.ToBase64String(Library()) + "\"", File.ReadAllText(Path.Combine(tests, "StatsLibraryBytes.cs")));
         Assert.Contains($"const ulong Pinned = {Pinned}UL;", File.ReadAllText(Path.Combine(tests, "StatsPackTests.cs")));
     }

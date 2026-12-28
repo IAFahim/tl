@@ -19,6 +19,48 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void ATrackNamesTheComponentThatReceivesItsClips()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().First(item => item.Template?.ClipType == typeof(Lift));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.AreSame(scene.Lift, scene.Host.ReceiverOf(track));
+            var actor = new GameObject("Actor");
+            actor.transform.SetParent(scene.Root.transform);
+            scene.Player.SetGenericBinding(track, actor);
+            Assert.IsNull(scene.Host.ReceiverOf(track));
+            var receiver = actor.AddComponent<TlLift>();
+            Assert.AreSame(receiver, scene.Host.ReceiverOf(track));
+        }
+
+        [Serializable]
+        sealed class PickChild : TlTrackPick
+        {
+            public override ulong Who => 1;
+
+            public override GameObject Find(GameObject player) => player.transform.Find("Actor")?.gameObject;
+        }
+
+        [Test]
+        public void ATrackThatPicksItsObjectReachesTheReceiverOnIt()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().First(item => item.Template?.ClipType == typeof(Lift));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            track.Pick = new PickChild();
+            Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+            Assert.IsNull(scene.Host.ReceiverOf(track));
+            var actor = new GameObject("Actor");
+            actor.transform.SetParent(scene.Root.transform);
+            var receiver = actor.AddComponent<TlLift>();
+            Assert.AreSame(actor, TlTrack.TargetOf(scene.Player, track));
+            Assert.AreSame(receiver, scene.Host.ReceiverOf(track));
+            var copy = Object.Instantiate(track);
+            Assert.IsInstanceOf<PickChild>(copy.Pick);
+            Object.DestroyImmediate(copy);
+        }
+
+        [Test]
         public void BoundVisibilityRewindsWithFractionalPresentationAndRestoresOnStop()
         {
             using var scene = new LiftScene();

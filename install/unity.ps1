@@ -7,7 +7,8 @@ function Install-TlUnity {
     $pkgName = 'com.tl.unity'
     $pkgUrl = if ($env:TL_UNITY_PACKAGE) { $env:TL_UNITY_PACKAGE } else { 'https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main' }
     $pkgRepo = 'https://github.com/IAFahim/tl.git'
-    $packs = [ordered]@{ 'com.tl.pack.force' = 'https://github.com/IAFahim/tl.git?path=/packs/Force#main'; 'com.tl.pack.inventory' = 'https://github.com/IAFahim/tl.git?path=/packs/Inventory#main'; 'com.tl.pack.motion' = 'https://github.com/IAFahim/tl.git?path=/packs/Motion#main'; 'com.tl.pack.stats' = 'https://github.com/IAFahim/tl.git?path=/packs/Stats#main' }
+    $demoPack = { param($name) if ($env:TL_UNITY_DEMO_PACKS) { "$($env:TL_UNITY_DEMO_PACKS)/$name" } else { "https://github.com/IAFahim/tl.git?path=/demos/shared/$name#main" } }
+    $packs = [ordered]@{ 'com.tl.pack.inventory' = (& $demoPack 'Inventory'); 'com.tl.pack.motion' = 'https://github.com/IAFahim/tl.motion.git#main'; 'com.tl.pack.stats' = (& $demoPack 'Stats') }
     $testName = 'com.unity.test-framework'
     $testVersion = '1.6.0'
     $guide = 'https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md'
@@ -33,7 +34,7 @@ public static class TlInstaller
     {
         var wanted = (Environment.GetEnvironmentVariable("TL_DEMOS") ?? "all").ToLowerInvariant();
         var imported = 0;
-        foreach (var sample in Sample.FindByPackage("com.tl.unity", null))
+        foreach (var sample in new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)))
         {
             if (sample.displayName.Contains("IL2CPP"))
                 continue;
@@ -56,7 +57,7 @@ public static class TlInstaller
         if (stubs != null)
             stubs.GetMethod("Sync").Invoke(null, null);
         var assets = Path.GetFullPath(Application.dataPath);
-        var folders = Sample.FindByPackage("com.tl.unity", null).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
+        var folders = new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
         if (folders.Length == 0)
             throw new InvalidOperationException("no com.tl.unity sample is imported");
         var builders = AssetDatabase.FindAssets("t:MonoScript", folders).Select(g => AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(g)).GetClass()).Where(t => t != null && t.IsAbstract && t.IsSealed && t.Name != "DemoHubBuilder");

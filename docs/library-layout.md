@@ -233,8 +233,8 @@ Spans are not stored per entity. When a library loads, both hosts build one `Kin
 Kinds that share a `Group` share one table per entity in the .NET runtime. A group entry is `12 + align4(largest pulse value)` bytes: the 8-byte entry header, a `u16` kind index and 2 bytes of padding, then the value. Members apply only their own entries.
 
 Kinds are ordered and identified by full type name (namespace and name, `+`
-for nested types), the same spelling as pair keys: `Tl.Pack.Force.ForceKind`
-and a game's `ForceKind` are two kinds. The kind row's name string is that full
+for nested types), the same spelling as pair keys: `Tl.Pack.Stats.StatsDamage`
+and a game's `StatsDamage` are two kinds. The kind row's name string is that full
 name, and hosts join kinds by it (`KindStore.IndexOf`, `Pulses<T>(name)`, the
 Unity registry). Two kinds with one full name fail the bake with both assembly
 names; at most 64 kinds. Feeders are ordered by kind, then consumer full

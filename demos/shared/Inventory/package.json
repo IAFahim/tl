@@ -1,0 +1,9 @@
+{
+  "name": "com.tl.pack.inventory",
+  "version": "0.1.0",
+  "displayName": "Tl Demo Inventory",
+  "description": "Item gives, crafts and pickups on a bag, shared by the Inventory demo and sample. A game keeps its real items in sv.",
+  "unity": "7000.0",
+  "license": "MIT",
+  "author": { "name": "IAFahim", "url": "https://github.com/IAFahim" }
+}

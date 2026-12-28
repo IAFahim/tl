@@ -7,7 +7,7 @@ A backpack plays a 10 s **Loot Run** timeline: items are given, one is taken, fo
 `Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1`, the same as the .NET pack test.
 
 Needs the Inventory pack next to `com.tl.unity`: Package Manager > **+** > **Add package from git URL** >
-`https://github.com/IAFahim/tl.git?path=/packs/Inventory` (the Tl installers add it for you).
+`https://github.com/IAFahim/tl.git?path=/demos/shared/Inventory` (the Tl installers add it for you).
 
 ## First 10 minutes
 

@@ -25,6 +25,14 @@ To build your own timeline manually, follow these steps.
 3. Add **GameObject > Lift** from the Timeline track menu. Place a clip at 0.5 seconds with duration 0.5 and Height 10. Add a second at 0.75 seconds with duration 0.5 and Height 100.
 4. Scrub to tick 52 (52/60 seconds). The cube sits 55 units above its starting position. Scrub back before tick 30 to restore its position. Play from the Timeline window or press Play with **Play On Awake** enabled.
 
+### Find the code of a clip
+
+Select a clip in the Timeline window. The Inspector names the clip, the package it comes from and its **Script**. **Edit** opens that file at the line of the clip type. On a director with **Tl Director**, **Receiver** shows the component that applies the clip, with its own **Edit** button. Markers show the same rows without a receiver.
+
+### Motion
+
+The optional [Tl Motion Pack](https://github.com/IAFahim/tl.motion) moves, scales, spins and tints GameObjects and entities. It has its own repository and documentation.
+
 ### Bind your own data
 
 Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Authoring/Timeline/TlLift.cs) includes the clip and a complete binding.
@@ -61,6 +69,22 @@ public sealed class ScaleByLift : TlBinding<Lift>
 ```
 
 Use **Scale By Lift** in place of **Tl Lift** to scale the cube. Assign one receiver per clip or marker type. `Bind(params TlBinding[])` replaces the Inspector list at runtime and evaluates at the current position. Each director owns its playback cursor and captured state. Give each actor its own receivers.
+
+### Pick a track's object while the game runs
+
+A track acts on the object in its header, or on the director's own object when the header is empty. When the object is only known during play, such as an enemy, select the track and change **Acts On**. [IAFahim/tl.target](https://github.com/IAFahim/tl.target) adds **Target Route** there. To add your own choice, derive from `TlTrackPick`:
+
+```csharp
+[Serializable]
+public sealed class NearestEnemy : TlTrackPick
+{
+    public override ulong Who => 1;
+
+    public override GameObject Find(GameObject player) => EnemyList.NearestTo(player);
+}
+```
+
+`Find` runs when a GameObject timeline starts, and for the preview in the Editor. In a SubScene, `Who` is baked into the `TlPickedActor` buffer of the entity that plays the timeline. Write a system in `TimelineSimulationGroup`, first in order and before `TlPickRequestSystem`, that fills in `Found` while that entity has requests. The track plays on that entity until the timeline stops or starts again. When nobody is found, the track doesn't play. The found entity gets the components it needs the first time. **Visible** still needs an object in the header there.
 
 ### Show an object during a clip
 
@@ -100,41 +124,6 @@ Missing bindings name the required type in `BindingError` and the Console. The o
 
 Use an unmuted Tl Track containing a clip even for marker-driven playback. Without a mixer, check the Playable Director Inspector or `BindingError`. Keep Tl Settings at **Stop**, clear **Next**, set channel to zero and use literal field values. Choose Loop or Hold on the Playable Director. The host reports unsupported transitions, channels, parameter chains and assigned timeline references when binding. Use Entities for generated systems and kind jobs. The plain import generates clip and marker mirrors for typed receivers.
 
-### Preview a Force pack clip
-
-Install the optional **Tl Force Pack** from the same repository with `?path=/packs/Force`. In the scene from the Lift example add a script named **ForcePreview.cs** to the cube. If you use an asmdef, include `Tl.Pack.Force` with the four references above.
-
-```csharp
-using Tl.Pack.Force;
-using Tl.Unity;
-using UnityEngine;
-
-public sealed class ForcePreview : TlBinding<ForceClip>
-{
-    Vector3 home;
-    bool captured;
-
-    protected override void Apply(in ForceClip value, int tick, int within, int length)
-    {
-        if (!captured)
-        {
-            home = transform.localPosition;
-            captured = true;
-        }
-        transform.localPosition = home + Vector3.right * value.Strength;
-    }
-
-    public override void ResetState()
-    {
-        if (captured)
-            transform.localPosition = home;
-        captured = false;
-    }
-}
-```
-
-Drag **Force Preview** into **Bindings**. Choose **Force > Force** from the track menu, add a one-second clip starting at 0.5 seconds and set **Strength** to 12. Scrub to 0.75 seconds to move the cube 12 local units right. Scrub to zero to restore it. This receiver previews the strength field. Direction and falloff are available to your own binding. The ECS pack applies its force through generated jobs.
-
 ## ECS projects and upgrades
 
 Keep `com.unity.entities` (6.7.0) and `com.unity.entities.graphics` (7.0.0) in the project manifest when updating an existing ECS project that inherited them through Tl. Unity enables the ECS host automatically when Entities is installed. Graphics supplies the Motion pack and Crowd demo. For a SubScene leave Tl Director off the object. Adding it opts that object into GameObject playback and skips its ECS bake and ECS preview. The demo installers keep the two dependencies explicit.
@@ -154,7 +143,7 @@ Use `TlPreview.Bake` to bake the common hierarchy into an isolated Editor world.
 - [Rewind and speed](Documentation~/REWIND-AND-SPEED.md): playback speed.
 - [Frame recorder](Documentation~/FRAME-RECORDER.md): deterministic capture via **Tools > Tl > Record Frames** or `-executeMethod Tl.Unity.Editor.TlFrameRecorder.RecordFromCommandLine` (PNG pictures require a real graphics device; `-nographics` writes `ticks.csv` only).
 - [CHANGELOG](CHANGELOG.md).
-- Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Motion, Stats, Inventory, Demo hub, and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
+- Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Stats, Inventory, Demo hub, Motion (listed under Tl Motion Pack), and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
 
 MIT. See [LICENSE.md](LICENSE.md).
 

@@ -8,9 +8,9 @@ This demo’s bag is empty at the end of its scripted rewind, because 450 steps 
 ## Run it
 
 ```sh
-dotnet build packs/Inventory -c Release
+dotnet build demos/shared/Inventory -c Release
 dotnet run --project tools/Tl.Bake -- run demos/inventory/inventory.scene.json --steps 1500 --checkpoints 300 --show \
-  --assembly packs/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll
+  --assembly demos/shared/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll
 ```
 
 ```
@@ -28,7 +28,7 @@ the pack dll, runs its generated system and prints the state hash (`docs/json-fo
 ## What is checked
 
 `tests/Tl.Packs.Tests/SceneRunTests.cs`: empty bag after the rewind, the final bag above, hash 9418530760093645464 on every run.
-`packs/Inventory/Tests/InventorySceneTests.cs` runs the same scene JSON in a Unity world (Burst jobs) and expects the same hash.
+`demos/shared/Inventory/Tests/InventorySceneTests.cs` runs the same scene JSON in a Unity world (Burst jobs) and expects the same hash.
 
 ## Speed
 

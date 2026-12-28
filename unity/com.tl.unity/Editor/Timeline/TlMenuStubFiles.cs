@@ -10,6 +10,7 @@ using UnityEditor.Compilation;
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks.Tests")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.Editor")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Packs.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.Tests")]
 
 namespace Tl.Unity.Editor
 {

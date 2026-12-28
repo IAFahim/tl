@@ -5,6 +5,14 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity
 {
+    [System.Serializable]
+    public abstract class TlTrackPick
+    {
+        public abstract ulong Who { get; }
+
+        public abstract GameObject Find(GameObject player);
+    }
+
     [HideInMenu]
     [DisplayName("Tl Track")]
     [TrackBindingType(typeof(GameObject))]
@@ -18,6 +26,9 @@ namespace Tl.Unity
 #endif
         [SerializeReference, HideInInspector] public TlClipData Template;
 
+        [SerializeReference, Tooltip("Who this track acts on. Leave it on Track Binding to use the object in the track's header.")]
+        public TlTrackPick Pick;
+
         [System.NonSerialized] System.Func<PlayableDirector, UnityEngine.Object, bool> hasBinding;
 
         bool HasBinding(PlayableDirector director)
@@ -30,6 +41,8 @@ namespace Tl.Unity
         public static GameObject TargetOf(PlayableDirector director, TlTrack track)
         {
             if (director == null || track == null) return null;
+            if (track.Pick != null)
+                return track.Pick.Find(director.gameObject) is GameObject picked && picked != null && picked.activeInHierarchy ? picked : null;
             var value = director.GetGenericBinding(track);
             if (ReferenceEquals(value, null))
                 return track.HasBinding(director) ? null : director.gameObject;
@@ -38,6 +51,8 @@ namespace Tl.Unity
             var actor = value is UnityEngine.Component component ? component.gameObject : value as GameObject;
             return actor != null && actor.activeInHierarchy ? actor : null;
         }
+
+        internal bool NamesItsActor(PlayableDirector director) => Pick != null || director.GetGenericBinding(this) != null;
 
         public override Playable CreateTrackMixer(PlayableGraph graph, GameObject go, int inputCount)
         {

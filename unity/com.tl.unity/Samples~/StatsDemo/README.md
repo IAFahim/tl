@@ -7,7 +7,7 @@ timeline (+10 attack for 5 s) starts at 1.67 s and again at 4.17 s; the second s
 `Health 64 / 100   Attack 20 (haste +10)`.
 
 Needs the Stats pack next to `com.tl.unity`: Package Manager > **+** > **Add package from git URL** >
-`https://github.com/IAFahim/tl.git?path=/packs/Stats` (the Tl installers add it for you).
+`https://github.com/IAFahim/tl.git?path=/demos/shared/Stats` (the Tl installers add it for you).
 
 ## First 10 minutes
 

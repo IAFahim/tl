@@ -166,11 +166,12 @@ namespace Tl.Unity
                 var actor = output is TlTrack bound ? TlTrack.TargetOf(director, bound) : director.gameObject;
                 if (actor == null)
                 {
+                    if (output is TlTrack { Pick: { } }) continue;
                     UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
                     continue;
                 }
                 var visible = output is TlTrack visibilityTrack && visibilityTrack.Template?.ClipType == typeof(Visible);
-                var explicitTarget = output is TlTrack && director.GetGenericBinding(output) != null;
+                var explicitTarget = output is TlTrack named && named.NamesItsActor(director);
                 var receivers = explicitTarget ? actor.GetComponents<TlBinding>() : bindings;
                 if (!visible && explicitTarget && output is TlTrack authored && authored.Template != null && authored.hasClips &&
                     !Array.Exists(receivers, receiver => receiver != null && receiver.ValueType == authored.Template.ClipType))
@@ -256,10 +257,26 @@ namespace Tl.Unity
         public void Reset()
         {
             visibility?.Restore();
-            Rewind();
+            Restart();
+            foreach (var target in targets)
+                if (target != null)
+                    target.ReleaseState();
         }
 
-        void Rewind()
+        public void Settle(bool ended)
+        {
+            foreach (var target in targets)
+                if (target == null)
+                    continue;
+                else if (ended)
+                    target.EndState();
+                else
+                    target.ReplayState();
+        }
+
+        public bool StartsAt(double seconds) => Ticks(seconds) == 0;
+
+        void Restart()
         {
             epoch++;
             Tick = -1;
@@ -267,9 +284,6 @@ namespace Tl.Unity
             active.Clear();
             foreach (var track in tracks)
                 track.Reset();
-            foreach (var target in targets)
-                if (target != null)
-                    target.ResetState();
         }
 
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
@@ -281,7 +295,16 @@ namespace Tl.Unity
                 if (!owner.Active(token)) return;
             }
             if (wrapped || goal < Tick)
-                Rewind();
+            {
+                Restart();
+                foreach (var target in targets)
+                    if (target == null)
+                        continue;
+                    else if (wrapped)
+                        target.LoopState();
+                    else
+                        target.ResetState();
+            }
             AdvanceTo(goal, owner, token);
             if (!owner.Active(token)) return;
             visibility?.Sample(Tick);

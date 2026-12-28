@@ -5,12 +5,11 @@
     <Project Path="src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" />
   </Folder>
   <Folder Name="/packs/">
-    <Project Path="packs/Clock/Tl.Pack.Clock.csproj" />
-    <Project Path="packs/Force/Tl.Pack.Force.csproj" />
-    <Project Path="packs/Influence/Tl.Pack.Influence.csproj" />
-    <Project Path="packs/Inventory/Tl.Pack.Inventory.csproj" />
-    <Project Path="packs/Motion/Tl.Pack.Motion.csproj" />
-    <Project Path="packs/Stats/Tl.Pack.Stats.csproj" />
+    <Project Path="packs/Motion.DotNet/Tl.Pack.Motion.csproj" />
+  </Folder>
+  <Folder Name="/demos/shared/">
+    <Project Path="demos/shared/Inventory/Tl.Pack.Inventory.csproj" />
+    <Project Path="demos/shared/Stats/Tl.Pack.Stats.csproj" />
   </Folder>
   <Folder Name="/extensions/">
     <Project Path="extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
@@ -25,6 +24,8 @@
     <Project Path="samples/Runner/Runner.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Fixtures/Force/Tl.Pack.Force.csproj" />
+    <Project Path="tests/Fixtures/Influence/Tl.Pack.Influence.csproj" />
     <Project Path="tests/Tl.Core.Tests/Tl.Core.Tests.csproj" />
     <Project Path="tests/Tl.Fuzz/Tl.Fuzz.csproj" />
     <Project Path="tests/Tl.Gen.CSharp.Tests/Tl.Gen.CSharp.Tests.csproj" />
