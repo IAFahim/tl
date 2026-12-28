@@ -98,7 +98,9 @@ namespace ForceDemo.Tests
             Assert.AreEqual(typeof(ForceClip), mirror.ClipType);
             Assert.AreEqual("Tl.Generated.ForceClip_TlData, Tl.Demo.ForceDemo",
                 mirror.GetType().FullName + ", " + mirror.GetType().Assembly.GetName().Name);
-            Assert.AreEqual(typeof(TlForce).Assembly, mirror.GetType().Assembly);
+            Assert.AreEqual("Tl.Demo.ForceDemo.GameObject", typeof(TlForce).Assembly.GetName().Name);
+            Assert.IsFalse(Array.Exists(typeof(TlForce).Assembly.GetReferencedAssemblies(),
+                assembly => assembly.Name.StartsWith("Unity.Entities", StringComparison.Ordinal)));
         }
 
 #if UNITY_EDITOR
