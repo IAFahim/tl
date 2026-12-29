@@ -130,6 +130,26 @@ Destroy with `TlDestroy`, so that the rewind buffer can bring an entity back.
 
 A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS side is.
 
+## Recorded commands
+
+Keep the default for clips that reverse their own effects. Use `Mode = GoesBackMode.Recorded` for a clip or marker whose effect can go back through history. A max command illustrates the difference. Taking the maximum with 5 sends both 1 and 2 to 5, so the resulting value cannot tell the clip which value came before.
+
+```csharp
+using Tl.Testing;
+
+static class RecordedSamples
+{
+    [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
+    static void Max(Stage stage) => stage
+        .Give(new MaxLevel { Value = 2 })
+        .Play(new MaxClip { Value = 5 });
+}
+```
+
+In Unity, seed the component through `stage.Entities` and name state changed by your own systems with `stage.Keep(buffer => buffer.Keep<MaxLevel>())`. In .NET, use `Keep(array)` for arrays your own code changes. Check live state in the owning host when a consumer writes beyond what the test library records.
+
+A recorded case ends in `[recorded]`. It must play the named clip or marker and change each declared type. It compares every captured checkpoint exactly, including out-of-order seeks, and compares the resumed world and every subsequent tick after branching from the middle and the start. It runs at 60 ticks a second and again at 30 with overlapping copies. Existing samples keep the same directional and rewind checks and the same case names.
+
 ## Which clips need a sample
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.

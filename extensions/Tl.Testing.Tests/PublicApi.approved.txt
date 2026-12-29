@@ -12,7 +12,12 @@ type Tl.Testing.GoesBackAttribute
   Constructor Void .ctor(System.Type, System.Type, System.Type[])
   Property System.Collections.Generic.IReadOnlyList`1[System.Type] Changes
   Property System.Type Clip
+  Property Tl.Testing.GoesBackMode Mode
   Property Int32 Ticks
+type Tl.Testing.GoesBackMode
+  Field Tl.Testing.GoesBackMode Directional
+  Field Tl.Testing.GoesBackMode Recorded
+  Field Int32 value__
 type Tl.Testing.Stage
   Constructor Void .ctor()
   Property Int32 Capacity
