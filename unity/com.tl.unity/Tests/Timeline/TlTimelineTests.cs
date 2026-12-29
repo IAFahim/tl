@@ -3477,6 +3477,58 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [Test]
+        public void ClearingLastMutedMarkerDataRefreshesFixedLengthPreview()
+        {
+            FixtureKinds.Require();
+            var (bells, after) = MarkerOnlyChain(true, true);
+            var track = bells.markerTrack;
+            var marker = track.GetMarkers().OfType<TlMarker>().Single();
+            uint duration = TlTimelinePacker.Ticks(.75, TlProjectSettings.instance.TicksPerSecond);
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = MarkerPreviewDirector(bells, stage);
+                CheckMarkerPreview(RecordMarkerPreview(director), duration);
+
+                int trackDirty = EditorUtility.GetDirtyCount(track);
+                int timelineDirty = EditorUtility.GetDirtyCount(bells);
+                int directorDirty = EditorUtility.GetDirtyCount(director);
+                int markerDirty = EditorUtility.GetDirtyCount(marker);
+                using var serialized = new SerializedObject(marker);
+                var data = serialized.FindProperty(nameof(TlMarker.Data));
+                Assert.IsNotNull(data.managedReferenceValue);
+                data.managedReferenceValue = null;
+                Assert.IsTrue(serialized.ApplyModifiedPropertiesWithoutUndo());
+                Assert.IsNull(marker.Data);
+                Assert.AreNotEqual(markerDirty, EditorUtility.GetDirtyCount(marker));
+                Assert.AreEqual(trackDirty, EditorUtility.GetDirtyCount(track));
+                Assert.AreEqual(timelineDirty, EditorUtility.GetDirtyCount(bells));
+                Assert.AreEqual(directorDirty, EditorUtility.GetDirtyCount(director));
+
+                int warmSamples = 0;
+                bool warm = TlPreview.Record(director, (_, _, _) => warmSamples++);
+                TlPreview.Clear();
+                Assert.IsFalse(TlPreview.Record(director, (_, _, _) => Assert.Fail("The cold preview started the successor.")));
+
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var set = entities.GetBuffer<TlTimelineSet>(actor, true);
+                Assert.AreEqual(1, set.Length);
+                var successor = set[0].Blob;
+                Assert.AreEqual(after.name, TlTimelineBlobs.NameOf(ref successor.Value));
+                Assert.IsFalse(entities.HasComponent<TlPlayOnAwake>(actor));
+                Assert.IsFalse(warm, "The warm preview kept the removed startup route.");
+                Assert.AreEqual(0, warmSamples);
+            }
+            finally
+            {
+                TlPreview.Clear();
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         static void CheckMarkerPreview(Dictionary<uint, int> ticks, uint transition)
         {
             Assert.AreEqual((int)transition + 1, ticks.Count);
