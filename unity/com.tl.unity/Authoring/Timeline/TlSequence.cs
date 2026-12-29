@@ -441,12 +441,15 @@ namespace Tl.Unity
             {
                 Restart();
                 foreach (var target in targets)
+                {
                     if (target == null)
                         continue;
-                    else if (wrapped)
+                    if (wrapped)
                         target.LoopState();
                     else
                         target.ReturnTo(goal);
+                    if (!owner.Active(token)) return;
+                }
                 if (tickGroups != null)
                     foreach (var group in tickGroups)
                     {
