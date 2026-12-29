@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);TLGEN114</NoWarn>
+    <IsPackable>false</IsPackable>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <AssemblyName>Tl.Fuzz</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tl.FarPack\Tl.FarPack.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />
+    <ProjectReference Include="..\..\extensions\Tl.OnDemand\Tl.OnDemand.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />
+    <ProjectReference Include="..\..\extensions\Tl.OnDemand.Gen\Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
+    <ProjectReference Include="..\..\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+    <ProjectReference Include="..\..\tools\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SmallWorldsToo.cs" Link="SmallWorldsToo.cs" />
+  </ItemGroup>
+  <Import Project="..\..\src\Tl.Gen.CSharp\build\Tl.Gen.CSharp.targets" />
+</Project>
