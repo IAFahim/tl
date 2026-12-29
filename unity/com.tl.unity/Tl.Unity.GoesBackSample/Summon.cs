@@ -181,4 +181,62 @@ namespace GoesBackSample
                 witness.ValueRW.Value = next;
         }
     }
+
+    public enum BeepBehavior : byte
+    {
+        Forward,
+        Silent,
+        OtherEvent,
+        BothDirections
+    }
+
+    public struct Beep
+    {
+        public int Code;
+    }
+
+    public struct OtherBeep
+    {
+        public int Code;
+    }
+
+    [TlClip("Sample/Beep")]
+    public struct BeepClip
+    {
+        public int Code;
+        public BeepBehavior Behavior;
+    }
+
+    public struct BeepTrack : ITlTrack<BeepClip>
+    {
+        public static void OnClipStart(in TlFrame<BeepClip> frame, ref Events<Beep> beeps, ref Events<OtherBeep> others)
+        {
+            var clip = frame.Clip;
+            if (clip.Behavior == BeepBehavior.OtherEvent && frame.Direction > 0)
+                others.Raise(new OtherBeep { Code = clip.Code });
+            if (clip.Behavior == BeepBehavior.BothDirections || clip.Behavior == BeepBehavior.Forward && frame.Direction > 0)
+                beeps.Raise(new Beep { Code = clip.Code });
+        }
+    }
+
+    [TlClip("Sample/Beep with Maximum")]
+    public struct BeepWithMaximumClip
+    {
+        public int Code;
+        public int Maximum;
+    }
+
+    public struct BeepWithMaximumTrack : ITlTrack<BeepWithMaximumClip>
+    {
+        public static void OnClipStart(in TlFrame<BeepWithMaximumClip> frame, ref Events<Beep> beeps)
+        {
+            if (frame.Direction > 0) beeps.Raise(new Beep { Code = frame.Clip.Code });
+        }
+
+        [Pulse(typeof(MaxKind), On = ClipEvent.Start)]
+        public static MaxPulse Maximum(in TlFrame<BeepWithMaximumClip> frame) => new MaxPulse
+        {
+            Value = frame.Direction > 0 ? frame.Clip.Maximum : 0
+        };
+    }
 }

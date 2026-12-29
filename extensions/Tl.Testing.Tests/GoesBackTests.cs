@@ -13,6 +13,62 @@ public sealed class GoesBackTests
     [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
     static void RecordsMax(Stage stage) => Max(stage, 2);
 
+    [GoesBack(typeof(BeepClip), typeof(Events<Beep>))]
+    static void Beeps(Stage stage) => stage.Play(new BeepClip { Code = 3 });
+
+    [GoesBack(typeof(BeepWithMaximumClip), typeof(Events<Beep>))]
+    static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3 });
+
+    [Fact]
+    public void AnEventOnlyClipHasAProof()
+    {
+        var sample = Assert.Single(GoesBack.Samples(Here), static one => one.Name == nameof(Beeps));
+        Assert.Empty(GoesBack.Check(sample));
+    }
+
+    [Theory]
+    [InlineData(BeepBehavior.Silent)]
+    [InlineData(BeepBehavior.OtherEvent)]
+    public void TheDeclaredEventMustActuallyBeRaised(BeepBehavior behavior)
+    {
+        var found = GoesBack.Check(stage => stage.Play(new BeepClip { Code = 3, Behavior = behavior }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("additional forward event", string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AnOverlappingClipCannotSupplyTheNamedClipsEvent()
+    {
+        var found = GoesBack.Check(static stage => stage
+            .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent })
+            .Play(new BeepWithMaximumClip { Code = 3 }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("additional forward event", string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AnEventRaisedWhilePlayingBackwardFailsTheProof()
+    {
+        var found = GoesBack.Check(static stage => stage.Play(new BeepClip { Code = 3, Behavior = BeepBehavior.BothDirections }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        var reported = string.Join("\n", found);
+        Assert.Contains("raised while playing backward", reported);
+        Assert.DoesNotContain("additional forward event", reported);
+    }
+
+    [Fact]
+    public void AnEventProofStillDetectsAnUndeclaredValueLeftBehind()
+    {
+        var found = GoesBack.Check(static stage => stage
+            .Give(new MaxLevel { Value = 2 })
+            .Play(new BeepWithMaximumClip { Code = 3, Maximum = 5 }),
+            new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(Events<Beep>)));
+        var reported = string.Join("\n", found);
+        Assert.Contains("MaxLevel.Value", reported);
+        Assert.Contains("back from tick", reported);
+        Assert.DoesNotContain("additional forward event", reported);
+    }
+
     static void Max(Stage stage, int initial)
         => stage.Give(new MaxLevel { Value = initial })
             .Play(new MaxClip { Value = 5 })
@@ -144,9 +200,11 @@ public sealed class GoesBackTests
     {
         Assert.Empty(GoesBack.Missing([Here], GoesBack.Samples(Here)));
         var missing = GoesBack.Missing([Here], []);
-        Assert.Equal(2, missing.Count);
+        Assert.Equal(4, missing.Count);
         Assert.Contains(missing, static one => one.Contains("SummonClip", StringComparison.Ordinal));
         Assert.Contains(missing, static one => one.Contains("MaxClip", StringComparison.Ordinal));
+        Assert.Contains(missing, static one => one.Contains("BeepClip", StringComparison.Ordinal));
+        Assert.Contains(missing, static one => one.Contains("BeepWithMaximumClip", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -155,9 +213,11 @@ public sealed class GoesBackTests
         var added = Here.GetType("Tl.Generated.Tl_Testing_Tests.EveryClipGoesBack")!;
         var cases = (IEnumerable<object[]>)added.GetMethod("Cases")!.Invoke(null, null)!;
         var names = cases.Select(static one => (string)one[0]).ToList();
-        Assert.Equal(10, names.Count);
+        Assert.Equal(12, names.Count);
         Assert.Contains("every clip has a proof", names);
         Assert.Contains("SummonClip in GoesBackTests.Summons", names);
         Assert.Contains("MaxClip in GoesBackTests.RecordsMax [recorded]", names);
+        Assert.Contains("BeepClip in GoesBackTests.Beeps", names);
+        Assert.Contains("BeepWithMaximumClip in GoesBackTests.BeepsWithMaximum", names);
     }
 }
