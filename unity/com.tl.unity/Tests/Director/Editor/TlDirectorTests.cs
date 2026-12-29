@@ -80,6 +80,59 @@ namespace DirectorExample
             Assert.AreEqual(0, allocated);
         }
 
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        public void RebindingFromReleaseKeepsTheReplacementTickOwner(bool duringRelease, bool reuseReceiver)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var original = new TickTrace { AllowSameOwner = true };
+                var replacement = reuseReceiver ? original : new TickTrace();
+                var receiver = reuseReceiver ? scene.Bell : scene.Root.AddComponent<TlBellCounter>();
+                scene.Bell.Clock = original;
+                receiver.Clock = replacement;
+                scene.Host.Bind(scene.Lift, scene.Bell);
+                Assert.AreSame(scene.Host, original.Owner);
+
+                int callbacks = 0;
+                if (duringRelease)
+                    scene.Bell.Resetting = () =>
+                    {
+                        callbacks++;
+                        scene.Bell.Resetting = null;
+                        scene.Host.Bind(scene.Lift, receiver);
+                        Assert.AreSame(scene.Host, replacement.Owner);
+                        Assert.That(scene.Host.Tick, Is.GreaterThanOrEqualTo(0));
+                    };
+                scene.Host.Bind(scene.Lift, duringRelease ? scene.Bell : receiver);
+
+                Assert.AreEqual(duringRelease ? 1 : 0, callbacks);
+                Assert.AreEqual(1, original.Releases);
+                Assert.AreSame(scene.Host, replacement.Owner);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, receiver.Rings);
+                Assert.AreEqual(0, replacement.Errors);
+                if (!reuseReceiver)
+                    Assert.AreEqual(0, scene.Bell.Rings);
+
+                scene.Host.Seek(0);
+                scene.Player.RebuildGraph();
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, receiver.Rings);
+                Assert.AreSame(scene.Host, replacement.Owner);
+                if (!reuseReceiver)
+                    Assert.AreEqual(0, scene.Bell.Rings);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         [Test]
         public void ATrackNamesTheComponentThatReceivesItsClips()
         {
