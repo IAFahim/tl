@@ -7,7 +7,7 @@ assemblies="${1:?usage: eng/unity/pack-kinds-fixture.sh <ScriptAssemblies folder
 [ -f "$assemblies/Tl.Unity.Kinds.dll" ] || { echo "no Tl.Unity.Kinds.dll in $assemblies" >&2; exit 1; }
 tlb="${TL_TLB:?set TL_TLB to tl or Tl.Bake.dll}"
 run() { case "$tlb" in *.dll) dotnet "$tlb" "$@" ;; *) "$tlb" "$@" ;; esac; }
-kinds="$root/unity/com.tl.unity/Tests/Kinds"
+kinds="$root/unity/com.tl.unity/Tl.Unity.Kinds"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 unity="${UNITY:-$(python3 "$root/eng/unity/unity_editor.py" editor)}"

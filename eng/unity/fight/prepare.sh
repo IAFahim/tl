@@ -21,7 +21,7 @@ package="$(cd "$unity" && pwd)/com.tl.unity"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) native() { cygpath -m "$1"; } ;; *) native() { printf '%s' "$1"; } ;; esac
 [ -f "$project/ProjectSettings/ProjectVersion.txt" ] || { echo "no Unity project at $project" >&2; exit 1; }
 [ -f "$tl/benchmarks/Fight/Fight.csproj" ] || { echo "no benchmarks/Fight in $tl" >&2; exit 1; }
-commit="$(sed -n 's#.*github.com/IAFahim/tl/tree/\([0-9a-f]\{40\}\)/.*#\1#p' "$package/Core/README.md")"
+commit="$(sed -n 's#.*github.com/IAFahim/tl/tree/\([0-9a-f]\{40\}\)/.*#\1#p' "$package/Tl.Core/README.md")"
 project="$(cd "$project" && pwd)"
 assets="$project/Assets"
 rm -rf "$assets/Fight" "$assets/Editor" "$assets/Resources"

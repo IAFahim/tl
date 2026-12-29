@@ -46,7 +46,7 @@ Keep one director per binding. Disabling a receiver clears just its changes. The
 ## In .NET
 
 ```xml
-<ProjectReference Include="../tl/demos/shared/Stats/Tl.Pack.Stats.csproj" />
+<ProjectReference Include="../tl/demos/shared/Stats.DotNet/Tl.Pack.Stats.csproj" />
 ```
 
 The generated system of a pack is named after its assembly, here `TlAuto_Tl_Pack_Stats`:
@@ -73,11 +73,11 @@ Console.WriteLine(kinds.Column<Health>()[0].Value);
 This prints `72`. `stats.tlib` is the library of the [stats demo](../stats), baked from the clone:
 
 ```sh
-dotnet build demos/shared/Stats -c Release
+dotnet build demos/shared/Stats.DotNet -c Release
 dotnet run --project tools/Tl.Bake -- bake demos/stats/tl.project.json -o stats.tlib \
-  --assembly demos/shared/Stats/bin~/Release/net10.0/Tl.Pack.Stats.dll
+  --assembly demos/shared/Stats.DotNet/bin~/Release/net10.0/Tl.Pack.Stats.dll
 ```
 
 ## What is checked
 
-`dotnet test tests/Tl.Packs.Tests -c Release` runs both on .NET. The tests in `Stats/Tests` and `Inventory/Tests` run in Unity and compare the state hash with the one from .NET.
+`dotnet test tests/Tl.Packs.Tests -c Release` runs both on .NET. The tests in `Stats/Tl.Pack.Stats.Tests` and `Inventory/Tl.Pack.Inventory.Tests` run in Unity and compare the state hash with the one from .NET.
