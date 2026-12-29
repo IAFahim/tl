@@ -16,12 +16,14 @@ namespace Tl.Unity
         ulong frame;
         double lastTime;
         TlSequence sequence;
+        TlSequence releasing;
         TlSequence released;
         TimelineAsset releasedAsset;
 #if UNITY_EDITOR
         TlSequence checkedGraph;
 #endif
         int generation;
+        int bindingRevision;
         internal bool SamplingPresentation;
         volatile bool bindingsChanged;
         string bindingError;
@@ -48,8 +50,13 @@ namespace Tl.Unity
 
         public void Bind(params TlBinding[] targets)
         {
+            var revision = bindingRevision;
             bindingsChanged = false;
             Release();
+            releasing?.ReleaseRemaining(this);
+            if (bindingRevision != revision)
+                return;
+            bindingRevision++;
             bindings = targets ?? Array.Empty<TlBinding>();
             Evaluate();
         }
@@ -147,7 +154,21 @@ namespace Tl.Unity
             root = default;
             asset = null;
             bindingError = null;
-            old?.Reset(this);
+            if (old != null) ResetSequence(old);
+        }
+
+        void ResetSequence(TlSequence outgoing)
+        {
+            var previous = releasing;
+            releasing = outgoing;
+            try
+            {
+                outgoing.Reset(this);
+            }
+            finally
+            {
+                releasing = previous;
+            }
         }
 
         internal void Drop(Playable source)
@@ -185,7 +206,7 @@ namespace Tl.Unity
                 var token = ++generation;
                 var previous = sequence;
                 sequence = null;
-                previous.Reset(this);
+                ResetSequence(previous);
                 if (!Active(token)) return;
             }
 #endif

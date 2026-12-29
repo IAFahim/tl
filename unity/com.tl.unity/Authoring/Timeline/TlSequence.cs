@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
@@ -90,6 +91,8 @@ namespace Tl.Unity
         int epoch;
         int startCursor;
         int markerCursor;
+        int releaseCursor;
+        Exception releaseFailure;
         readonly List<Window> markers = new List<Window>();
         readonly TlBinding[] targets;
         readonly List<TickGroup> tickGroups;
@@ -315,14 +318,44 @@ namespace Tl.Unity
 
         public void Reset(TlDirector owner)
         {
-            visibility?.Restore();
-            Restart();
-            foreach (var target in targets)
-                if (target != null)
-                    target.ReleaseState();
-            if (tickGroups != null)
-                foreach (var group in tickGroups)
-                    if (group.Alive) group.Host.ReleaseTicks(owner);
+            try
+            {
+                visibility?.Restore();
+                Restart();
+                ReleaseRemaining(owner);
+            }
+            finally
+            {
+                releaseFailure = null;
+            }
+        }
+
+        internal void ReleaseRemaining(TlDirector owner)
+        {
+            var releaseCount = targets.Length + (tickGroups?.Count ?? 0);
+            while (releaseCursor < releaseCount)
+            {
+                var index = releaseCursor++;
+                try
+                {
+                    if (index < targets.Length)
+                    {
+                        var target = targets[index];
+                        if (target != null) target.ReleaseState();
+                    }
+                    else
+                    {
+                        var group = tickGroups[index - targets.Length];
+                        if (group.Alive) group.Host.ReleaseTicks(owner);
+                    }
+                }
+                catch (Exception failure)
+                {
+                    releaseFailure ??= failure;
+                }
+            }
+            if (releaseFailure != null)
+                ExceptionDispatchInfo.Capture(releaseFailure).Throw();
         }
 
         public void Settle(bool ended, double seconds = 0)
