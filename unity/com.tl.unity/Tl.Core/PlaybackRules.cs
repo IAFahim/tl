@@ -503,3 +503,44 @@ public static unsafe class PlaybackRules
         return false;
     }
 }
+
+internal static class PlaybackPace
+{
+    [MethodImpl(Inline)]
+    internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
+
+    [MethodImpl(Inline)]
+    internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : (s.Phase & 15) + (long)s.Rate * ticks >> 4;
+
+    internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - (s.Phase & 15) + s.Rate - 1) / s.Rate;
+
+    [MethodImpl(Inline)]
+    internal static bool IsGap(in Playback s)
+        => s.Rate != 0 && PlaybackRules.Crossed(in s) == 0 && (s.Flags & (Paused | ReenterPending)) == 0;
+
+    [MethodImpl(Inline)]
+    internal static bool ProjectGap(in Playback s, int tick, out long crossed)
+    {
+        crossed = 0;
+        if (s.Timeline == 0 || s.Rate == 0 || !Moves(s.Flags)) return false;
+        crossed = Crossings(in s, tick - 1);
+        return crossed == Crossings(in s, tick);
+    }
+
+    internal static unsafe Playback Visible(in Playback s, bool sets, LibraryTimeline* timelines, out bool stays)
+    {
+        var seen = s;
+        var owes = PlaybackRules.Owing(in s);
+        stays = sets && !owes && (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && s.Tick == 0 && timelines[s.Timeline - 1].Loop == 0;
+        if (stays || sets && owes) seen.Flags ^= Reverse;
+        return seen;
+    }
+
+    internal static int Due(in Playback s)
+    {
+        if (s.Timeline == 0) return 0;
+        if ((s.Flags & (StartPending | Ended)) == StartPending || (s.Flags & (ReenterPending | Began)) == ReenterPending || PlaybackRules.Resumes(s.Flags, true)) return 1;
+        var owes = PlaybackRules.Owing(in s);
+        return Moves(s.Flags) && (owes || (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState)) ? (int)Math.Min(TickOf(in s, owes ? 1 : Math.Max(1, (int)s.Tick)), int.MaxValue) : 0;
+    }
+}

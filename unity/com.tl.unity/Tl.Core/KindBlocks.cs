@@ -421,6 +421,24 @@ internal unsafe struct KindBlocks
         return true;
     }
 
+    bool NeedsHolds(Playback* slots, int count, KindCrossing* copies, int samples)
+    {
+        ulong held = 0, crossed = 0;
+        for (var i = 0; i < count; i++)
+        {
+            ref var s = ref slots[i];
+            if (s.Timeline == 0 || !KindScore.Listed(s.Flags) || (s.Flags & (Paused | ReenterPending)) != 0) continue;
+            if (s.Rate == 0) crossed |= Still.Sec.Timelines[s.Timeline - 1].KindMask;
+            else if (PlaybackPace.IsGap(in s)) held |= Still.Sec.Timelines[s.Timeline - 1].KindMask;
+        }
+        held &= Pack->Setters;
+        if (held == 0) return false;
+        for (var i = 0; i < samples; i++)
+            if (copies[i].Timeline != 0 && KindScore.Listed(copies[i].Flags) && (copies[i].Flags & Paused) == 0)
+                crossed |= Still.Sec.Timelines[copies[i].Timeline - 1].KindMask;
+        return (crossed & held) != 0;
+    }
+
     [MethodImpl(Inline)]
     ushort Beside(Playback* s, bool back)
     {
@@ -491,6 +509,11 @@ internal unsafe struct KindBlocks
             return false;
         }
         for (var h = 0; h < count; h++) slots[at[h]] = hot[h];
+        if (rated && n > 1 && Pack->Setters != 0 && NeedsHolds(slots, n, rows.Copies, rows.Samples))
+        {
+            Copy(saved, slots, n);
+            return false;
+        }
         rows.Commit(entity);
         if (!live)
         {

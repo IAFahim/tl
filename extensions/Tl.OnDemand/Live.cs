@@ -1,5 +1,6 @@
 using static Tl.OnDemandTraits;
 using static Tl.PlaybackFlags;
+using static Tl.PlaybackPace;
 
 namespace Tl;
 
@@ -59,26 +60,7 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
         for (var step = 0; step < depth; step++)
         {
             (_total, _has) = (default, false);
-            for (var q = 0; q < samples + In.Count; q++)
-            {
-                var sampled = q < samples;
-                var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
-                if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var seen = In.Plan.Motion.Seen(Mine, in s, out var stays);
-                var row = In.Plan.Motion.RowOf(in seen);
-                if (!Mine->Has(row)) continue;
-                ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in seen))];
-                if (run.Spans == 0) continue;
-                if (!sampled) listed = true;
-                if ((sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) || (s.Flags & Paused) != 0) continue;
-                if (!stays && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
-                {
-                    for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
-                    continue;
-                }
-                for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
-                    if (Span(in s, k, out var value)) Take(in value);
-            }
+            if (Spans(samples, step, false, ref listed) && _has) Spans(samples, step, true, ref listed);
             for (var i = 0; i < In.Tape->Count; i++)
             {
                 if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) != step || !Pulse(in In.Tape->Entries[i], out var value)) continue;
@@ -88,6 +70,43 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             if (_has) Code.Apply(in _total, In.Row);
         }
         if (!listed && (Code.Traits & Idle) != 0) Code.Idle(In.Row);
+    }
+
+    [MethodImpl(AggressiveInlining)]
+    bool Spans(int samples, int step, bool held, ref bool listed)
+    {
+        var want = false;
+        for (var q = held ? samples : 0; q < samples + In.Count; q++)
+        {
+            var sampled = q < samples;
+            var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
+            if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
+            if (held)
+            {
+                if (!IsGap(in s)) continue;
+                s.Flags &= ~Began;
+            }
+            var seen = In.Plan.Motion.Seen(Mine, in s, out var stays);
+            var row = In.Plan.Motion.RowOf(in seen);
+            if (!Mine->Has(row)) continue;
+            ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in seen))];
+            if (run.Spans == 0) continue;
+            if (!sampled) listed = true;
+            if (!held && (sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0))
+            {
+                want |= !sampled && Mine->Sets && In.Count > 1 && IsGap(in s);
+                continue;
+            }
+            if ((s.Flags & Paused) != 0) continue;
+            if (!stays && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
+            {
+                for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
+                continue;
+            }
+            for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
+                if (Span(in s, k, out var value)) Take(in value);
+        }
+        return want;
     }
 
     void Take(in TValue value)

@@ -1,3 +1,4 @@
+using static Tl.PlaybackPace;
 using static Tl.PlaybackFlags;
 
 namespace Tl;
@@ -37,14 +38,6 @@ internal unsafe struct Motion
     public int Timelines;
 
     [MethodImpl(AggressiveInlining)]
-    internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
-
-    [MethodImpl(AggressiveInlining)]
-    internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : (s.Phase & 15) + (long)s.Rate * ticks >> 4;
-
-    internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - (s.Phase & 15) + s.Rate - 1) / s.Rate;
-
-    [MethodImpl(AggressiveInlining)]
     internal readonly ref Facts FactsOf(int row) => ref Facts[row < Timelines ? row : row - Timelines];
 
     [MethodImpl(AggressiveInlining)]
@@ -54,13 +47,7 @@ internal unsafe struct Motion
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
     internal readonly Playback Seen(KindPlan* plan, in Playback s, out bool stays)
-    {
-        var seen = s;
-        var owes = PlaybackRules.Owing(in s);
-        stays = plan->Sets && !owes && (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && s.Tick == 0 && Facts[s.Timeline - 1].Loop == 0;
-        if (stays || plan->Sets && owes) seen.Flags ^= Reverse;
-        return seen;
-    }
+        => Visible(in s, plan->Sets, Rules, out stays);
 
     internal readonly bool Locate(in Playback s, long crossing, out Piece place)
     {
@@ -199,13 +186,5 @@ internal unsafe struct Motion
         }
         s.Tick = (ushort)(back ? s.Tick - left : s.Tick + left);
         if (s.Rate != 0) s.Phase = (byte)(s.Phase & 64 | s.Phase + s.Rate * ticks & 15);
-    }
-
-    internal static int Due(in Playback s)
-    {
-        if (s.Timeline == 0) return 0;
-        if ((s.Flags & (StartPending | Ended)) == StartPending || (s.Flags & (ReenterPending | Began)) == ReenterPending || PlaybackRules.Resumes(s.Flags, true)) return 1;
-        var owes = PlaybackRules.Owing(in s);
-        return Moves(s.Flags) && (owes || (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState)) ? (int)Math.Min(TickOf(in s, owes ? 1 : Math.Max(1, (int)s.Tick)), int.MaxValue) : 0;
     }
 }

@@ -36,6 +36,14 @@ internal static class KindText
         return $"new (ulong, ulong, int, int, string, string)[] {{ {string.Join(", ", rows)} }}";
     }
 
+    internal static bool HoldsMixedRates(KindDecl kind) => kind.Sets && !kind.Each && !kind.Foreign && kind.Accepts != 1;
+
+    internal static string SetterGap(string slot)
+        => $"{slot}.Rate != 0 && global::Tl.PlaybackRules.Crossed(in {slot}) == 0 && ({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) == 0";
+
+    internal static string ClearSetterGap(string slot)
+        => $"{slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
+
     internal static string StepBack(string timelines, string count, string forward, string slot = "__pb")
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"
             + $"if ({forward} == (({slot}.Flags & global::Tl.PlaybackFlags.Reverse) != 0) != __owes)\n{{\n"

@@ -406,7 +406,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = Motion.Due(in slots[i]);
+            var at = PlaybackPace.Due(in slots[i]);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
