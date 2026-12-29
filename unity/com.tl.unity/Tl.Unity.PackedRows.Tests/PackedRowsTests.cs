@@ -751,6 +751,9 @@ namespace PackedRows
         const int Laps = 60, Walkers = 130;
 
         static byte[] Rings(params (string Name, int Duration, bool Loops, string Next, (int Start, int End, int Count)[] Clips)[] timelines)
+            => Rings(false, timelines);
+
+        static byte[] Rings(bool firstUsesMany, params (string Name, int Duration, bool Loops, string Next, (int Start, int End, int Count)[] Clips)[] timelines)
         {
             var names = new List<string>();
             foreach (var timeline in timelines) names.Add(timeline.Name);
@@ -760,10 +763,13 @@ namespace PackedRows
             foreach (var (name, duration, loops, next, clips) in timelines)
             {
                 var timeline = new TypedTimeline { Name = name, Duration = (uint)duration, Loops = loops, Next = next };
+                var many = firstUsesMany && parts.Count == 0;
                 foreach (var (start, end, count) in clips)
                 {
-                    var track = new TypedTrack { Type = typeof(TlNoSettings<RingClip>) };
-                    track.Clips.Add(new TypedClip { Type = typeof(RingClip), Start = (uint)start, End = (uint)end, Data = Raw(new RingClip { Count = count }) });
+                    var track = new TypedTrack { Type = many ? typeof(TlNoSettings<ManyClip>) : typeof(TlNoSettings<RingClip>) };
+                    var type = many ? typeof(ManyClip) : typeof(RingClip);
+                    var data = many ? Raw(new ManyClip { Whole = true, Count = count }) : Raw(new RingClip { Count = count });
+                    track.Clips.Add(new TypedClip { Type = type, Start = (uint)start, End = (uint)end, Data = data });
                     timeline.Tracks.Add(track);
                 }
                 var tlb = LibraryBake.BakeTyped(timeline, manifest);
@@ -837,6 +843,27 @@ namespace PackedRows
             Assert.AreEqual(dense, packed || game.Packed() != 0);
             StepWithPackedTables(game, false);
             Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+        }
+
+        [Test]
+        public void ASetterOnlySamplesAPredecessorThatTheEntityStillReaches([Values] bool dense)
+        {
+            var bytes = Rings(true, ("first", 3, false, "second", new[] { (0, 3, 2) }),
+                ("second", 4, false, null, new[] { (0, 4, 7) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1));
+            for (var step = 0; step < 4; step++) StepWithPackedTables(game, true);
+            Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
+            Assert.AreEqual((1792, 1792), (game.Shown(0).Item1, game.Shown(1).Item1));
+
+            game.Entities.RemoveComponent<PlainKindActive>(game.Rows[0]);
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
+            var valuesAtTheBoundary = (game.Shown(0).Item1, game.Shown(1).Item1);
+            StepWithPackedTables(game, false);
+            Assert.IsFalse(game.Entities.HasComponent<PlainKindActive>(game.Rows[0]));
+            Assert.AreEqual((0, 1), ((int)game.Playing(0), (int)game.Playing(1)));
+            Assert.AreEqual((0, 514), valuesAtTheBoundary);
         }
 
         [Test]

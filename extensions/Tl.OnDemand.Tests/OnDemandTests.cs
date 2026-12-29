@@ -336,9 +336,9 @@ public sealed unsafe class OnDemandTests
         Assert.Equal((keeps ? 0 : 4, keeps), (table.Read<Heat>(0).Value, table.IsPlaying(0, 1)));
     }
 
-    static (int Strength, int GlowBits, bool Up) ShieldOf(OnDemandTable<ArenaView> table)
+    static (int Strength, int GlowBits, bool Up) ShieldOf(OnDemandTable<ArenaView> table, int ahead = 0)
     {
-        var shield = table.Read<Shield>(0);
+        var shield = table.Read<Shield>(0, ahead);
         return (shield.Strength, BitConverter.SingleToInt32Bits(shield.Glow), shield.Up);
     }
 
@@ -375,6 +375,39 @@ public sealed unsafe class OnDemandTests
         table[0].Reverse(1, true);
         table.Tick();
         Assert.Equal(default, ShieldOf(table));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APausedSetterAtTickZeroKeepsItsLiveValueInLaterReads(bool cameFromPredecessor)
+    {
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(3, false, "line2", (0, 3, new ShieldClip { Strength = 2, Glow = 0.25f })),
+            Libraries.Line(4, false, null, (0, 4, new ShieldClip { Strength = 7, Glow = 0.5f }))));
+        using var table = new OnDemandTable<ArenaView>(world, 1, keepHandovers: true);
+        (int Strength, int GlowBits, bool Up) expected = default;
+        if (cameFromPredecessor)
+        {
+            table[0].Start(1);
+            for (var step = 0; step < 3; step++) table.Tick();
+            expected = ShieldOf(table);
+            Assert.Equal(2, expected.Strength);
+        }
+        else table[0].Start(2, 0, 71);
+
+        table.Tick();
+        Assert.Equal(7, ShieldOf(table).Strength);
+        table[0].Reverse(2, true);
+        table.Tick();
+        Assert.Equal(expected, ShieldOf(table));
+
+        table[0].Pause(2);
+        table.Tick();
+        Assert.Equal(expected, ShieldOf(table));
+        var forecast = ShieldOf(table, ahead: 1);
+        table.Tick();
+        Assert.Equal((expected, expected), (forecast, ShieldOf(table)));
     }
 
     [Fact]
