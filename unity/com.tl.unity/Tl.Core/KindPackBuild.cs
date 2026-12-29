@@ -174,6 +174,11 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         _has = Zeroed<bool>(Rows);
     }
 
+    readonly int Before(int timeline, int tick) => tick != 0 ? tick - 1 : (meta[timeline] & 0x8000_0000u) != 0 ? (int)tables.Timelines[timeline].Duration - 1 : -1;
+
+    readonly bool Spans(int timeline, int tick, int kind)
+        => tick >= 0 && score.CellOf((ushort)(timeline + 1), tick, kind) is >= 0 and var at && score.Start[at] != score.Start[at + 1];
+
     static int Row(int half, int at, int duration, int tick, int d) => d * half + at + (d == 0 ? tick : duration - 1 - tick);
 
     ref Plan Add(int kind, int* codes, int bits, int runs = -1) => ref _plans.Add(new Plan { Kind = kind, Codes = codes, Bits = bits, Field = -1, Side = -1, Runs = runs });
@@ -206,6 +211,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             for (var at = 0; at < duration; at++)
             {
                 var tick = d == 0 ? at : duration - 1 - at;
+                if (d == 1 && l.Sets) tick = Before(t, tick);
                 var has = false;
                 if (l.Pulses)
                 {
@@ -218,7 +224,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                         has = true;
                     }
                 }
-                else if (head != null && (*(uint*)(head + (nint)tick * v->Stride) >> (v->Shift + 1 + d) & 1) != 0)
+                else if (head != null && tick >= 0 && (*(uint*)(head + (nint)tick * v->Stride) >> (v->Shift + 1 + d) & 1) != 0)
                 {
                     CopyValue(into, head + (nint)tick * v->Stride + (d == 0 ? v->Front : v->Back), l.Bytes);
                     has = true;
@@ -788,11 +794,12 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     void Edges(KindPack* p)
     {
         p->Edges = Zeroed<byte>(2 * _half);
-        ulong cues = 0, idles = 0;
+        ulong cues = 0, idles = 0, sets = 0;
         for (var m = _kinds; m != 0; m &= m - 1)
         {
             if ((lanes[Tz(m)].Lists & KindLists.Cues) != 0) cues |= m & (0ul - m);
             if (lanes[Tz(m)].Idles) idles |= m & (0ul - m);
+            if (lanes[Tz(m)].Sets) sets |= m & (0ul - m);
         }
         var sec = tables.Sec;
         var ties = 0ul;
@@ -855,6 +862,14 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                         edge |= PackEdge.Reenters;
                         for (var s = score.Start[at]; s < score.Start[at + 1]; s++)
                             if (score.Spans[s].Step != null && tick != (d != 0 ? score.Spans[s].Step->WindowEnd - 1 : score.Spans[s].Step->WindowStart)) edge |= PackEdge.Begins;
+                    }
+                    for (var m = sets; m != 0; m &= m - 1)
+                    {
+                        var before = Before(t, tick);
+                        if ((idles & m & (0ul - m)) != 0 && Spans(t, before, Tz(m))) edge |= PackEdge.Idles;
+                        if (d == 0 || before >= 0 || !Spans(t, tick, Tz(m))) continue;
+                        edge |= PackEdge.Holds;
+                        p->Holds = true;
                     }
                     p->Edges[Row(_half, _at[t], duration, tick, d)] = (byte)edge;
                 }

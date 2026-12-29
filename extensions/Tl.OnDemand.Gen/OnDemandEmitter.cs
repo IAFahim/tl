@@ -63,7 +63,7 @@ internal sealed partial class SystemEmitter
         W($"public string Id => \"{kind.Id}\";");
         W($"public string Feeders => \"{Signature(assignment, kind)}\";");
         var adds = on.Proof.Adds;
-        (bool On, string Name)[] traits = [(kind.Each, "Each"), (kind.IdleParams is not null, "Idle"), (adds, "Adds"), (adds && !kind.Each && !on.Proof.SumsUp, "Folds"), (on.Proof.Marks, "Marks"), (adds && !on.OnRow, "Reads")];
+        (bool On, string Name)[] traits = [(kind.Each, "Each"), (kind.IdleParams is not null, "Idle"), (adds, "Adds"), (adds && !kind.Each && !on.Proof.SumsUp, "Folds"), (on.Proof.Marks, "Marks"), (adds && !on.OnRow, "Reads"), (kind.Sets, "Sets")];
         W($"public Tl.OnDemandTraits Traits => Tl.OnDemandTraits.None{string.Concat(traits.Where(static t => t.On).Select(static t => " | Tl.OnDemandTraits." + t.Name))};");
         foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c, false);
         EmitOnDemandEvaluate(assignment, value, feeders);

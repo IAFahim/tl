@@ -296,22 +296,22 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _spills--;
     }
 
-    Playback* Spill(int capacity)
+    void Spill(Head* head, int capacity, Playback* from)
     {
         _spilled += (long)capacity * Playback.Bytes;
         _spills++;
-        return Zeroed<Playback>(capacity);
+        var spill = Zeroed<Playback>(capacity);
+        Copy(from, spill, head->Count);
+        *(Playback**)(head + 1) = spill;
+        head->Spill = (ushort)capacity;
     }
 
     void Grow(Head* head)
     {
         var slots = SlotsOf(head);
-        var capacity = Math.Min(PlaybackTable.MaxSlots, Math.Max(4, head->Count * 2));
-        var spill = Spill(capacity);
-        Copy(slots, spill, head->Count);
-        if (head->Spill != 0) Release(slots, head->Spill);
-        *(Playback**)(head + 1) = spill;
-        head->Spill = (ushort)capacity;
+        var old = head->Spill;
+        Spill(head, Math.Min(PlaybackTable.MaxSlots, Math.Max(4, head->Count * 2)), slots);
+        if (old != 0) Release(slots, old);
     }
 
     public void Tick()
@@ -360,13 +360,10 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < _requests->Count; i++)
         {
             var record = _requests->Item(i);
-            if ((uint)record.Entity >= (uint)_view.Entities)
-            {
-                RequestQueue.Clear(_requests);
-                Outside(record.Entity);
-            }
-            if (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines) continue;
+            var outside = (uint)record.Entity >= (uint)_view.Entities;
+            if (!outside && (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines)) continue;
             RequestQueue.Clear(_requests);
+            if (outside) Outside(record.Entity);
             throw new ArgumentException($"Request starts timeline {record.Timeline}; the loaded library holds {_plan.Motion.Timelines}.");
         }
     }
@@ -409,7 +406,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = Motion.Due(in slots[i], (slots[i].Flags & HasSideState) != 0 && !HistoryOf(ref _side, entity, i).Empty);
+            var at = Motion.Due(in slots[i]);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -498,12 +495,10 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         from += _view.Stride;
         if (head->Spill != 0)
         {
-            slots = Spill(head->Spill);
-            *(Playback**)(head + 1) = slots;
-            Copy((Playback*)from, slots, head->Count);
+            Spill(head, head->Spill, (Playback*)from);
             from += head->Count * Playback.Bytes;
         }
-        else slots = Inline(head);
+        slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
             if ((slots[i].Flags & HasSideState) == 0) continue;
@@ -518,17 +513,13 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_plan.Epoch == _world.PlaybackEpoch) return;
         var plan = new Plan<TRow>(_world, KeepHandovers);
         Span<Playback> playing = stackalloc Playback[PlaybackTable.MaxSlots];
-        for (var entity = 0; entity < _view.Entities; entity++)
-            for (var i = Slots(entity, playing) - 1; i >= 0; i--)
-            {
-                if (playing[i].Timeline <= plan.Motion.Timelines) continue;
-                plan.Dispose();
-                throw new ArgumentException($"Entity {entity} plays timeline {playing[i].Timeline}, which the reloaded library doesn't hold. Stop it before the reload.");
-            }
-        _kept = -1;
-        for (var i = 0; i <= _depth; i++) _frames[i].Used = 0;
         try
         {
+            for (var entity = 0; entity < _view.Entities; entity++)
+                for (var i = Slots(entity, playing) - 1; i >= 0; i--)
+                    if (playing[i].Timeline > plan.Motion.Timelines) throw new ArgumentException($"Entity {entity} plays timeline {playing[i].Timeline}, which the reloaded library doesn't hold. Stop it before the reload.");
+            _kept = -1;
+            for (var i = 0; i <= _depth; i++) _frames[i].Used = 0;
             for (var entity = 0; entity < _view.Entities; entity++)
             {
                 At(entity)->Written = false;
@@ -599,12 +590,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan = from._plan;
         _view = from._view with { Records = _view.Records, Memos = null, Entities = 1 };
         Copy((byte*)source, (byte*)head, _view.Stride);
-        if (head->Spill != 0)
-        {
-            var spill = Spill(head->Spill);
-            Copy(SlotsOf(source), spill, head->Count);
-            *(Playback**)(head + 1) = spill;
-        }
+        if (head->Spill != 0) Spill(head, head->Spill, SlotsOf(source));
         for (var i = 0; i < head->Count; i++)
             if ((SlotsOf(head)[i].Flags & HasSideState) != 0) _side.Set(Key(0, i), from._side.Get(Key(entity, i)));
     }

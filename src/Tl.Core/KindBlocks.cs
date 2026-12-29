@@ -8,7 +8,7 @@ using static Tl.KindPack;
 namespace Tl;
 
 [Flags]
-internal enum PackEdge : byte { Begins = 1, Reenters = 2, Outside = 4, Idles = 8, Fires = 16, Ties = 32, Extra = 64 }
+internal enum PackEdge : byte { Begins = 1, Reenters = 2, Outside = 4, Idles = 8, Fires = 16, Ties = 32, Extra = 64, Holds = 128 }
 
 internal unsafe interface IPackHost
 {
@@ -310,7 +310,7 @@ internal unsafe struct KindBlocks
         var reverse = (f & Reverse) != 0;
         int due = Pack->CalmOf(t, reverse, s->Tick, step < 0);
         if (due == ushort.MaxValue) due = Never;
-        return (f & HasSideState) == 0 ? due : Math.Min(due, reverse != step < 0 ? s->Tick + 1 : Pack->Duration[t] - s->Tick);
+        return (f & HasSideState) == 0 ? due : Math.Min(due, reverse == step < 0 ? Pack->Duration[t] - s->Tick : Pack->Holds && s->Tick != 0 ? s->Tick : s->Tick + 1);
     }
 
     [MethodImpl(Inline)]
@@ -344,7 +344,7 @@ internal unsafe struct KindBlocks
             runs = false;
             var wait = Wait(s, step);
             due = Math.Min(due, wait);
-            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (p->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Outside) != 0 : wait == 1;
+            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (p->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & ((s->Flags & HasSideState) != 0 ? PackEdge.Outside | PackEdge.Holds : PackEdge.Outside)) != 0 : wait == 1;
         }
         for (var i = 0; stays && !(runs && !acts) && i < n; i++)
         {
@@ -365,7 +365,7 @@ internal unsafe struct KindBlocks
         var reverse = (f & Reverse) != 0;
         var shown = (f & Paused) == 0;
         var edge = p->EdgeOf(t, reverse, tick, back);
-        if ((edge & PackEdge.Idles) != 0 && (rated || !shown)) return -1;
+        if ((edge & PackEdge.Idles) != 0 && (rated || !shown) || (edge & PackEdge.Holds) != 0 && (f & HasSideState) != 0) return -1;
         if ((f & ReenterPending) != 0)
         {
             if (shown && (edge & PackEdge.Reenters) != 0) return -1;

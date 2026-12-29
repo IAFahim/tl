@@ -183,6 +183,63 @@ public class TextTableTests
         Assert.Contains("carries no string", error.Message);
     }
 
+    [Theory]
+    [InlineData("Hello, timeline")]
+    [InlineData("বাংলা ✨")]
+    [InlineData("Quote \"line\"\n🦋")]
+    public void AHandBuiltSceneResolvesTextFromTheAmbientTable(string text)
+    {
+        var scene = new TlScene();
+        var entity = new TlScene.Entity();
+        var value = TlText.Of(text);
+        entity.States.Add((typeof(Txt.SavedCaption), Bytes(new Txt.SavedCaption { Line = value, Repeated = value })));
+        scene.Entities.Add(entity);
+        var manifest = new LibraryManifest();
+        var previous = TextTable.Current;
+        var ambient = TextTable.Of([text], "ambient");
+        using (TextTable.Use(ambient))
+        {
+            using var document = JsonDocument.Parse(scene.ToJson(manifest));
+            var fields = document.RootElement.GetProperty("entities")[0].GetProperty("states")[0].GetProperty("data");
+            Assert.Equal(text, fields.GetProperty("Line").GetString());
+            Assert.Equal(text, fields.GetProperty("Repeated").GetString());
+            Assert.Equal("", fields.GetProperty("Empty").GetString());
+            Assert.Same(ambient, TextTable.Current);
+        }
+        Assert.Same(previous, TextTable.Current);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("owned")]
+    public void AReadSceneDoesNotBorrowAnAmbientSpellingAndRestoresItsScope(string owned)
+    {
+        var manifest = new LibraryManifest();
+        var previous = TextTable.Current;
+        var ambient = TextTable.Of(["foreign"], "ambient");
+        using (TextTable.Use(ambient))
+        {
+            var scene = TlScene.Read(JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                schema = 1,
+                entities = new[] { new { states = new[] { new { @namespace = "Txt", type = "SavedCaption", data = new { Line = owned, Repeated = owned, Empty = "" } } } } },
+            }), Resolver(), manifest);
+            Assert.Same(ambient, TextTable.Current);
+            using (var document = JsonDocument.Parse(scene.ToJson(manifest)))
+            {
+                var fields = document.RootElement.GetProperty("entities")[0].GetProperty("states")[0].GetProperty("data");
+                Assert.Equal(owned, fields.GetProperty("Line").GetString());
+                Assert.Equal(owned, fields.GetProperty("Repeated").GetString());
+            }
+            Assert.Same(ambient, TextTable.Current);
+            scene.Entities[0].States[0] = (typeof(Txt.SavedCaption), Bytes(new Txt.SavedCaption { Line = TlText.Of("foreign") }));
+            var error = Assert.Throws<BakeDiagnosticException>(() => scene.ToJson(manifest));
+            Assert.Contains("carries no string", error.Message);
+            Assert.Same(ambient, TextTable.Current);
+        }
+        Assert.Same(previous, TextTable.Current);
+    }
+
     static unsafe byte[] Bytes<T>(T value) where T : unmanaged
     {
         var bytes = new byte[sizeof(T)];
