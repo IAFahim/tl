@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
@@ -90,9 +91,40 @@ namespace Tl.Unity
         int epoch;
         int startCursor;
         int markerCursor;
+        int releaseCursor = int.MaxValue;
+        int rollbackCursor;
+        CallbackFailures releaseFailures;
         readonly List<Window> markers = new List<Window>();
         readonly TlBinding[] targets;
         readonly List<TickGroup> tickGroups;
+
+        struct CallbackFailures
+        {
+            Exception first;
+            List<Exception> failures;
+            Exception reported;
+
+            internal void Add(Exception failure)
+            {
+                if (ReferenceEquals(failure, reported)) return;
+                if (first == null)
+                    first = failure;
+                else
+                    (failures ??= new List<Exception> { first }).Add(failure);
+                reported = null;
+            }
+
+            internal Exception Error(Exception original = null)
+            {
+                if (first == null) return original;
+                if (original == null)
+                    return reported ??= failures == null ? first : new AggregateException(failures);
+                if (failures == null) return new AggregateException(original, first);
+                var combined = new List<Exception>(failures.Count + 1) { original };
+                combined.AddRange(failures);
+                return new AggregateException(combined);
+            }
+        }
 
         sealed class TickGroup
         {
@@ -300,6 +332,7 @@ namespace Tl.Unity
         {
             if (tickGroups == null) return true;
             var acquired = 0;
+            Exception original = null;
             try
             {
                 foreach (var group in tickGroups)
@@ -307,31 +340,77 @@ namespace Tl.Unity
                     if (!group.Alive || !group.Host.TryBeginTicks(owner, Rate))
                         throw new InvalidOperationException("Tl: tick receiver unavailable. Restore its host and release its previous director before binding.");
                     acquired++;
-                    if (!owner.Active(token)) return false;
+                    if (!owner.Active(token)) break;
                 }
-                return true;
+                if (acquired == tickGroups.Count && owner.Active(token)) return true;
+            }
+            catch (Exception failure)
+            {
+                original = failure;
+            }
+
+            rollbackCursor = acquired;
+            try
+            {
+                DrainRelease(owner);
+                var error = releaseFailures.Error(original);
+                if (original is InvalidOperationException && !ReferenceEquals(error, original))
+                    throw new InvalidOperationException(error.Message, error);
+                if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+                return false;
             }
             finally
             {
-                if (acquired != tickGroups.Count || !owner.Active(token))
-                    while (acquired > 0)
-                    {
-                        var group = tickGroups[--acquired];
-                        if (group.Alive) group.Host.ReleaseTicks(owner);
-                    }
+                releaseFailures = default;
             }
         }
 
         public void Reset(TlDirector owner)
         {
-            visibility?.Restore();
-            Restart();
-            foreach (var target in targets)
-                if (target != null)
-                    target.ReleaseState();
-            if (tickGroups != null)
-                foreach (var group in tickGroups)
-                    if (group.Alive) group.Host.ReleaseTicks(owner);
+            try
+            {
+                visibility?.Restore();
+                Restart();
+                releaseCursor = 0;
+                ReleaseRemaining(owner);
+            }
+            finally
+            {
+                releaseFailures = default;
+            }
+        }
+
+        internal void ReleaseRemaining(TlDirector owner)
+        {
+            DrainRelease(owner);
+            var error = releaseFailures.Error();
+            if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        void DrainRelease(TlDirector owner)
+        {
+            var releaseCount = targets.Length + (tickGroups?.Count ?? 0);
+            while (rollbackCursor > 0 || releaseCursor < releaseCount)
+            {
+                var index = rollbackCursor > 0 ? targets.Length + --rollbackCursor : releaseCursor++;
+                try
+                {
+                    if (index < targets.Length)
+                    {
+                        var target = targets[index];
+                        if (target != null) target.ReleaseState();
+                    }
+                    else
+                    {
+                        var group = tickGroups[index - targets.Length];
+                        if (group.Alive) group.Host.ReleaseTicks(owner);
+                    }
+                }
+                catch (Exception failure)
+                {
+                    releaseFailures.Add(failure);
+                }
+            }
         }
 
         public void Settle(bool ended, double seconds = 0)
@@ -359,6 +438,37 @@ namespace Tl.Unity
                 track.Reset();
         }
 
+        bool ResetReceivers(int goal, bool wrapped, TlDirector owner, int token)
+        {
+            var wasResettingAtWrap = owner.ResettingAtWrap;
+            owner.ResettingAtWrap |= wrapped;
+            try
+            {
+                foreach (var target in targets)
+                {
+                    if (target == null)
+                        continue;
+                    if (wrapped)
+                        target.LoopState();
+                    else
+                        target.ReturnTo(goal);
+                    if (!owner.Active(token)) return false;
+                }
+                if (tickGroups != null)
+                    foreach (var group in tickGroups)
+                    {
+                        if (!owner.Active(token)) return false;
+                        if (group.Alive)
+                            group.Host.ResetTicks(owner);
+                    }
+                return owner.Active(token);
+            }
+            finally
+            {
+                owner.ResettingAtWrap = wasResettingAtWrap;
+            }
+        }
+
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
         {
             var goal = Goal(seconds);
@@ -370,20 +480,7 @@ namespace Tl.Unity
             if (wrapped || goal < Tick)
             {
                 Restart();
-                foreach (var target in targets)
-                    if (target == null)
-                        continue;
-                    else if (wrapped)
-                        target.LoopState();
-                    else
-                        target.ReturnTo(goal);
-                if (tickGroups != null)
-                    foreach (var group in tickGroups)
-                    {
-                        if (!owner.Active(token)) return;
-                        if (group.Alive)
-                            group.Host.ResetTicks(owner);
-                    }
+                if (!ResetReceivers(goal, wrapped, owner, token)) return;
             }
             AdvanceTo(goal, owner, token);
             if (!owner.Active(token)) return;
