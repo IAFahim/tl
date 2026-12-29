@@ -9,6 +9,7 @@ v5.1.0: a test library that proves your clips go back, and fixes. Give all tl pa
 - New: `OnDemandTable.Reader<T>()` gives a small struct that reads one component and that a job, also a Burst job in Unity, can hold. Reading an entity that plays more than 64 timelines no longer allocates. See "In a job" in docs/on-demand.md.
 - A tiny world that takes turns with a large one on the same `TlWorkers` no longer wakes the threads for nothing ([issue 783](https://github.com/IAFahim/tl/issues/783)).
 - Fixed: `RewindBuffer.Forward` with a very large number of ticks could stay in the past ([issue 804](https://github.com/IAFahim/tl/issues/804)). `RewindBuffer.Again` now also stops when the step you give it records more than one tick.
+- Fixed: after `GoTo`, `RewindBuffer.Read` of the last recorded tick could show a change that was made after that tick was recorded ([issue 893](https://github.com/IAFahim/tl/issues/893)).
 - Fixed: a scene file with a tick below 0 or above 65,535 is refused. Before, the scene started at another tick ([issue 803](https://github.com/IAFahim/tl/issues/803)).
 - `gamePulses` on a group of kinds now stops the bake with a message. Before, it did nothing. Set it on each kind.
 - A library with a damaged timeline name doesn't load. Before, it loaded with another name.
