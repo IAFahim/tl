@@ -397,8 +397,20 @@ namespace DirectorExample
             }
         }
 
+        [Test]
+        public void LiveClockRequiresPositiveRateAndAdvancingTime()
+        {
+            Assert.IsTrue(TlDirector.AdvancesForward(1, 1.2, 0.2f, 1));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 1.2, 0.2f, -1));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 1.2, 0.2f, 0));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 1.2, 0, 1));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 1.2, -0.2f, 1));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 1, 0.2f, 1));
+            Assert.IsFalse(TlDirector.AdvancesForward(1, 0.8, 0.2f, 1));
+        }
+
         [UnityTest]
-        public IEnumerator NativeReverseAndHoldOnlyMarkForwardTicksThroughTheEnd()
+        public IEnumerator NativeBackwardClockAssignmentAndHoldOnlyMarkLiveForwardTicks()
         {
             using var scene = new LiftScene();
             var trace = new TickTrace();
@@ -431,19 +443,20 @@ namespace DirectorExample
                 Time.captureDeltaTime = 1f / 20f;
                 scene.Host.Play();
                 scene.Host.Seek(1.2);
-                var root = scene.Player.playableGraph.GetRootPlayable(0);
                 var beforeReverse = scene.Host.Tick;
                 var priorResets = trace.Resets;
                 var priorLive = live.Count;
-                root.SetSpeed(-1);
+                Assert.AreEqual(PlayState.Playing, scene.Player.state);
+                scene.Player.time = 0.8;
                 for (var frame = 0; frame < 8 && scene.Host.Tick >= beforeReverse; frame++)
                     yield return null;
-                Assert.Less(scene.Host.Tick, beforeReverse, "The playing graph must genuinely move backward.");
+                Assert.AreEqual(PlayState.Playing, scene.Player.state);
+                Assert.Less(scene.Host.Tick, beforeReverse, "The native clock change must return to an earlier logical tick.");
+                Assert.AreEqual(scene.Host.Tick, scene.Bell.ReturnedTo);
                 Assert.Greater(trace.Resets, priorResets);
                 Assert.AreEqual(priorLive, live.Count);
                 Assert.IsEmpty(finalMarker);
 
-                root.SetSpeed(1);
                 scene.Host.Seek(1.8);
                 for (var frame = 0; frame < 12 && scene.Host.Tick != lastTick; frame++)
                     yield return null;
@@ -464,6 +477,7 @@ namespace DirectorExample
             }
             finally
             {
+                scene.Host.Stop();
                 Time.captureDeltaTimeRational = capture;
             }
         }

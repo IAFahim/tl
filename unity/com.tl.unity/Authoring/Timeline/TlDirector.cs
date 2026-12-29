@@ -228,7 +228,7 @@ namespace Tl.Unity
                 && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
             var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
             var advancing = !wrapped && !manual && !info.seekOccurred && !info.timeLooped && !info.timeHeld
-                && sequence.Tick >= 0 && time > lastTime && info.deltaTime > 0 && info.effectiveSpeed > 0
+                && sequence.Tick >= 0 && AdvancesForward(lastTime, time, info.deltaTime, info.effectiveSpeed)
                 && player.state == PlayState.Playing && Application.IsPlaying(gameObject);
             lastTime = time;
             if (!sequence.HasPresentation)
@@ -239,6 +239,9 @@ namespace Tl.Unity
             var speed = player.state == PlayState.Playing ? info.effectiveSpeed : 0;
             sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed, advancing);
         }
+
+        internal static bool AdvancesForward(double previousTime, double time, float deltaTime, float effectiveSpeed) =>
+            time > previousTime && deltaTime > 0 && effectiveSpeed > 0;
 
         internal bool Active(int token) => generation == token;
 
