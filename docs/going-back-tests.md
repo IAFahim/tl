@@ -143,7 +143,7 @@ Game.Tests uses tl, but nothing proves that its clips go back. Add a reference t
 
 Add the reference, and the real tests take its place. In Unity a PlayMode test assembly needs the reference too, but its samples belong in an EditMode test assembly. tl finds them there. The test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core` or `Tl.Unity`.
 
-tl can only do this where its generator runs. In .NET that is a project that references `Tl.Gen.CSharp` itself. A test project that gets tl only through your game project isn't caught. In Unity it is an assembly that references `Tl.Unity`.
+tl can only do this where its generator runs. In .NET that is a project that references `Tl.CSharp` or `Tl.Gen.CSharp` itself. A test project that gets tl only through your game project isn't caught. In Unity it is an assembly that references `Tl.Unity`.
 
 ## Check one clip yourself
 
