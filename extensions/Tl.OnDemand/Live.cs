@@ -64,14 +64,14 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
                 var sampled = q < samples;
                 var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
                 if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var row = In.Plan.Motion.RowOf(in s);
+                var seen = In.Plan.Motion.Seen(Mine, in s, out var stays);
+                var row = In.Plan.Motion.RowOf(in seen);
                 if (!Mine->Has(row)) continue;
-                ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in s))];
+                ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in seen))];
                 if (run.Spans == 0) continue;
                 if (!sampled) listed = true;
-                if (sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) continue;
-                if ((s.Flags & Paused) != 0) continue;
-                if ((s.Flags & Began) == 0)
+                if ((sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) || (s.Flags & Paused) != 0) continue;
+                if (!stays && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
                 {
                     for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
                     continue;

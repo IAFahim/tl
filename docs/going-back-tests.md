@@ -51,7 +51,9 @@ Nothing proves that HealClip goes back. Add this to a test class that can see Tl
 
 ## Clips that set a value
 
-A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that feeds `While<T>` goes back by itself, because the value is the default when no clip is on.
+
+A clip that sets a value with `Set<T>` or your own kind forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
@@ -181,7 +183,7 @@ In Unity the samples can be in any test assembly of the project. Write them once
 
 ## Clips that can't pass yet
 
-- **`While<T>`,** and every clip that sets a value only while it is on. Its value comes back one tick late when the world runs backward. A clip can't repair that by itself, unless it keeps its own memory of old values. See [issue 899](https://github.com/IAFahim/tl/issues/899).
+- **A clip that sets a value only while it is on, through a kind of your own.** Its value comes back one step late when the world runs backward. See [issue 899](https://github.com/IAFahim/tl/issues/899). For `While<T>`, see the [remaining playback cases](rewind.md).
 
 ## Check one clip yourself
 

@@ -3,6 +3,7 @@
 Next version:
 
 - New package `Tl.Testing`: it plays every clip of your game forward and back in your tests, and compares the whole game after every tick. A test project that references it also needs one short sample for each clip. Without the package nothing changes. See docs/going-back-tests.md.
+- A value set with `While<T>` goes back exactly: N steps back show what it was N steps ago. Before, it was one step late for as long as the game played backward, and stayed on at the start. Nothing changes for a game that never plays backward. It is not exact in a few cases, see "Where `While` is not exact" in docs/rewind.md ([issue 899](https://github.com/IAFahim/tl/issues/899)).
 - New: `world.NameOf(timeline)` gives the name of a timeline number, and `players.TickOf(entity, timeline)` the tick an entity's playback is at, or -1. See "Ask what is playing" in docs/using-dotnet.md.
 - New: `OnDemandTable.Reader<T>()` gives a small struct that reads one component and that a job, also a Burst job in Unity, can hold. Reading an entity that plays more than 64 timelines no longer allocates. See "In a job" in docs/on-demand.md.
 - A tiny world that takes turns with a large one on the same `TlWorkers` no longer wakes the threads for nothing ([issue 783](https://github.com/IAFahim/tl/issues/783)).

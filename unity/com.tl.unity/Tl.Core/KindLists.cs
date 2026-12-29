@@ -6,7 +6,7 @@ namespace Tl;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public unsafe struct KindLists
 {
-    internal const int Values = 1, Cues = 2, Pulses = 4;
+    internal const int Values = 1, Cues = 2, Pulses = 4, Sets = 8;
     internal byte* Cells;
     internal int* Places;
     internal int Lanes;
@@ -161,6 +161,7 @@ internal unsafe partial struct KindPackBuild
         _known = _last = 0;
         var cue = stackalloc KindCue[cues ? 256 : 1];
         var routes = cues ? Routes[kind] : null;
+        var sets = !pulses && lanes[kind].Sets;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
             if (!_fits[t]) continue;
@@ -170,6 +171,8 @@ internal unsafe partial struct KindPackBuild
                 {
                     byte* value = null;
                     var count = 0;
+                    var shown = sets && d == 1 ? Before(t, tick) : tick;
+                    if (shown < 0) continue;
                     if (pulses)
                     {
                         var cell = tables.PulseCell(t, tick, d);
@@ -179,7 +182,7 @@ internal unsafe partial struct KindPackBuild
                     }
                     else
                     {
-                        var cell = score.CellOf((ushort)(t + 1), tick, kind);
+                        var cell = score.CellOf((ushort)(t + 1), shown, kind);
                         if (cell < 0 || score.Start[cell] == score.Start[cell + 1]) continue;
                         for (var f = score.Start[cell]; cues && f < score.Start[cell + 1]; f++)
                         {
@@ -187,7 +190,7 @@ internal unsafe partial struct KindPackBuild
                             var route = routes[score.Spans[f].Ordinal];
                             if (route >> 8 != 0 || step == null) continue;
                             if (count == 256) return false;
-                            var at0 = tick - (int)step->FactorStart;
+                            var at0 = shown - (int)step->FactorStart;
                             cue[count++] = new()
                             {
                                 Row = (byte*)step->FrameRow, Case = (byte)route, Blends = step->FactorSpan != 0,
@@ -201,7 +204,7 @@ internal unsafe partial struct KindPackBuild
                         if (!cues)
                         {
                             count = 1;
-                            var head = from != null ? null : values->HeadOf((ushort)(t + 1), (ushort)tick);
+                            var head = from != null ? null : values->HeadOf((ushort)(t + 1), (ushort)shown);
                             if (from != null) (count, cell) = (from->Start[2 * cell + d + 1] - from->Start[2 * cell + d], from->Start[2 * cell + d]);
                             if (from != null ? count == 0 : head == null || (*head >> (values->Shift + 1 + d) & 1) == 0) return false;
                             value = from != null ? from->Data + (nint)cell * size : (byte*)head + (d == 0 ? values->Front : values->Back);

@@ -847,11 +847,11 @@ public sealed unsafe class GeneratorFuzzLaws
         });
     }
 
-    static string BuildDerivedOrHandSource(bool hasFloat, bool hasBool, bool derived, bool useITlTrack)
+    static string BuildDerivedOrHandSource(bool hasFloat, bool hasBool, bool derived, bool useITlTrack, bool goesBack)
     {
         var sumRef = derived ? "Sum<SState>" : "HandSum";
         var setRef = derived ? "Set<TState>" : "HandSet";
-        var whileRef = derived ? "While<WState>" : "HandWhile";
+        var whileRef = derived || goesBack ? "While<WState>" : "HandWhile";
         var sb = new StringBuilder();
         sb.AppendLine("using System;");
         sb.AppendLine("using System.Collections.Generic;");
@@ -875,6 +875,9 @@ public sealed unsafe class GeneratorFuzzLaws
             sb.AppendLine("    public static void Combine(ref TState t, in TState n) => t = n;");
             sb.AppendLine("    public static void Apply(in TState t, ref TState c) => c = t;");
             sb.AppendLine("}");
+        }
+        if (!derived && !goesBack)
+        {
             sb.AppendLine("[TimelineKind(Accepts = KindEntries.Spans, Mode = KindMode.Combine)] public struct HandWhile {");
             sb.AppendLine("    public static void Combine(ref WState t, in WState n) { " + (hasBool ? "t.On |= n.On;" : "t.B |= n.B;") + " t.M |= n.M; }");
             sb.AppendLine("    public static void Apply(in WState t, ref WState c) => c = t;");
@@ -903,7 +906,7 @@ public sealed unsafe class GeneratorFuzzLaws
         sb.AppendLine("                else if ((r & 3) == 1) p.SetSpeed(e, tl, (ushort)(16 + (r >> 12) % 32));");
         sb.AppendLine("                else if ((r & 3) == 2 && s % 4 == 0) p.Stop(e, tl);");
         sb.AppendLine("            }");
-        sb.AppendLine("            var fwd = s % 6 != 4;");
+        sb.AppendLine($"            var fwd = {(goesBack ? "s % 6 != 4" : "true")};");
         sb.AppendLine("            w.Tick(p, fwd); new DerSys { CS = cs, CT = ct, CW = cw }.Run(w, p, fwd);");
         sb.AppendLine("            list.AddRange(MemoryMarshal.AsBytes<SState>(cs).ToArray());");
         sb.AppendLine("            list.AddRange(MemoryMarshal.AsBytes<TState>(ct).ToArray());");
@@ -954,8 +957,8 @@ public sealed unsafe class GeneratorFuzzLaws
         {
             var hasFloat = rng.NextBool();
             var hasBool = rng.NextBool();
-            var (peD, _, ceD) = CompileWithGenerator($"GD_{iter}", BuildDerivedOrHandSource(hasFloat, hasBool, true, useITlTrack));
-            var (peH, _, ceH) = CompileWithGenerator($"GH_{iter}", BuildDerivedOrHandSource(hasFloat, hasBool, false, useITlTrack));
+            var (peD, _, ceD) = CompileWithGenerator($"GD_{iter}", BuildDerivedOrHandSource(hasFloat, hasBool, true, useITlTrack, iter % 2 == 0));
+            var (peH, _, ceH) = CompileWithGenerator($"GH_{iter}", BuildDerivedOrHandSource(hasFloat, hasBool, false, useITlTrack, iter % 2 == 0));
             if (ceD.Length > 0 || ceH.Length > 0)
                 FuzzRunner.Fail(target, FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : defaultSeed, iter,
                     $"compile err D={string.Join(",", ceD)} H={string.Join(",", ceH)}");

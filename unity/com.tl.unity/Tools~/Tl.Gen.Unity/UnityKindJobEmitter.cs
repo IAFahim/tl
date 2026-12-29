@@ -326,7 +326,7 @@ namespace Tl.Gen.Unity
                 if (!ctx)
                     foreach (var f in FeedersOf(assignment, kind))
                         if (NeedsLiveFeeder(shape, f.feeder)) { ctx = true; break; }
-                if (values.Contains(k) && kind.Group.Length == 0 && kind.IdleParams is null && !ctx)
+                if (values.Contains(k) && kind.Group.Length == 0 && kind.IdleParams is null && !kind.Sets && !ctx)
                     curRun.Add(k);
                 else
                 {
@@ -1064,9 +1064,16 @@ namespace Tl.Gen.Unity
             return unchecked((int)hash);
         }
 
-        static string SlotTick(bool packs) => "ushort __tick = __i >= __cnt ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);";
+        static void EmitSlotTick(StringBuilder writer, KindDecl kind, bool packs)
+        {
+            W(writer, "ushort __tick = __i >= __cnt ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);");
+            if (!kind.Sets) return;
+            W(writer, "__play.Tick = __tick;");
+            W(writer, StepBack("Index.Timelines", "Index.TimelineCount", "Forward", "__play"));
+            W(writer, "__tick = __play.Tick;");
+        }
 
-        static void EmitSlotWalk(StringBuilder writer, string kindIdVar, bool packs)
+        static void EmitSlotWalk(StringBuilder writer, KindDecl kind, string kindIdVar, bool packs)
         {
             W(writer, "var __spans = (Index.SpanKinds >> " + kindIdVar + " & 1) != 0;");
             W(writer, "for (var __q = 0; __spans && __q < __cnt + __smp; __q++)");
@@ -1075,7 +1082,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
             W(writer, "if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> " + kindIdVar + " & 1) == 0) continue;");
-            W(writer, SlotTick(packs));
+            EmitSlotTick(writer, kind, packs);
             W(writer, "var __cell = Index.Score.CellOf(__pb->Timeline, __tick, " + kindIdVar + ");");
             W(writer, "if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;");
         }
@@ -1172,7 +1179,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __i = __q < __smp ? __cnt + __q : __q - __smp;");
             W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
-            W(writer, SlotTick(packs));
+            EmitSlotTick(writer, kind, packs);
             W(writer, "var __vh = __kv->HeadOf(__pb->Timeline, __tick);");
             W(writer, "if (__vh == null || (uint)(__kv->Row[__pb->Timeline - 1] + __tick) >= (uint)__kv->Rows || (*__vh >> __kv->Shift & 1) == 0) continue;");
             W(writer, "var __vr = (byte*)__vh;");
@@ -1611,7 +1618,7 @@ namespace Tl.Gen.Unity
             }
             if (!spanless)
             {
-                EmitSlotWalk(writer, "__kid", true);
+                EmitSlotWalk(writer, kind, "__kid", true);
                 W(writer, "if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }");
                 W(writer, "else if (__cross[__q].Substep != __sj) continue;");
                 EmitSpanHead(writer);

@@ -20,6 +20,15 @@ namespace GoesBackTests
         [GoesBack(typeof(Visible), typeof(VisibleSurfaces))]
         static void Shows(Stage stage) => stage.Play(new Visible());
 
+        [GoesBack(typeof(GlowClip), typeof(Glow))]
+        static void Glows(Stage stage) => Shine(stage);
+
+        static void Shine(Stage stage)
+        {
+            stage.Entities.AddComponent<Glow>(stage.Player);
+            stage.Play(new GlowClip { Strength = 3f });
+        }
+
         [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
         static void RecordsMax(Stage stage) => Max(stage, 2);
 
@@ -125,6 +134,10 @@ namespace GoesBackTests
             var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(Summons));
             Assert.IsEmpty(GoesBack.Check(sample));
         }
+
+        [Test]
+        public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
+            => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow))));
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]
@@ -242,8 +255,9 @@ namespace GoesBackTests
 
             Assert.IsEmpty(GoesBack.Missing(new[] { library }, GoesBack.Samples(Here)));
             var missing = GoesBack.Missing(new[] { library }, Array.Empty<MethodInfo>());
-            Assert.AreEqual(4, missing.Count);
+            Assert.AreEqual(5, missing.Count);
             Assert.IsTrue(missing.Any(one => one.Contains("SummonClip")));
+            Assert.IsTrue(missing.Any(one => one.Contains("GlowClip")));
             Assert.IsTrue(missing.Any(one => one.Contains("MaxClip")));
             Assert.IsTrue(missing.Any(one => one.Contains("BeepClip")));
             Assert.IsTrue(missing.Any(one => one.Contains("BeepWithMaximumClip")));
