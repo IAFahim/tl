@@ -1362,6 +1362,72 @@ namespace DirectorExample
             });
         }
 
+        [Test]
+        public void ExistingDirectorPreviewRebuildsWhenGlobalMarkerMuteChangesAtTheSameTick()
+        {
+            uint rate = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 120;
+                WithMarkerMuteScene(false, false, false, scene =>
+                {
+                    scene.Player.RebuildGraph();
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = true;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(18, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = false;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                });
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = rate;
+            }
+        }
+
+        [Test]
+        public void GlobalMarkerMutePreservesStoredRateAndTimelineSettings()
+        {
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            timeline.CreateMarkerTrack();
+            var track = timeline.markerTrack;
+            var bell = track.CreateMarker<TlMarker>(0.75);
+            bell.Data = new DirectorExample_Bell_TlMarkerData { Rings = 3 };
+            var settings = track.CreateMarker<TlTimelineSettings>(0);
+            settings.Channel = 2;
+            try
+            {
+                using var serialized = new SerializedObject(bell);
+                serialized.FindProperty("bakedRate").intValue = 120;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Check();
+                track.muted = true;
+                Check();
+                track.muted = false;
+                Check();
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+                Object.DestroyImmediate(bell);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate(timeline);
+            }
+
+            void Check()
+            {
+                Assert.AreEqual(120u, TlSequence.StoredRate(timeline));
+                Assert.AreSame(settings, TlDirectorTimelines.Settings(timeline));
+                Assert.AreEqual(2, settings.Channel);
+            }
+        }
+
         static void WithMarkerMuteScene(bool global, bool ordinary, bool parent, Action<LiftScene> verify)
         {
             var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
