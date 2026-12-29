@@ -1,6 +1,7 @@
 using Unity.Entities;
 using Unity.Burst;
 using Unity.Collections;
+[assembly: global::UnityEngine.Scripting.AlwaysLinkAssembly]
 [assembly: global::Unity.Entities.RegisterGenericComponentType(typeof(global::Tl.Unity.TimelineEvent<global::KindGame.Cue>))]
 namespace KindGame
 {

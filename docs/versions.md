@@ -10,7 +10,7 @@ The tl packages on NuGet have one version number and are released together. (The
 
 ## What stays the same within 5.x
 
-- The types, attributes and calls that the README, [Use tl in a .NET game](using-dotnet.md), [Playback control](playback-control.md), [`Tl.OnDemand`](on-demand.md), [`Tl.Rewind`](rewind.md) and [`Tl.Params`](../tools/Tl.Params/pack-readme.md) show for use in a game.
+- The types, attributes and calls that the README, [Use tl in a .NET game](using-dotnet.md), [Playback control](playback-control.md), [`Tl.OnDemand`](on-demand.md), [`Tl.Rewind`](rewind.md), [`Tl.Testing`](going-back-tests.md) and [`Tl.Params`](../tools/Tl.Params/pack-readme.md) show for use in a game.
 - The [timeline JSON](json-format.md) you wrote, and the `tl` commands and options those pages show.
 - The names of generated code that you use: `TlAuto_<Assembly>` and its fields, `Timelines`, `Kinds` and the senders. A field gets its namespace in front when you add a second type with the same name.
 

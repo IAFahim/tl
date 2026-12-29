@@ -469,9 +469,10 @@ namespace Tl.Unity
             }
         }
 
-        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
+        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1, bool liveForward = false)
         {
             var goal = Goal(seconds);
+            var liveBatch = liveForward && !wrapped && goal > Tick;
             if (wrapped && Tick >= 0)
             {
                 AdvanceTo((int)definition.Duration - 1, owner, token);
@@ -482,7 +483,15 @@ namespace Tl.Unity
                 Restart();
                 if (!ResetReceivers(goal, wrapped, owner, token)) return;
             }
-            AdvanceTo(goal, owner, token);
+            owner.BeginLogicalBatch(liveBatch);
+            try
+            {
+                AdvanceTo(goal, owner, token);
+            }
+            finally
+            {
+                owner.LiveForwardPlayback = false;
+            }
             if (!owner.Active(token)) return;
             visibility?.Sample(Tick);
             if (!HasPresentation) return;
