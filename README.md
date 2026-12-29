@@ -267,6 +267,10 @@ Any code can send any verb to any entity: a healer's cast event starts "healing_
 
 `RewindBuffer` is an optional package, `Tl.Rewind`, that remembers the last 1,000 ticks, or as many as you ask for. One call goes back to any of them and everything tl changed is as it was, one-shot hits and finished timelines included. Step through the past one tick at a time, return to the present, or play on from there, for example to put in a shot that arrived 40 ticks late. It stores only what changed, and a game without one pays nothing. [Go back in time](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) has the calls, what it costs and what it doesn't cover.
 
+## Prove that your clips go back
+
+A clip that forgets to undo itself looks fine until a player rewinds. When a test project references `Tl.Testing`, tl adds a test that plays every clip forward and back and compares the whole game after every tick. It fails when a clip leaves something behind, and when a clip has no sample. [Prove that your clips go back](https://github.com/IAFahim/tl/blob/main/docs/going-back-tests.md) shows how to write a sample, for .NET and Unity.
+
 ## Generated reports
 
 The compiler writes the generated systems to disk when you ask for them:
