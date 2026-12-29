@@ -24,6 +24,7 @@ HOST_ASSEMBLIES = {
     "Unity.Transforms",
     "Unity.Entities.Hybrid",
     "Tl.Unity.Editor",
+    "Tl.Unity.Testing",
     "Unity.Burst",
     "Unity.Collections",
     "Unity.Entities",

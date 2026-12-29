@@ -94,11 +94,15 @@ The clip shows the original renderers from its first tick up to the end tick, ex
 
 GameObject playback caches the target's renderers when binding and uses `Renderer.forceRenderingOff`. Call `Bind` again after changing the hierarchy. SubScene baking links mesh entities to their own actor, including additional render entities. Playback changes the enable bit on `MaterialMeshInfo`. Artist-disabled renderers stay disabled. Transforms, colliders, scripts and timelines continue to run.
 
+In a SubScene, when the whole world [runs backward](../../docs/rewind.md#backward-play), the model shows and hides on exactly the ticks it did before. Tl remembers at least the last 768 changes of each object for that.
+
 ### Playback and events
 
 `TlDirector.Play()`, `Pause()`, `Resume()`, `Seek(double seconds)` and `Stop()` use the attached Playable Director. `Play(TimelineAsset)` stops, switches assets and starts at time zero. `Tick` returns the last sampled tick or −1 after release. The graph mixer also responds to Unity Timeline scrubbing and direct evaluation. Set the Playable Director wrap mode to control the graph clock.
 
 Inside the existing `TlBinding<T>.Apply` callback, convert local ticks to seconds with `within / (double)TickRate`. The delivering sequence supplies this protected property immediately before every clip and marker callback. Read it in Apply even if a different director previously used the same receiver.
+
+Read `TlDirector.IsLiveForwardPlayback` inside a logical clip, marker or tick-end callback to gate an external one-shot effect. It is true for each logical tick crossed during continuous forward playback. It is false during initialization, seeks, loops' wrap frames, edit preview, manual evaluation and visual presentation sampling. Outside the logical callback it is false. Existing logical callbacks still run during reconstruction, so bindings can use them to restore state.
 
 ### Finish a logical tick on a GameObject
 

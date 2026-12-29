@@ -6,6 +6,7 @@
     "Tl.Unity",
     "Tl.Unity.Bake",
     "Tl.Unity.Editor",
+    "Tl.Unity.Testing",
     "Tl.Pack.Inventory",
     "Unity.Burst",
     "Unity.Collections",

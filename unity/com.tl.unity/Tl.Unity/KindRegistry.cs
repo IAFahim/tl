@@ -5,6 +5,7 @@ using System.Reflection;
 using Unity.Entities;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks")]
 
 namespace Tl.Unity
 {
