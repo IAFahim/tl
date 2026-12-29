@@ -204,7 +204,7 @@ namespace Tl.Unity.Editor
                 if (dependsOn != null && markerTrack != null)
                 {
                     dependsOn(markerTrack);
-                    if (markerTrack.mutedInHierarchy && timeline.durationMode == TimelineAsset.DurationMode.BasedOnClips)
+                    if (markerTrack.mutedInHierarchy)
                         foreach (var marker in markerTrack.GetMarkers())
                             if (marker is TlMarker tl)
                                 dependsOn(tl);
