@@ -35,7 +35,7 @@ The optional [Tl Motion Pack](https://github.com/IAFahim/tl.motion) moves, scale
 
 ### Bind your own data
 
-Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Authoring/Timeline/TlLift.cs) includes the clip and a complete binding.
+Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Tl.Unity.Tracks/TlLift.cs) includes the clip and a complete binding.
 
 ```cs
 using Tl.Unity;

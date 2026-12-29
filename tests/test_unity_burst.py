@@ -46,9 +46,9 @@ def features_in_loops(source):
 
 class UnityBurstTests(unittest.TestCase):
     def test_the_package_asks_for_processor_features_before_its_loops(self):
-        files = [file for file in ROOT.glob("unity/com.tl.unity/**/*.cs") if not {"Tests", "Tools~"} & set(file.parts)]
+        files = [file for file in ROOT.glob("unity/com.tl.unity/**/*.cs") if "Tools~" not in file.parts and not any(part.endswith(".Tests") or part.startswith("Tl.Unity.Tests") for part in file.parts)]
         asked = [file for file in files if FEATURE.search(file.read_text(encoding="utf-8"))]
-        self.assertIn(ROOT / "unity/com.tl.unity/Runtime/KindPacked.cs", asked)
+        self.assertIn(ROOT / "unity/com.tl.unity/Tl.Unity/KindPacked.cs", asked)
         found = [f"{file.relative_to(ROOT)}:{line}" for file in asked for line in features_in_loops(file.read_text(encoding="utf-8"))]
         self.assertEqual([], found, "Burst can compile this to an abort where the feature is missing (#864)")
 

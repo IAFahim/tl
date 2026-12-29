@@ -61,7 +61,14 @@ player() {
   fi
   rm -rf "$probe/Packages/com.tl.unity" "$probe/Player" "$game" "$probe/Assets/Editor"
   mkdir -p "$probe/Packages" "$game" "$probe/Assets/Editor"
-  cp -r "$package" "$probe/Packages/com.tl.unity" && rm -rf "$probe/Packages/com.tl.unity/Tests" "$probe/Packages/com.tl.unity/Tests.meta" || return 1
+  cp -r "$package" "$probe/Packages/com.tl.unity" && python3 -c 'import json, pathlib, shutil
+pkg = pathlib.Path("'"$probe"'/Packages/com.tl.unity")
+for asm in list(pkg.glob("*/*.asmdef")):
+    data = json.loads(asm.read_text(encoding="utf-8-sig"))
+    if "UNITY_INCLUDE_TESTS" in data.get("defineConstraints", []):
+        shutil.rmtree(asm.parent, ignore_errors=True)
+        meta = pkg / (asm.parent.name + ".meta")
+        if meta.exists(): meta.unlink()' || return 1
   cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
@@ -72,7 +79,7 @@ player() {
 }
 JSON
   rm -f "$probe/Packages/packages-lock.json"
-  cp "$package/Tests/KindsPure/Game/PureGame.cs" "$package/Tests/KindsPure/Harness/PureWorld.cs" "$package/Tests/KindsPure/Bench/PureShapeBench.cs" "$game/" || return 1
+  cp "$package/Tl.Unity.KindsPure/Game/PureGame.cs" "$package/Tl.Unity.KindsPure/Harness/PureWorld.cs" "$package/Tl.Unity.KindsPure.Bench/PureShapeBench.cs" "$game/" || return 1
   echo "-define:TL_BENCH_PLAYER" > "$game/csc.rsp"
   cat > "$game/Tl.Unity.KindsPure.Bench.asmdef" <<'JSON'
 {
@@ -141,7 +148,7 @@ for arm in base head; do
     from="$out/base-src"
     rm -rf "$from"; git -C "$root" worktree prune
     git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
-    cp "$root/unity/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$(package "$from")/Tests/KindsPure/Bench/" || exit 1
+    cp "$root/unity/com.tl.unity/Tl.Unity.KindsPure.Bench/PureShapeBench.cs" "$(package "$from")/Tl.Unity.KindsPure.Bench/" || exit 1
   fi
   if [ "$player" = 1 ]; then player "$out/player-$arm" "$(package "$from")" || exit 1; else prepare "$out/probe-$arm" "$(package "$from")" || exit 1; fi
   echo "ready: $arm after $SECONDS s"
