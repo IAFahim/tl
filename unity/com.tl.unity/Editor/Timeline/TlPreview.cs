@@ -456,6 +456,13 @@ namespace Tl.Unity.Editor
                 var settings = TlDirectorTimelines.Settings(timeline);
                 if (settings != null)
                     version = version * 31 + EditorUtility.GetDirtyCount(settings);
+                var markerTrack = timeline.markerTrack;
+                if (markerTrack != null)
+                {
+                    version = version * 31 + markerTrack.GetHashCode();
+                    version = version * 31 + EditorUtility.GetDirtyCount(markerTrack);
+                    version = version * 31 + (markerTrack.mutedInHierarchy ? 1 : 0);
+                }
                 foreach (var track in timeline.GetOutputTracks())
                 {
                     if (!(track is TlTrack))

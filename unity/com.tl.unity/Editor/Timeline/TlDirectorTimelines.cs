@@ -249,13 +249,14 @@ namespace Tl.Unity.Editor
         {
             if (timeline == null)
                 yield break;
-            if (timeline.markerTrack != null)
-                foreach (var marker in timeline.markerTrack.GetMarkers())
+            var markerTrack = timeline.markerTrack;
+            if (markerTrack != null && !markerTrack.mutedInHierarchy)
+                foreach (var marker in markerTrack.GetMarkers())
                     if (marker is TlMarker tl)
                         yield return tl;
             foreach (var track in timeline.GetOutputTracks())
             {
-                if (track == timeline.markerTrack || track.mutedInHierarchy)
+                if (track == markerTrack || track.mutedInHierarchy)
                     continue;
                 foreach (var marker in track.GetMarkers())
                     if (marker is TlMarker tl)
