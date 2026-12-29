@@ -69,7 +69,13 @@ public unsafe struct TlCurve
         var x = (progress < 0f ? 0f : progress > 1f ? 1f : progress) * (Samples - 1);
         var i = (int)x;
         var j = i < Samples - 1 ? i + 1 : i;
-        return _values[i] + (_values[j] - _values[i]) * (x - i);
+        var a = _values[i];
+        var b = _values[j];
+        var delta = b - a;
+        var t = x - i;
+        if (float.IsInfinity(delta) && !float.IsInfinity(a) && !float.IsInfinity(b))
+            return (float)((double)a + ((double)b - a) * t);
+        return a + delta * t;
     }
 
     public static TlCurve Constant(float value)
