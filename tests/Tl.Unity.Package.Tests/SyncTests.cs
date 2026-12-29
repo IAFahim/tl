@@ -17,8 +17,8 @@ public class SyncTests
     }
 
     [Theory]
-    [InlineData("src/Tl.Core", "Core")]
-    [InlineData("tools/Tl.Gen.Tlb", "Editor/Bake/Tlb", "BakeCacheKey.cs", "TlbInspection.cs", "TlbReport.cs")]
+    [InlineData("src/Tl.Core", "Tl.Core")]
+    [InlineData("tools/Tl.Gen.Tlb", "Tl.Unity.Bake/Tlb", "BakeCacheKey.cs", "TlbInspection.cs", "TlbReport.cs")]
     public void TheUnityCopyEqualsTheSource(string source, string copy, params string[] leftOut)
     {
         var from = Path.Combine(Root, source);
