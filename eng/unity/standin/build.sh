@@ -9,4 +9,4 @@ out="$here/out/$(echo "$root" | tr '/ ' '__')"
 mkdir -p "$here/out"
 if [ -z "$STANDIN_LOCKED" ]; then mkdir -p "$here/out"; exec 9>"$here/out/$(echo "$root" | tr '/ ' '__').lock"; flock 9; export STANDIN_LOCKED=1; fi
 rm -f "$out/project/Packages/com.tl.unity"
-exec dotnet "$here/bin/driver/standin-build.dll" "$root" "$out" "$here/bin/UnityStandIn.dll" "$targets" --skip=Runtime/Panel "$@"
+exec dotnet "$here/bin/driver/standin-build.dll" "$root" "$out" "$here/bin/UnityStandIn.dll" "$targets" --skip=Tl.Unity/Panel "$@"

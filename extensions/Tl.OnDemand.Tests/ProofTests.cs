@@ -135,7 +135,7 @@ public sealed class ProofTests
         }
         var root = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(root, "tl.slnx"))) root = Path.GetDirectoryName(root)!;
-        var pack = Make("Tl.Pack.Stats", Directory.GetFiles(Path.Combine(root, "demos", "shared", "Stats"), "*.cs").Select(File.ReadAllText).Append("global using System;"));
+        var pack = Make("Tl.Pack.Stats", Directory.GetFiles(Path.Combine(root, "demos", "shared", "Stats", "Tl.Pack.Stats"), "*.cs").Select(File.ReadAllText).Append("global using System;"));
         const string view = "using Tl; [OnDemand] public partial struct View { public Tl.Pack.Stats.Health Health; }";
         Assert.Contains("StatsDamage", Report(view, pack, true));
         Assert.Equal(Report(view, pack, true), Report(view, pack, false));
