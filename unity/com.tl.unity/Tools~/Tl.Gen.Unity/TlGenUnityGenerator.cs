@@ -272,7 +272,7 @@ namespace Tl.Gen.Unity
             if (components.Count != 0)
                 context.AddSource(UnityRegistrationEmitter.FileName, SourceText.From(UnityRegistrationEmitter.Emit(components, id), System.Text.Encoding.UTF8));
             if (kinds.Count != 0 || events.Count != 0)
-                context.AddSource("TlUnity.KindTypes.g.cs", SourceText.From(UnityKindEmitter.EmitKinds(assignments, kinds, new List<string>(events), id, key), System.Text.Encoding.UTF8));
+                context.AddSource("TlUnity.KindTypes.g.cs", SourceText.From(UnityKindEmitter.EmitKinds(assignments, kinds, new List<string>(events), id, key, compilation.Assembly.GetAttributes().Any(static one => one.AttributeClass?.ToDisplayString() == "UnityEngine.Scripting.AlwaysLinkAssemblyAttribute")), System.Text.Encoding.UTF8));
             var fused = new List<UnityKindJobEmitter.FusedSystem>();
             var exact = "";
             foreach (var model in models)
