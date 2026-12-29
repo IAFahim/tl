@@ -179,20 +179,21 @@ The buffer brings back every value it keeps. Backward play brings back what your
 
 ### Where `While` is not exact
 
-Going back, tick 0 of a timeline that doesn't loop still shows its own value for that one step, in two cases:
+In these cases going back shows another value than going forward did:
 
-- The timeline followed another one through `Next`, and the table remembers handovers. The step should show the last tick of the timeline before it. The step after that is right again.
-- The playback was started with an instance key. The step should show the default value.
+- **The start of a loop.** Going backward at tick zero shows the loop's last tick even when the loop has just started.
+- **Two playbacks of one entity that don't play the same number of ticks in each step,** such as 0.5x next to 1x, or 1x next to 2x. The value shows only the playbacks that took part in the last tick of the step. So when both set the same value, it can change while both clips are on, forward too, and going back it changes on other steps. It is exact when both have the same whole-number speed, such as 1x, or the same speed and started on the same step. One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
+- **A method that reads other values of the entity.** The result is exact when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it.
 
-[Issue 906](https://github.com/IAFahim/tl/issues/906) is about both.
-
-The clip's method can also read other values of the entity. The result goes back exactly when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it, so the result is a different one.
+The loop boundary is tracked in [issue 906](https://github.com/IAFahim/tl/issues/906). The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
 
 ### Going back through a handover
 
-A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true` in .NET, or put a `TlKeepHandovers` component on any entity in Unity, or make a rewind buffer, which turns it on. Without it, tick zero of the timeline it is on is a start like any other, see [above](#at-the-start-of-a-timeline).
+A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. To enable history in .NET, set `PlaybackTable.KeepHandovers = true` or pass `keepHandovers: true` when creating an `OnDemandTable`. In Unity, put a `TlKeepHandovers` component on an entity. A rewind buffer enables history for its `PlaybackTable` or Unity world. With history off, the successor's tick zero follows the same rules as a fresh start. See [At the start of a timeline](#at-the-start-of-a-timeline).
 
 With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
+
+When you go backward at tick zero of a non-looping successor, `While<T>` samples the last tick of the predecessor kept in that slot's history. In Unity the entity must still have the entry buffers and active components the predecessor requires. An instance key identifies a playback for requests. When going backward across a fresh start or an unavailable predecessor ends the last contribution, the running `While<T>` kind writes the default value.
 
 ## What the buffer doesn't cover
 

@@ -57,7 +57,7 @@ namespace Arena
 
     public struct ShieldTrack : ITlTrack<ShieldClip>
     {
-        [Feeds(typeof(While<Shield>))] public static Shield Guard(in TlFrame<ShieldClip> frame) => new() { Strength = frame.Clip.Strength, Glow = frame.Clip.Glow, Up = true };
+        [Feeds(typeof(While<Shield>))] public static Shield Guard(in TlFrame<ShieldClip> frame) => new() { Strength = frame.Clip.Strength, Glow = frame.Clip.Glow + frame.Tick, Up = true };
     }
 
     public struct TrailTrack : ITlTrack<TrailClip>

@@ -353,7 +353,7 @@ public sealed unsafe class OnDemandTests
         using var table = new OnDemandTable<ArenaView>(world, 1, keepHandovers: keeps);
         table[0].Start(1);
         for (var step = 0; step < 3; step++) table.Tick();
-        var predecessor = (2, BitConverter.SingleToInt32Bits(0.25f), true);
+        var predecessor = (2, BitConverter.SingleToInt32Bits(2.25f), true);
         Assert.Equal(predecessor, ShieldOf(table));
         table.Tick();
         Assert.Equal((7, BitConverter.SingleToInt32Bits(0.5f), true), ShieldOf(table));
@@ -391,13 +391,13 @@ public sealed unsafe class OnDemandTests
         {
             table[0].Start(1);
             for (var step = 0; step < 3; step++) table.Tick();
-            expected = ShieldOf(table);
-            Assert.Equal(2, expected.Strength);
+            expected = (2, BitConverter.SingleToInt32Bits(2.25f), true);
+            Assert.Equal(expected, ShieldOf(table));
         }
         else table[0].Start(2, 0, 71);
 
         table.Tick();
-        Assert.Equal(7, ShieldOf(table).Strength);
+        Assert.Equal((7, BitConverter.SingleToInt32Bits(0.5f), true), ShieldOf(table));
         table[0].Reverse(2, true);
         table.Tick();
         Assert.Equal(expected, ShieldOf(table));

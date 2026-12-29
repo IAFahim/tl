@@ -27,6 +27,17 @@ namespace Tl.Testing
         public static IReadOnlyList<string> Check(Action<Stage> sample, GoesBackAttribute proof)
         {
             var found = new List<string>();
+            if (proof.Mode == GoesBackMode.Recorded)
+            {
+                Rewound(sample, proof, found);
+                Rewound(sample, proof, found, rate: 30, copies: 2);
+                return found;
+            }
+            if (proof.Mode != GoesBackMode.Directional)
+            {
+                found.Add($"{proof.Clip.Name}: unknown GoesBack mode {proof.Mode}");
+                return found;
+            }
             Backward(sample, proof, found, "played backward", isFirst: true);
             Backward(sample, proof, found, "played backward at 30 ticks a second", rate: 30);
             Backward(sample, proof, found, "played backward in a loop", loops: true);
@@ -67,7 +78,12 @@ namespace Tl.Testing
                 .Select(type => $"Nothing proves that {type.Name} goes back. Add this to a test class that can see {typeof(GoesBack).Assembly.GetName().Name}, and name what the clip changes:\n  [GoesBack(typeof({type.Name}), typeof(...))]\n  static void {type.Name}GoesBack(Stage stage) => stage.Play(new {type.Name} {{ ... }});").ToList();
         }
 
-        static string NameOf(MethodInfo sample) => $"{sample.GetCustomAttribute<GoesBackAttribute>()!.Clip.Name} in {sample.DeclaringType!.Name}.{sample.Name}";
+        static string NameOf(MethodInfo sample)
+        {
+            var proof = sample.GetCustomAttribute<GoesBackAttribute>()!;
+            var mode = proof.Mode == GoesBackMode.Recorded ? " [recorded]" : "";
+            return $"{proof.Clip.Name} in {sample.DeclaringType!.Name}.{sample.Name}{mode}";
+        }
 
         static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
 
@@ -114,9 +130,18 @@ namespace Tl.Testing
             }
         }
 
-        static void Rewound(Action<Stage> sample, GoesBackAttribute proof, List<string> found)
+        static void Rewound(Action<Stage> sample, GoesBackAttribute proof, List<string> found, uint rate = 60, int copies = 1)
         {
-            using var play = new Rehearsal(sample, 60, false, 1);
+            using var play = new Rehearsal(sample, rate, false, copies);
+            var recorded = proof.Mode == GoesBackMode.Recorded;
+            var how = recorded ? $"with recorded rewind at {rate} ticks a second" : "with the rewind buffer";
+            var problems = new List<string>();
+            if (recorded && !play.PlaysClip(proof.Clip))
+            {
+                problems.Add($"the sample never plays {proof.Clip.Name}, so nothing was proven");
+                Report(proof, found, how, problems);
+                return;
+            }
             var steps = Math.Max(proof.Ticks, play.End + 3);
             play.Record(steps + 10);
             var seen = new List<WorldState> { play.Look() };
@@ -125,7 +150,12 @@ namespace Tl.Testing
                 play.Step();
                 seen.Add(play.Look());
             }
-            var problems = new List<string>();
+            if (recorded)
+            {
+                foreach (var type in proof.Changes)
+                    if (!seen.Any(one => one.Differs(seen[0], type) || seen[0].Differs(one, type)))
+                        problems.Add($"{type.Name} never changed, so nothing was proven");
+            }
             foreach (var at in Enumerable.Range(0, steps + 1).Reverse().Concat(new[] { steps / 2, 0, steps, 1 }))
             {
                 if (!play.GoTo(at)) problems.Add($"the buffer could not go to tick {at}");
@@ -133,14 +163,21 @@ namespace Tl.Testing
             }
             foreach (var at in new[] { steps / 2, 0 })
             {
+                if (recorded && !play.GoTo(at))
+                {
+                    problems.Add($"the buffer could not branch from tick {at}");
+                    continue;
+                }
                 play.PlayOnFrom(at);
+                if (recorded && play.Look().WhatDiffers(seen[at]) is string restored)
+                    problems.Add($"before replay from tick {at}: {restored}");
                 for (var i = at + 1; i <= steps; i++)
                 {
                     play.Step();
                     if (play.Look().WhatDiffers(seen[i]) is string difference) problems.Add($"played again from tick {at} to {i}: {difference}");
                 }
             }
-            Report(proof, found, "with the rewind buffer", problems);
+            Report(proof, found, how, problems);
         }
 
         static void Report(GoesBackAttribute proof, List<string> found, string how, List<string> problems)
