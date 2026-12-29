@@ -23,6 +23,7 @@ namespace Tl.Unity
         public int Mask;
     }
 
+    [UnityEngine.Scripting.Preserve]
     sealed class VisibleRewind : IKindModule
     {
         public void Register(KindRegistry registry)
