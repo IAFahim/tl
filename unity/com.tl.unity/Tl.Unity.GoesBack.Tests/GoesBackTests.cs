@@ -36,7 +36,7 @@ namespace GoesBackTests
         static void Beeps(Stage stage) => stage.Play(new BeepClip { Code = 3 });
 
         [GoesBack(typeof(BeepWithMaximumClip), typeof(TimelineEvent<Beep>))]
-        static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3 });
+        static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3, RequiresCue = true, SeededCue = 1 });
 
         [Test]
         public void AnEventOnlyClipHasAProof()
@@ -64,6 +64,25 @@ namespace GoesBackTests
             var found = GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<Beep>)));
             StringAssert.Contains("additional forward event", string.Join("\n", found));
             CollectionAssert.IsEmpty(GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(TimelineEvent<Beep>))));
+        }
+
+        [Test]
+        public void AnEventDependentOnTheNamedClipCannotSupplyItsProof()
+        {
+            static void Play(Stage stage) => stage
+                .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.OtherEvent })
+                .Play(new BeepWithMaximumClip { Code = 3, OnlyOnSecondTrack = true, RequiresCue = true });
+            var proof = new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<OtherBeep>), typeof(TimelineEvent<Beep>))
+            {
+                Mode = GoesBackMode.Recorded
+            };
+            var found = GoesBack.Check(Play, proof);
+            var expected = new[]
+            {
+                "BeepClip with recorded rewind at 60 ticks a second:\n  Beep was raised only alongside other timeline types",
+                "BeepClip with recorded rewind at 30 ticks a second:\n  Beep was raised only alongside other timeline types"
+            };
+            CollectionAssert.AreEqual(expected, found);
         }
 
         [TestCase(false)]

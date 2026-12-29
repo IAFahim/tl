@@ -224,14 +224,19 @@ namespace GoesBackSample
     {
         public int Code;
         public bool OnlyOnSecondTrack;
+        public bool RequiresCue;
+        public int SeededCue;
         public int Maximum;
     }
 
     public struct BeepWithMaximumTrack : ITlTrack<BeepWithMaximumClip>
     {
-        public static void OnClipStart(in TlFrame<BeepWithMaximumClip> frame, ref Events<Beep> beeps)
+        public static void OnClipStart(in TlFrame<BeepWithMaximumClip> frame, ref Events<Beep> beeps, ref Events<OtherBeep> cues)
         {
-            if (frame.Direction > 0 && (!frame.Clip.OnlyOnSecondTrack || frame.TrackIndex == 1)) beeps.Raise(new Beep { Code = frame.Clip.Code });
+            var clip = frame.Clip;
+            if (frame.Direction <= 0 || clip.OnlyOnSecondTrack && frame.TrackIndex != 1) return;
+            if (clip.RequiresCue && clip.SeededCue == 0 && cues.Count == 0) return;
+            beeps.Raise(new Beep { Code = clip.Code });
         }
 
         [Pulse(typeof(MaxKind), On = ClipEvent.Start)]
