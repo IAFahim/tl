@@ -200,8 +200,15 @@ namespace Tl.Unity.Editor
                 if (timeline == null || !visited.Add(timeline))
                     continue;
                 dependsOn?.Invoke(timeline);
-                if (timeline.markerTrack != null)
-                    dependsOn?.Invoke(timeline.markerTrack);
+                var markerTrack = timeline.markerTrack;
+                if (dependsOn != null && markerTrack != null)
+                {
+                    dependsOn(markerTrack);
+                    if (markerTrack.mutedInHierarchy)
+                        foreach (var marker in markerTrack.GetMarkers())
+                            if (marker is TlMarker tl)
+                                dependsOn(tl);
+                }
                 var settings = Settings(timeline);
                 if (settings != null)
                 {
@@ -241,21 +248,25 @@ namespace Tl.Unity.Editor
             }
         }
 
-        internal static bool HasTl(TimelineAsset timeline) => timeline != null && (timeline.GetOutputTracks().OfType<TlTrack>().Any() || Markers(timeline).Any());
+        internal static bool HasTl(TimelineAsset timeline) => timeline != null &&
+            (timeline.GetOutputTracks().OfType<TlTrack>().Any() || AllMarkers(timeline, includeMutedGlobal: true).Any(marker => marker.Data != null));
 
         public static IEnumerable<TlMarker> Markers(TimelineAsset timeline) => AllMarkers(timeline).Where(marker => marker.Data != null);
 
-        public static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline)
+        public static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline) => AllMarkers(timeline, includeMutedGlobal: false);
+
+        static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline, bool includeMutedGlobal)
         {
             if (timeline == null)
                 yield break;
-            if (timeline.markerTrack != null)
-                foreach (var marker in timeline.markerTrack.GetMarkers())
+            var markerTrack = timeline.markerTrack;
+            if (markerTrack != null && (includeMutedGlobal || !markerTrack.mutedInHierarchy))
+                foreach (var marker in markerTrack.GetMarkers())
                     if (marker is TlMarker tl)
                         yield return tl;
             foreach (var track in timeline.GetOutputTracks())
             {
-                if (track == timeline.markerTrack || track.mutedInHierarchy)
+                if (track == markerTrack || track.mutedInHierarchy)
                     continue;
                 foreach (var marker in track.GetMarkers())
                     if (marker is TlMarker tl)

@@ -522,6 +522,134 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(1, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
         }
 
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void BakedEcsOnlyDispatchesMarkersFromEnabledTracks(bool global, bool ordinary, bool parent)
+        {
+            WithBakedMarkerMuteScene(global, ordinary, parent, director =>
+            {
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var apply = typeof(TlKindSystem<>).MakeGenericType(
+                    Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+                var live = new LiveWorld(baked.World, false, apply);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                int expected = 17;
+                int previous = 0;
+                foreach (var (time, muted, rings) in new[] { (.25, global, 3), (.5, ordinary, 7), (.75, parent, 11) })
+                {
+                    int tick = (int)TlTimelinePacker.Ticks(time, rate);
+                    live.Step(tick + 1 - previous);
+                    previous = tick + 1;
+                    if (!muted) expected += rings;
+                    Assert.AreEqual(tick, TickOf(entities, actor));
+                    Assert.AreEqual(expected, entities.GetComponentData<AutoKinds.Chime>(actor).Count, "Marker at tick " + tick);
+                }
+            });
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void BakedEditorPreviewRecordsOnlyMarkersFromEnabledTracks(bool global, bool ordinary, bool parent)
+        {
+            WithBakedMarkerMuteScene(global, ordinary, parent, director =>
+            {
+                var samples = RecordMarkerPreview(director);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                Assert.AreEqual(17, samples[0u]);
+                int expected = 17;
+                foreach (var (time, muted, rings) in new[] { (.25, global, 3), (.5, ordinary, 7), (.75, parent, 11) })
+                {
+                    if (!muted) expected += rings;
+                    Assert.AreEqual(expected, samples[TlTimelinePacker.Ticks(time, rate)], "Marker at " + time);
+                }
+            });
+        }
+
+        [Test]
+        public void ExistingBakedPreviewRebuildsWhenTheGlobalMarkerTrackIsMutedAndUnmuted()
+        {
+            WithBakedMarkerMuteScene(false, false, false, director =>
+            {
+                uint tick = TlTimelinePacker.Ticks(.25, TlProjectSettings.instance.TicksPerSecond);
+                Assert.AreEqual(20, RecordMarkerPreview(director)[tick]);
+                var markerTrack = ((TimelineAsset)director.playableAsset).markerTrack;
+                markerTrack.muted = true;
+                EditorUtility.SetDirty(markerTrack);
+                Assert.AreEqual(17, RecordMarkerPreview(director)[tick]);
+                markerTrack.muted = false;
+                EditorUtility.SetDirty(markerTrack);
+                Assert.AreEqual(20, RecordMarkerPreview(director)[tick]);
+            });
+        }
+
+        static Dictionary<uint, int> RecordMarkerPreview(PlayableDirector director)
+        {
+            var samples = new Dictionary<uint, int>();
+            Assert.IsTrue(TlPreview.Record(director, (entities, actor, tick) =>
+                samples.Add(tick, entities.GetComponentData<AutoKinds.Chime>(actor).Count)));
+            return samples;
+        }
+
+        void WithBakedMarkerMuteScene(bool global, bool ordinary, bool parent, Action<PlayableDirector> verify)
+        {
+            FixtureKinds.Require();
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var root = new GameObject("Marker mute");
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, stage);
+                Assert.AreEqual(stage, root.scene);
+                var timeline = Timeline("Marker Mute");
+                timeline.CreateMarkerTrack();
+                _made.Add(timeline.markerTrack);
+                timeline.markerTrack.CreateMarker<TlMarker>(.25).Data = new AutoKinds_Bell_TlMarkerData { Rings = 3 };
+                Track(null, "Audible control", 17);
+                var normal = Track(null, "Normal marker", 0);
+                normal.CreateMarker<TlMarker>(.5).Data = new AutoKinds_Bell_TlMarkerData { Rings = 7 };
+                var group = timeline.CreateTrack<GroupTrack>(null, "Muted parent");
+                _made.Add(group);
+                var child = Track(group, "Grouped marker", 0);
+                child.CreateMarker<TlMarker>(.75).Data = new AutoKinds_Bell_TlMarkerData { Rings = 11 };
+                timeline.markerTrack.muted = global;
+                normal.muted = ordinary;
+                group.muted = parent;
+                Assert.AreEqual(parent, child.mutedInHierarchy);
+                var director = root.AddComponent<PlayableDirector>();
+                director.playableAsset = timeline;
+                director.playOnAwake = true;
+                verify(director);
+
+                TlTrack Track(GroupTrack owner, string name, int rings)
+                {
+                    var track = timeline.CreateTrack<TlTrack>(owner, name);
+                    _made.Add(track);
+                    var data = new AutoKinds_ChimeClip_TlData { Rings = rings };
+                    track.Template = data.CreateDefault();
+                    var clip = track.CreateClip<TlClip>();
+                    _made.Add(clip.asset);
+                    clip.start = 0;
+                    clip.duration = 1.25;
+                    ((TlClip)clip.asset).Data = data;
+                    return track;
+                }
+            }
+            finally
+            {
+                TlPreview.Clear();
+                if (root != null && root.scene != stage) UnityEngine.Object.DestroyImmediate(root);
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         static int TickOf(EntityManager entities, Entity entity)
             => TimelineTicks.Dense(entities).TickOf(entities.GetBuffer<Playback>(entity, true), entities.GetBuffer<TlTimelineSet>(entity, true)[0].Id);
 
@@ -3203,6 +3331,272 @@ namespace Tl.Unity.Tracks.Tests
                 if (Directory.Exists(directory))
                     Directory.Delete(directory, true);
             }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void ExportKeepsRoutesThroughAMarkerOnlyTimeline(bool muted, bool fixedLength) =>
+            VerifyMarkerOnlyExport(muted, fixedLength, null);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExportKeepsMutedMarkerOnlyLengthBesideAnEmptyOrMutedTrack(bool addMutedClip) =>
+            VerifyMarkerOnlyExport(true, false, addMutedClip);
+
+        void VerifyMarkerOnlyExport(bool muted, bool fixedLength, bool? addMutedClip)
+        {
+            var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            AddInertTimelineTrack(bells, addMutedClip);
+            var before = Timeline("Before");
+            Clip(ForceTrack(before), 0, 1, 4f);
+            before.CreateMarkerTrack();
+            _made.Add(before.markerTrack);
+            var beforeSettings = before.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            _made.Add(beforeSettings);
+            beforeSettings.End = TlEnd.Next;
+            beforeSettings.Next = bells;
+
+            var directory = Path.Combine(Path.GetTempPath(), "tl-export-muted-marker-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var names = new[] { before.name, bells.name, after.name };
+                CollectionAssert.AreEquivalent(names, TlExport.ExportJson(new[] { before }, directory));
+                using var beforeJson = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, before.name + ".json")));
+                Assert.AreEqual(bells.name, beforeJson.RootElement.GetProperty("next").GetString());
+                using var bellsJson = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, bells.name + ".json")));
+                var exported = bellsJson.RootElement;
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                uint markerTick = TlTimelinePacker.Ticks(.25, rate);
+                Assert.AreEqual(after.name, exported.GetProperty("next").GetString());
+                Assert.AreEqual(TlProjectSettings.instance.ChannelName(2), exported.GetProperty("channel").GetString());
+                Assert.AreEqual(fixedLength ? TlTimelinePacker.Ticks(.75, rate) : markerTick + 1, exported.GetProperty("duration").GetUInt32());
+                Assert.AreEqual(0, exported.GetProperty("tracks").GetArrayLength());
+                Assert.AreEqual(!muted, exported.TryGetProperty("markers", out var markers));
+                if (!muted)
+                {
+                    Assert.AreEqual(1, markers.GetArrayLength());
+                    Assert.AreEqual(markerTick, markers[0].GetProperty("tick").GetUInt32());
+                }
+                CollectionAssert.AreEquivalent(names, TlExport.Export(new[] { before }, Path.Combine(directory, "chain.tlib")));
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void BakedPlayOnAwakeKeepsAMarkerOnlyTimelineAndItsNext(bool muted, bool fixedLength) =>
+            VerifyMarkerOnlyBake(muted, fixedLength, null);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BakedPlayOnAwakeKeepsMutedMarkerOnlyLengthBesideAnEmptyOrMutedTrack(bool addMutedClip) =>
+            VerifyMarkerOnlyBake(true, false, addMutedClip);
+
+        void VerifyMarkerOnlyBake(bool muted, bool fixedLength, bool? addMutedClip)
+        {
+            var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            AddInertTimelineTrack(bells, addMutedClip);
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = MarkerPreviewDirector(bells, stage);
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var set = entities.GetBuffer<TlTimelineSet>(actor, true);
+                Assert.AreEqual(2, set.Length);
+                var bellsBlob = set[0].Blob;
+                var afterBlob = set[1].Blob;
+                Assert.AreEqual(bells.name, TlTimelineBlobs.NameOf(ref bellsBlob.Value));
+                Assert.AreEqual(after.name, TlTimelineBlobs.NameOf(ref afterBlob.Value));
+                Assert.AreEqual(1, bellsBlob.Value.NextAssets.Length);
+                Assert.AreEqual(afterBlob.Value.Asset, bellsBlob.Value.NextAssets[0]);
+                Assert.IsTrue(entities.IsComponentEnabled<TlPlayOnAwake>(actor));
+                Assert.AreEqual(0, entities.GetComponentData<TlPlayOnAwake>(actor).Slot);
+
+                var apply = typeof(TlKindSystem<>).MakeGenericType(
+                    Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+                var live = new LiveWorld(baked.World, false, apply);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                Assert.AreEqual(rate, bellsBlob.Value.TickRate);
+                int markerTick = (int)TlTimelinePacker.Ticks(.25, rate);
+                int duration = fixedLength ? (int)TlTimelinePacker.Ticks(.75, rate) : markerTick + 1;
+                int rings = muted ? 0 : 3;
+                live.Step(markerTick);
+                Assert.AreEqual(markerTick - 1, TickOf(entities, actor));
+                Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+                live.Step(1);
+                Assert.AreEqual(markerTick, TickOf(entities, actor));
+                Assert.AreEqual(rings, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+                live.Step(duration - markerTick);
+                var playback = entities.GetBuffer<Playback>(actor, true);
+                Assert.AreEqual(1, playback.Length);
+                Assert.AreEqual(entities.GetBuffer<TlTimelineSet>(actor, true)[1].Id, playback[0].Timeline);
+                Assert.AreEqual(0, playback[0].Tick);
+                Assert.AreEqual(rings + 11, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [Test]
+        public void MovingAMutedStructuralMarkerRefreshesAnExistingPreview()
+        {
+            FixtureKinds.Require();
+            var (bells, _) = MarkerOnlyChain(true, false);
+            var marker = bells.markerTrack.GetMarkers().OfType<TlMarker>().Single();
+            uint rate = TlProjectSettings.instance.TicksPerSecond;
+            marker.time = 12d / rate;
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = MarkerPreviewDirector(bells, stage);
+                CheckMarkerPreview(RecordMarkerPreview(director), 13);
+                marker.time = 36d / rate;
+                EditorUtility.SetDirty(marker);
+                var warm = RecordMarkerPreview(director);
+                TlPreview.Clear();
+                var fresh = RecordMarkerPreview(director);
+                CheckMarkerPreview(fresh, 37);
+                CollectionAssert.AreEqual(fresh.OrderBy(sample => sample.Key), warm.OrderBy(sample => sample.Key));
+            }
+            finally
+            {
+                TlPreview.Clear();
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [Test]
+        public void ClearingLastMutedMarkerDataRefreshesFixedLengthPreview()
+        {
+            FixtureKinds.Require();
+            var (bells, after) = MarkerOnlyChain(true, true);
+            var track = bells.markerTrack;
+            var marker = track.GetMarkers().OfType<TlMarker>().Single();
+            uint duration = TlTimelinePacker.Ticks(.75, TlProjectSettings.instance.TicksPerSecond);
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = MarkerPreviewDirector(bells, stage);
+                CheckMarkerPreview(RecordMarkerPreview(director), duration);
+
+                int trackDirty = EditorUtility.GetDirtyCount(track);
+                int timelineDirty = EditorUtility.GetDirtyCount(bells);
+                int directorDirty = EditorUtility.GetDirtyCount(director);
+                int markerDirty = EditorUtility.GetDirtyCount(marker);
+                using var serialized = new SerializedObject(marker);
+                var data = serialized.FindProperty(nameof(TlMarker.Data));
+                Assert.IsNotNull(data.managedReferenceValue);
+                data.managedReferenceValue = null;
+                Assert.IsTrue(serialized.ApplyModifiedPropertiesWithoutUndo());
+                Assert.IsNull(marker.Data);
+                Assert.AreNotEqual(markerDirty, EditorUtility.GetDirtyCount(marker));
+                Assert.AreEqual(trackDirty, EditorUtility.GetDirtyCount(track));
+                Assert.AreEqual(timelineDirty, EditorUtility.GetDirtyCount(bells));
+                Assert.AreEqual(directorDirty, EditorUtility.GetDirtyCount(director));
+
+                int warmSamples = 0;
+                bool warm = TlPreview.Record(director, (_, _, _) => warmSamples++);
+                TlPreview.Clear();
+                Assert.IsFalse(TlPreview.Record(director, (_, _, _) => Assert.Fail("The cold preview started the successor.")));
+
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var set = entities.GetBuffer<TlTimelineSet>(actor, true);
+                Assert.AreEqual(1, set.Length);
+                var successor = set[0].Blob;
+                Assert.AreEqual(after.name, TlTimelineBlobs.NameOf(ref successor.Value));
+                Assert.IsFalse(entities.HasComponent<TlPlayOnAwake>(actor));
+                Assert.IsFalse(warm, "The warm preview kept the removed startup route.");
+                Assert.AreEqual(0, warmSamples);
+            }
+            finally
+            {
+                TlPreview.Clear();
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        static void CheckMarkerPreview(Dictionary<uint, int> ticks, uint transition)
+        {
+            Assert.AreEqual((int)transition + 1, ticks.Count);
+            for (uint tick = 0; tick < transition; tick++)
+                Assert.AreEqual(0, ticks[tick], "Muted marker route at tick " + tick);
+            Assert.AreEqual(11, ticks[transition], "The next route starts at its structural boundary.");
+        }
+
+        static PlayableDirector MarkerPreviewDirector(TimelineAsset timeline, UnityEngine.SceneManagement.Scene stage)
+        {
+            var holder = new GameObject("Marker-only start");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(holder, stage);
+            Assert.AreEqual(stage, holder.scene);
+            var director = holder.AddComponent<PlayableDirector>();
+            director.playableAsset = timeline;
+            director.playOnAwake = true;
+            return director;
+        }
+
+        void AddInertTimelineTrack(TimelineAsset timeline, bool? addMutedClip)
+        {
+            if (!addMutedClip.HasValue)
+                return;
+            var track = timeline.CreateTrack<TlTrack>(null, "Inert Tl track");
+            _made.Add(track);
+            if (!addMutedClip.Value)
+                return;
+            track.muted = true;
+            var data = new AutoKinds_ChimeClip_TlData { Rings = 19 };
+            track.Template = data.CreateDefault();
+            var clip = track.CreateClip<TlClip>();
+            _made.Add(clip.asset);
+            clip.start = 0;
+            clip.duration = .125;
+            ((TlClip)clip.asset).Data = data;
+        }
+
+        (TimelineAsset bells, TimelineAsset after) MarkerOnlyChain(bool muted, bool fixedLength)
+        {
+            var after = Timeline("After");
+            var track = after.CreateTrack<TlTrack>(null, "Chime");
+            _made.Add(track);
+            var data = new AutoKinds_ChimeClip_TlData { Rings = 11 };
+            track.Template = data.CreateDefault();
+            var clip = track.CreateClip<TlClip>();
+            _made.Add(clip.asset);
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = data;
+
+            var bells = Timeline("Bells");
+            if (fixedLength)
+            {
+                bells.durationMode = TimelineAsset.DurationMode.FixedLength;
+                bells.fixedDuration = .75;
+            }
+            bells.CreateMarkerTrack();
+            _made.Add(bells.markerTrack);
+            var settings = bells.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            _made.Add(settings);
+            settings.End = TlEnd.Next;
+            settings.Next = after;
+            settings.Channel = 2;
+            var marker = bells.markerTrack.CreateMarker<TlMarker>(.25);
+            _made.Add(marker);
+            marker.Data = new AutoKinds_Bell_TlMarkerData { Rings = 3 };
+            bells.markerTrack.muted = muted;
+            return (bells, after);
         }
 
         [TestCase("Push", "edited Push")]

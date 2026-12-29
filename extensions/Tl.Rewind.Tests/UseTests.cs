@@ -310,6 +310,44 @@ public sealed unsafe partial class UseTests
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Rewind(41));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void AgainRequiresOneForwardRecordAndThePresent(int mode)
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 50).Keep(game.Tallies).Keep(game.Bag);
+        for (var t = 0; t < 4; t++) { game.Step(t == 0); buffer.Record(); }
+        var right = game.Look();
+        var calls = 0;
+        void Step()
+        {
+            Assert.True(buffer.Repeating);
+            calls++;
+            if (mode == 1) return;
+            game.Step(false); buffer.Record();
+            if (mode == 2) { game.Step(false); buffer.Record(); }
+            if (mode == 3) Assert.True(buffer.GoTo(2));
+            if (mode == 0) Assert.True(buffer.GoTo(buffer.Latest));
+        }
+        if (mode == 0)
+        {
+            Assert.True(buffer.Again(3, Step));
+            Same(right, game.Look());
+        }
+        else Assert.Throws<InvalidOperationException>(() => buffer.Again(3, Step));
+        Assert.Equal(1, calls);
+        Assert.False(buffer.Repeating);
+        Assert.Equal(mode == 1 ? 3L : mode == 2 ? 5L : 4L, buffer.Latest);
+        Assert.Equal(mode == 3, buffer.Looking);
+        Assert.Equal(mode == 3 ? 2L : buffer.Latest, buffer.Now);
+        if (buffer.Looking) buffer.Return();
+        Assert.Equal(buffer.Latest, buffer.Now);
+        Assert.False(buffer.Looking);
+    }
+
     [Fact]
     public void TheParameterTableGoesBackToo()
     {

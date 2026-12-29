@@ -1291,6 +1291,186 @@ namespace DirectorExample
             }
         }
 
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void NativeDirectorAndForwardSeekRespectEachMarkersTrackMute(bool global, bool ordinary, bool parent)
+        {
+            WithMarkerMuteScene(global, ordinary, parent, scene =>
+            {
+                scene.Player.RebuildGraph();
+                scene.At(0);
+                scene.At(45);
+                Assert.AreEqual(global ? 0 : 3, scene.Bell.Rings, "Native Director evaluate crossed the global marker.");
+                scene.Host.Seek(0.9);
+                int middle = (global ? 0 : 3) + (parent ? 0 : 11);
+                Assert.AreEqual(middle, scene.Bell.Rings, "Forward seek crossed the nested track marker.");
+                scene.Host.Seek(1);
+                int all = middle + (ordinary ? 0 : 7);
+                Assert.AreEqual(all, scene.Bell.Rings, "Forward seek crossed the ordinary track marker.");
+                scene.Host.Seek(1);
+                Assert.AreEqual(all, scene.Bell.Rings, "A same-tick seek did not re-emit.");
+                scene.Host.Seek(0.5);
+                Assert.AreEqual(0, scene.Bell.Rings, "Rewind rebuilt the earlier position.");
+                scene.Host.Seek(1);
+                Assert.AreEqual(all, scene.Bell.Rings, "Forward seek replayed each enabled marker once.");
+            });
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void PortableJsonOmitsMutedMarkersAndRetainsTheEnabledTicks(bool global, bool ordinary, bool parent)
+        {
+            WithMarkerMuteScene(global, ordinary, parent, scene =>
+            {
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                var expected = new (uint Tick, int Rings)?[]
+                {
+                    global ? null : (TlTimelinePacker.Ticks(.75, rate), 3),
+                    parent ? null : (TlTimelinePacker.Ticks(.9, rate), 11),
+                    ordinary ? null : (rate, 7)
+                }.Where(item => item.HasValue).Select(item => item.Value).ToArray();
+                var directory = Path.Combine(Path.GetTempPath(), "tl-marker-mute-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    var assetDir = Path.Combine(directory, "asset");
+                    var actorDir = Path.Combine(directory, "actor");
+                    Check(TlExport.ExportJson(new[] { scene.Timeline }, assetDir).Single(), assetDir);
+                    Check(TlExport.ExportJson(new[] { scene.Player }, actorDir).Single(), actorDir);
+                }
+                finally
+                {
+                    if (Directory.Exists(directory)) Directory.Delete(directory, true);
+                }
+
+                void Check(string file, string folder)
+                {
+                    using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, file + ".json")));
+                    var rows = json.RootElement.TryGetProperty("markers", out var markers)
+                        ? markers.EnumerateArray().Select(marker => (
+                            marker.GetProperty("tick").GetUInt32(),
+                            marker.GetProperty("data").GetProperty("Rings").GetInt32())).ToArray()
+                        : Array.Empty<(uint, int)>();
+                    CollectionAssert.AreEqual(expected, rows);
+                }
+            });
+        }
+
+        [Test]
+        public void ExistingDirectorPreviewRebuildsWhenGlobalMarkerMuteChangesAtTheSameTick()
+        {
+            uint rate = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 120;
+                WithMarkerMuteScene(false, false, false, scene =>
+                {
+                    scene.Player.RebuildGraph();
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = true;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(18, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = false;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                });
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = rate;
+            }
+        }
+
+        [Test]
+        public void GlobalMarkerMutePreservesStoredRateAndTimelineSettings()
+        {
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            timeline.CreateMarkerTrack();
+            var track = timeline.markerTrack;
+            var bell = track.CreateMarker<TlMarker>(0.75);
+            bell.Data = new DirectorExample_Bell_TlMarkerData { Rings = 3 };
+            var settings = track.CreateMarker<TlTimelineSettings>(0);
+            settings.Channel = 2;
+            try
+            {
+                using var serialized = new SerializedObject(bell);
+                serialized.FindProperty("bakedRate").intValue = 120;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Check();
+                track.muted = true;
+                Check();
+                track.muted = false;
+                Check();
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+                Object.DestroyImmediate(bell);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate(timeline);
+            }
+
+            void Check()
+            {
+                Assert.AreEqual(120u, TlSequence.StoredRate(timeline));
+                Assert.AreSame(settings, TlDirectorTimelines.Settings(timeline));
+                Assert.AreEqual(2, settings.Channel);
+            }
+        }
+
+        static void WithMarkerMuteScene(bool global, bool ordinary, bool parent, Action<LiftScene> verify)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene(stage);
+                Assert.AreEqual(stage, scene.Root.scene);
+                scene.Timeline.name = "MarkerMuteLift";
+                var control = scene.Timeline.CreateTrack<TlTrack>(null, "Audible control");
+                control.Template = new Tl_Unity_Lift_TlData();
+                var clip = control.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 1.25;
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = 10 };
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single(item => item != control);
+                var group = scene.Timeline.CreateTrack<GroupTrack>(null, "Parent group");
+                var child = scene.Timeline.CreateTrack<TlTrack>(group, "Grouped markers");
+                child.Template = new Tl_Unity_Lift_TlData();
+                var groupedClip = child.CreateClip<TlClip>();
+                groupedClip.start = 0;
+                groupedClip.duration = 1.25;
+                ((TlClip)groupedClip.asset).Data = new Tl_Unity_Lift_TlData();
+                child.CreateMarker<TlMarker>(0.9).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+                try
+                {
+                    scene.Timeline.markerTrack.muted = global;
+                    track.muted = ordinary;
+                    group.muted = parent;
+                    Assert.AreEqual(parent, child.mutedInHierarchy);
+                    Assert.Contains(child, scene.Timeline.GetOutputTracks().ToArray());
+                    verify(scene);
+                }
+                finally
+                {
+                    scene.Timeline.DeleteTrack(group);
+                }
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         static float Run(LiftScene scene)
         {
             scene.At(0);

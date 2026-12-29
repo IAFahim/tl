@@ -109,6 +109,49 @@ namespace KindPure
             }
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void AgainRequiresOneForwardRecordAndThePresent(int mode)
+        {
+            using var host = new Host(40);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            ulong right = 0;
+            for (var t = 0; t < 4; t++) right = host.Tick();
+            var buffer = host.Buffer;
+            Assert.AreEqual(4, buffer.Latest);
+            var calls = 0;
+            void Step()
+            {
+                Assert.IsTrue(buffer.Repeating);
+                calls++;
+                if (mode == 1) return;
+                if (mode == 4) throw new ApplicationException("step failed");
+                host.Tick();
+                if (mode == 2) host.Tick();
+                if (mode == 3) Assert.IsTrue(buffer.GoTo(host.Entities, 2));
+                if (mode == 0) Assert.IsTrue(buffer.GoTo(host.Entities, buffer.Latest));
+            }
+            if (mode == 0)
+            {
+                Assert.IsTrue(buffer.Again(host.Entities, 3, Step));
+                Assert.AreEqual(right, host.Game.Hash());
+            }
+            else if (mode == 4) Assert.Throws<ApplicationException>(() => buffer.Again(host.Entities, 3, Step));
+            else Assert.Throws<InvalidOperationException>(() => buffer.Again(host.Entities, 3, Step));
+            Assert.AreEqual(1, calls);
+            Assert.IsFalse(buffer.Repeating);
+            Assert.AreEqual(mode == 1 || mode == 4 ? 3L : mode == 2 ? 5L : 4L, buffer.Latest);
+            Assert.AreEqual(mode == 3, buffer.Looking);
+            Assert.AreEqual(mode == 3 ? 2L : buffer.Latest, buffer.Now);
+            if (buffer.Looking) buffer.Return(host.Entities);
+            Assert.AreEqual(buffer.Latest, buffer.Now);
+            Assert.IsFalse(buffer.Looking);
+        }
+
         [Test]
         public void AGameThatNeverAsksForABufferGetsNone()
         {
