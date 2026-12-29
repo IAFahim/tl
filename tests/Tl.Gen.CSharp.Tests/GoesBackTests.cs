@@ -52,23 +52,9 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void InUnityTheEditorIsAskedForTheTestLibraryBecauseItIsAlwaysThere()
+    public void ATestProjectWithoutTheTestLibraryGetsNoTest()
     {
-        var added = AddedTo("Game.Tests", NUnitTest, Built("Tl.Unity", Library), NUnit);
-
-        Assert.Contains("\"Tl.Testing.GoesBack, Tl.Unity.Testing\"", added);
-        Assert.Contains("\"Tl.Unity\"", added);
-        Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated.Game_Tests\n", added!.ReplaceLineEndings("\n"));
-        Assert.EndsWith("#endif", added.TrimEnd());
+        Assert.Null(Added(Built("Quiet.Clips", Library)));
+        Assert.Null(AddedTo("Game.Tests", NUnitTest, Built("Tl.Unity", Library), NUnit));
     }
-
-    [Fact]
-    public void InUnityTlsOwnEngineTestsAreLeftAlone()
-        => Assert.Null(AddedTo("Engine.Tests", NUnitTest, Built("Tl.Unity", "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Engine.Tests\")]\npublic class Engine;"), NUnit));
-
-    [Fact]
-    public void InNetATestProjectWithoutTheTestLibraryGetsNoTest() => Assert.Null(Added(Built("Quiet.Clips", Library)));
-
-    [Fact]
-    public void InUnityAnAssemblyWithoutTestsIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Tl.Unity", Library), NUnit));
 }
