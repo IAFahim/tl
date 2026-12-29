@@ -17,6 +17,7 @@ internal interface IPairHelper
     ulong Key { get; }
     int ClipSize { get; }
     int TrackSize { get; }
+    object ZeroPayload();
     unsafe void CopyPayload(byte* dst, object box);
 }
 
@@ -27,12 +28,14 @@ internal sealed class PairHelper<TTrack, TClip> : IPairHelper
     public ulong Key => Keying.Of(Keying.StableName(typeof(TTrack)) + "\0" + Keying.StableName(typeof(TClip)));
     public int ClipSize => Unsafe.SizeOf<TClip>();
     public int TrackSize => Unsafe.SizeOf<TTrack>();
+    public object ZeroPayload() => default(TClip);
     public unsafe void CopyPayload(byte* dst, object box) => *(TClip*)dst = (TClip)box;
 }
 
 internal interface ITypeHelper
 {
     int Size { get; }
+    object Zero();
     unsafe void CopyTo(byte* dst, object box);
     unsafe object Read(byte* source);
 }
@@ -41,6 +44,7 @@ internal sealed class TypeHelper<T> : ITypeHelper
     where T : unmanaged
 {
     public int Size => Unsafe.SizeOf<T>();
+    public object Zero() => default(T);
     public unsafe void CopyTo(byte* dst, object box) => *(T*)dst = (T)box;
     public unsafe object Read(byte* source) => *(T*)source;
 }
@@ -1433,7 +1437,7 @@ internal ref struct Walker
         pair.EnsurePool(pair.ClipSize);
         clip.PayloadOffset = pair.PoolLength;
         pair.PoolLength += pair.ClipSize;
-        var box = Activator.CreateInstance(pair.ClipType)!;
+        var box = pair.Helper.ZeroPayload();
         var err = deferred
             ? TimelineBakerFast.PopulateSliceUtf8(_utf8, clip.DataStart, clip.DataEnd, pair.Fields, box, pair.ClipType, contextName, _doc.Manifest)
             : TimelineBakerFast.PopulateObject(ref _r, pair.Fields, box, pair.ClipType, contextName, _utf8, 0, checkDup: true, _scopes, _doc.Manifest);
@@ -1704,7 +1708,7 @@ internal static class TimelineBakerFastCore
             {
                 var helper = TimelineBakerFast.HelperFor(trackType);
                 info.TrackBytes = new byte[helper.Size];
-                var box = Activator.CreateInstance(trackType)!;
+                var box = helper.Zero();
                 var err = TimelineBakerFast.PopulateSliceUtf8(doc.Utf8, info.DataStart, info.DataEnd, TimelineBakerFast.TableFor(trackType), box, trackType, contextName, doc.Manifest);
                 if (err != null)
                     throw new BakeDiagnosticException(err);
@@ -1801,7 +1805,7 @@ internal static class TimelineBakerFastCore
             if (authored)
             {
                 var contextName = $"clip {clip.ClipIndex} on track {ti} ({pair.ClipType.Name})";
-                var box = Activator.CreateInstance(pair.ClipType)!;
+                var box = pair.Helper.ZeroPayload();
                 clip.PopulateError = TimelineBakerFast.PopulateSliceUtf8(doc.Utf8, clip.DataStart, clip.DataEnd, pair.Fields, box, pair.ClipType, contextName, doc.Manifest);
                 if (clip.PopulateError != null)
                     throw new BakeDiagnosticException(clip.PopulateError);
@@ -1841,7 +1845,7 @@ internal static class TimelineBakerFastCore
                     marker.Payload = new byte[helper.Size];
                 if (marker.DataCaptured)
                 {
-                    var box = Activator.CreateInstance(resolved)!;
+                    var box = helper.Zero();
                     var err = TimelineBakerFast.PopulateSliceUtf8(doc.Utf8, marker.DataStart, marker.DataEnd, TimelineBakerFast.TableFor(resolved), box, resolved, $"{ctx} ({resolved.Name})", doc.Manifest);
                     if (err != null) throw new BakeDiagnosticException(err);
                     unsafe { fixed (byte* dst = marker.Payload) helper.CopyTo(dst, box); }

@@ -1408,7 +1408,7 @@ internal sealed unsafe class SimdWalker
         il.Emit(OpCodes.Conv_I);
         il.Emit(OpCodes.Ret);
         var offsetOf = (FieldOffsetDelegate)method.CreateDelegate(typeof(FieldOffsetDelegate));
-        object probe = Activator.CreateInstance(declaring)!;
+        object probe = TimelineBakerFast.HelperFor(declaring).Zero();
         return (int)offsetOf(probe);
     }
 
