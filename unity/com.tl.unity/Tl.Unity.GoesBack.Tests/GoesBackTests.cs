@@ -75,7 +75,7 @@ namespace GoesBackTests
                 if (neighbor) stage.Spawn("Neighbor", typeof(BeepingNeighbor), typeof(TimelineEvent<Beep>));
                 else stage.Entities.AddBuffer<TimelineEvent<Beep>>(stage.Player).Add(new TimelineEvent<Beep>
                 {
-                    Record = new EventRecord<Beep>(default, 0, 0, new Beep { Code = 3 })
+                    Record = new global::Tl.EventRecord<Beep>(default, 0, 0, new Beep { Code = 3 })
                 });
                 stage.Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent });
             }, new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<Beep>)));
