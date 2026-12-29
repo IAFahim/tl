@@ -68,7 +68,13 @@ namespace Tl.Unity
                     continue;
                 var slots = new PlaybackSlots(manager.GetBuffer<Playback>(target), entry.Entity, closed, manager.GetBuffer<PlaybackSideState>(target));
                 global::Tl.PlaybackRules.Apply(ref slots, view.Timelines, view.TimelineCount, entry.Op, entry.Timeline, entry.At, entry.InstanceKey);
-                if (entry.Op == global::Tl.RequestOp.Reset) manager.GetBuffer<Playback>(target).Clear();
+                if (entry.Op == global::Tl.RequestOp.Reset)
+                {
+                    manager.GetBuffer<Playback>(target).Clear();
+                    var keep = closed.Length;
+                    while (keep > 0 && closed[keep - 1].Entity == entry.Entity) keep--;
+                    if (keep != closed.Length) closed.ResizeUninitialized(keep);
+                }
                 manager.GetBuffer<TimelineRequest>(target).Clear();
             }
             if (closed.Length == 0)

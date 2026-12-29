@@ -182,6 +182,19 @@ public unsafe struct ClosingList
         list->_items[list->_count++] = new() { Entity = entity, Slot = slot, Playback = playback };
     }
 
+    internal static void ResetEntity(ClosingList* list, int entity)
+    {
+        var kept = 0;
+        for (var i = 0; i < list->_count; i++)
+        {
+            var item = list->_items[i];
+            if (item.Entity == entity) continue;
+            if (kept != i) list->_items[kept] = item;
+            kept++;
+        }
+        list->_count = kept;
+    }
+
     public static void Clear(ClosingList* list) => list->_count = 0;
 
     public static ClosingList* Create() => Zeroed<ClosingList>(1);

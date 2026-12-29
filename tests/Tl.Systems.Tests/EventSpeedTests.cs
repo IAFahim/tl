@@ -189,6 +189,117 @@ public sealed class EventSpeedTests
                 return [dings.Count, dongs.Count, hums.Count, .. chime.Select(static c => c.Count)];
             }
 
+
+            public static string[] ResetAfterQueuedClose(byte[] library, int oldCount, bool parallel, bool hasOldOccupant, bool reset, bool stopBeforeReset)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(66, 1, 255) { KeepHandovers = true };
+                using var store = new KindStore(world, players);
+                using var workers = new TlWorkers(2);
+                using var dings = new Events<Speedy.Ding>(8);
+                using var dongs = new Events<Speedy.Dong>(8);
+                using var hums = new Events<Speedy.Hum>(8);
+                var columns = new Speedy.Chime[66];
+                const int row = 32, before = 1, after = 65, neighbor = 63;
+                players.Start(before, 3, 0, 51);
+                players.Start(after, 3, 0, 52);
+                players.Start(neighbor, 3, 0, 53);
+                for (var slot = 0; hasOldOccupant && slot < oldCount; slot++) players.Start(row, 1, 0, (uint)(1000 + slot));
+                var taps = store.Pulses<int>("Speedy.ChimeKind");
+                for (var step = 0; step < 4; step++)
+                {
+                    if (step == 1 && hasOldOccupant) players.SetSpeed(row, 1, 48);
+                    Run();
+                    dings.Drain();
+                    dongs.Drain();
+                    hums.Drain();
+                }
+                if (hasOldOccupant) taps.To(row, 100000);
+                if (hasOldOccupant && stopBeforeReset) world.Requests(players).For(row, -1).StopAll();
+                players.StopAll(before);
+                players.StopAll(after);
+                if (reset)
+                {
+                    players.Reset(row);
+                    columns[row].Count = 177;
+                }
+                players.Start(row, 2, 0, 71);
+                players.Start(row, 2, 3, 72);
+                players.SetSpeed(row, 2, 32);
+                var trace = new System.Collections.Generic.List<string>();
+                var oldEnds = 0;
+                for (var step = 0; step < 12; step++)
+                {
+                    if (step != 0) taps.To(row, step);
+                    Run();
+                    var starts = dings.Drain().ToArray();
+                    var ends = dongs.Drain().ToArray();
+                    var active = hums.Drain().ToArray();
+                    oldEnds += ends.Count(e => e.Entity.Index == row && e.Value.Rings == 101);
+                    if (step == 0 && (ends.Count(e => e.Entity.Index == before && e.Value.Rings == 301) != 1
+                        || ends.Count(e => e.Entity.Index == after && e.Value.Rings == 301) != 1))
+                        throw new System.InvalidOperationException("another row lost its StopAll end callback");
+                    trace.Add(string.Join(",", starts.Select(e => (e.Entity.Index, e.Slot, e.Value.Rings))) + " / "
+                        + string.Join(",", ends.Select(e => (e.Entity.Index, e.Slot, e.Value.Rings))) + " / "
+                        + string.Join(",", active.Select(e => (e.Entity.Index, e.Slot, e.Value.Rings, e.Value.Tick))) + " / "
+                        + columns[row].Count + " / " + columns[neighbor].Count + " / " + players.CountOf(row));
+                }
+                trace.Insert(0, "oldEnds=" + oldEnds);
+                return trace.ToArray();
+
+                void Run()
+                {
+                    if (parallel) world.Tick(players, true, workers);
+                    else world.Tick(players);
+                    var system = new Tl.Generated.TlAuto_Speedy { Chime = columns, Ding = dings.Writer, Dong = dongs.Writer, Hum = hums.Writer };
+                    if (parallel) system.Run(world, players, true, workers);
+                    else system.Run(world, players);
+                }
+            }
+
+            public static unsafe bool ClosingLifecycle(byte[] library)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(66, 1, 0);
+                using var image = new PlaybackImage();
+                foreach (var row in new[] { 1, 32, 65 })
+                    for (var slot = 0; slot < 2; slot++) players.Start(row, 1, 0, (uint)(row * 10 + slot + 1));
+                world.ApplyRequests(players);
+                world.Advance(players);
+                foreach (var row in new[] { 65, 32, 1 }) players.StopAll(row);
+                world.ApplyRequests(players);
+                var original = Closing();
+                if (original.Length != 6 || !original.Select(x => x.Row).SequenceEqual(new[] { 1, 1, 32, 32, 65, 65 })) return false;
+                players.Save(image);
+                var expected = original.Where(x => x.Row != 32).ToArray();
+                for (var pass = 0; pass < 2; pass++)
+                {
+                    players.Reset(32);
+                    world.ApplyRequests(players);
+                    if (!Closing().SequenceEqual(expected)) return false;
+                    players.Restore(image);
+                    if (!Closing().SequenceEqual(original)) return false;
+                }
+                players.Reset(32);
+                players.Start(32, 2, 0, 19);
+                players.StopAll(32);
+                world.ApplyRequests(players);
+                var closed = Closing();
+                return closed.Length == expected.Length + 1 && closed.Take(expected.Length).SequenceEqual(expected)
+                    && closed[closed.Length - 1].Row == 32 && closed[closed.Length - 1].Timeline == 2;
+
+                (int Row, int Slot, ushort Timeline, ushort Tick)[] Closing()
+                {
+                    var values = new (int, int, ushort, ushort)[players.Closing->Count];
+                    for (var k = 0; k < values.Length; k++)
+                    {
+                        players.Closing->Get(k, out var row, out var slot, out var playback);
+                        values[k] = (row, slot, playback.Timeline, playback.Tick);
+                    }
+                    return values;
+                }
+            }
+
             public static bool ParallelFailure(byte[] library)
             {
                 using var world = new TimelineWorld(library);
@@ -237,6 +348,31 @@ public sealed class EventSpeedTests
     }
 
     static readonly Lazy<Built> Assemblies = new(Build);
+
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(5, true)]
+    [InlineData(65, true)]
+    public void ResetDropsEndsCollectedEarlierInTheSameTickButNotOtherRows(int oldCount, bool parallel)
+    {
+        var library = Chimes((80, [(0, 80, 101)]), (14, [(0, 4, 7), (5, 7, 8), (7, 14, 9)]), (120, [(0, 120, 301)]));
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("ResetAfterQueuedClose")!;
+        string[] Play(bool hasOld, bool reset, bool stop) => (string[])host.Invoke(null, [library, oldCount, parallel, hasOld, reset, stop])!;
+        var expected = Play(false, true, true);
+        Assert.Equal("oldEnds=0", expected[0]);
+        Assert.Equal(expected, Play(true, true, false));
+        Assert.Equal(expected, Play(true, true, true));
+        Assert.Equal("oldEnds=" + oldCount, Play(true, false, true)[0]);
+    }
+
+    [Fact]
+    public void ResetFiltersOnlyTheReusedRowFromClosingImagesAndKeepsALaterClose()
+    {
+        var library = Chimes((80, [(0, 80, 101)]), (14, [(0, 14, 7)]));
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("ClosingLifecycle")!;
+        Assert.True((bool)host.Invoke(null, [library])!);
+    }
 
     static readonly (uint Start, uint End)[] Clips = [(5, 7), (7, 8), (8, 11), (12, 13), (13, 16)];
 
