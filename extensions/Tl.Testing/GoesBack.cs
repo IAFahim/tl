@@ -13,10 +13,10 @@ namespace Tl.Testing
         public static IReadOnlyList<string> Cases(Assembly tests)
             => new[] { EveryClipHasAProof }.Concat(Samples(tests).Select(NameOf)).ToList();
 
-        public static void Prove(Assembly tests, string name)
+        public static void Prove(Assembly tests, string name, params string[] libraries)
         {
             var found = name == EveryClipHasAProof
-                ? Missing(Libraries.Of(tests), Libraries.WithSamples(tests).SelectMany(Samples))
+                ? Missing(Libraries.Of(tests, libraries), Libraries.WithSamples(tests).SelectMany(Samples))
                 : Check(Samples(tests).First(sample => NameOf(sample) == name));
             if (found.Count > 0) throw new DoesNotGoBackException(string.Join("\n", found));
         }

@@ -12,7 +12,7 @@
   "includePlatforms": ["Editor"],
   "allowUnsafeCode": true,
   "autoReferenced": false,
-  "defineConstraints": ["UNITY_INCLUDE_TESTS", "TL_ENTITIES"],
+  "defineConstraints": ["TL_ENTITIES"],
   "versionDefines": [
     {
       "name": "com.unity.entities",

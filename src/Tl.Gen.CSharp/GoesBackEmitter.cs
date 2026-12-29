@@ -1,6 +1,6 @@
 namespace Tl.Gen.CSharp;
 
-public static class GoesBackEmitter
+static class GoesBackEmitter
 {
     public const string File = "Tl.EveryClipGoesBack.g.cs";
 
@@ -15,6 +15,7 @@ public static class GoesBackEmitter
     {
         var rules = compilation.GetTypeByMetadataName("Tl.Testing.GoesBack");
         if (rules is null || SymbolEqualityComparer.Default.Equals(rules.ContainingAssembly, compilation.Assembly)) return null;
+        var libraries = string.Concat(compilation.SourceModule.ReferencedAssemblySymbols.Where(static one => one.Modules.Any(static module => module.ReferencedAssemblies.Any(static name => name.Name == "Tl.Core"))).Select(static one => $", \"{one.Name}\""));
         foreach (var (marker, onClass, onMethod, cases) in Frameworks)
             if (compilation.GetTypeByMetadataName(marker) is not null)
                 return $$"""
@@ -27,7 +28,7 @@ public static class GoesBackEmitter
                             public static {{string.Format(cases, "global::Tl.Testing.GoesBack.Cases(typeof(EveryClipGoesBack).Assembly)")}}
 
                             {{onMethod}}
-                            public void Forward_and_back(string clip) => global::Tl.Testing.GoesBack.Prove(typeof(EveryClipGoesBack).Assembly, clip);
+                            public void Forward_and_back(string clip) => global::Tl.Testing.GoesBack.Prove(typeof(EveryClipGoesBack).Assembly, clip{{libraries}});
                         }
                     }
                     """;

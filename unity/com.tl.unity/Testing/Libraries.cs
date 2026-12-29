@@ -11,8 +11,8 @@ namespace Tl.Testing
     {
         const string Core = "Tl.Core";
 
-        public static IEnumerable<Assembly> Of(Assembly tests)
-            => Loaded(References(tests).Append(tests.GetName().Name)).Where(library => library == tests || UsesTl(library) && IsYours(library));
+        public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
+            => Loaded(References(tests).Concat(referenced).Append(tests.GetName().Name)).Where(library => library == tests || UsesTl(library) && IsYours(library));
 
         public static IEnumerable<Assembly> WithSamples(Assembly tests)
             => CurrentAssemblies.GetLoadedAssemblies().Where(one => one == tests || References(one).Contains(typeof(GoesBack).Assembly.GetName().Name));

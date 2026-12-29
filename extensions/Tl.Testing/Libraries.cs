@@ -5,10 +5,10 @@ namespace Tl.Testing;
 
 static class Libraries
 {
-    public static IEnumerable<Assembly> Of(Assembly tests)
+    public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
     {
         var packages = FromPackages();
-        return Behind([tests]).Where(library => library == tests || !packages.Contains(library.GetName().Name!));
+        return Behind([tests, .. referenced.Select(Assembly.Load)]).Where(library => library == tests || !packages.Contains(library.GetName().Name!));
     }
 
     public static IEnumerable<Assembly> WithSamples(Assembly tests)
