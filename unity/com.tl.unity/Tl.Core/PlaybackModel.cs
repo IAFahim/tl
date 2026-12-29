@@ -511,7 +511,6 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void ResetEntity(int entity)
     {
-        ClosingList.ResetEntity(_closing, entity);
         _kinds?.ResetEntity(entity);
         var slots = SlotsOf(entity);
         for (var i = 0; i < _counts[entity]; i++) if ((slots[i].Flags & HasSideState) != 0) ClearSlot(entity, i);

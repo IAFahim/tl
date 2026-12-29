@@ -300,6 +300,83 @@ public sealed class EventSpeedTests
                 }
             }
 
+            public static unsafe bool ResetPrefixLaw(byte[] library)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(97, 4, 0);
+                using var image = new PlaybackImage();
+                var rows = Enumerable.Range(0, 97).OrderBy(row => row * 71 % 97).ToArray();
+                foreach (var row in rows)
+                    for (var slot = 0; slot < 2; slot++) players.Start(row, 1, 0, (uint)(slot + 1));
+                world.ApplyRequests(players);
+                world.Advance(players);
+                foreach (var group in rows.Chunk(7))
+                {
+                    foreach (var row in group) players.StopAll(row);
+                    world.ApplyRequests(players);
+                }
+                var original = Closing();
+                if (original.Length != 194 || original.Select(x => x.Row).SequenceEqual(original.Select(x => x.Row).OrderBy(row => row))) return false;
+                var reset = rows.Where(row => row % 3 != 1).ToHashSet();
+                var expected = original.Where(x => !reset.Contains(x.Row)).Concat(reset.OrderBy(row => row).Select(row => (row, 0, (ushort)2, (ushort)0))).ToArray();
+                players.Save(image);
+                for (var repeat = 0; repeat < 3; repeat++)
+                {
+                    players.Restore(image);
+                    if (!Closing().SequenceEqual(original)) return false;
+                    foreach (var row in rows)
+                    {
+                        if (!reset.Contains(row)) continue;
+                        players.Reset(row);
+                        players.Start(row, 2, 0, 3);
+                        players.StopAll(row);
+                        players.Reset(row);
+                        players.Start(row, 2, 0, 4);
+                        players.StopAll(row);
+                    }
+                    world.ApplyRequests(players);
+                    if (!Closing().SequenceEqual(expected)) return false;
+                }
+                return true;
+
+                (int Row, int Slot, ushort Timeline, ushort Tick)[] Closing()
+                {
+                    var values = new (int, int, ushort, ushort)[players.Closing->Count];
+                    for (var k = 0; k < values.Length; k++)
+                    {
+                        players.Closing->Get(k, out var row, out var slot, out var playback);
+                        values[k] = (row, slot, playback.Timeline, playback.Tick);
+                    }
+                    return values;
+                }
+            }
+
+            public static unsafe bool ResetCapacity(byte[] library)
+            {
+                foreach (var slots in new[] { 8, 16, 64 })
+                {
+                    using var world = new TimelineWorld(library);
+                    using var players = new PlaybackTable(3, 4, 0);
+                    for (var slot = 0; slot < slots; slot++) players.Start(1, 1, 0, (uint)(slot + 1));
+                    world.ApplyRequests(players);
+                    world.Advance(players);
+                    players.StopAll(1);
+                    world.ApplyRequests(players);
+                    var capacity = Capacity();
+                    if (players.Closing->Count != slots || capacity != slots) return false;
+                    players.Reset(1);
+                    players.Start(2, 2, 0, 1);
+                    players.StopAll(2);
+                    world.ApplyRequests(players);
+                    if (players.Closing->Count != 1 || Capacity() != capacity) return false;
+                    players.Closing->Get(0, out var row, out var closedSlot, out var playback);
+                    if (row != 2 || closedSlot != 0 || playback.Timeline != 2 || playback.Tick != 0) return false;
+
+                    int Capacity() => (int)typeof(ClosingList).GetField("_capacity", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(*players.Closing)!;
+                }
+                return true;
+            }
+
             public static bool ParallelFailure(byte[] library)
             {
                 using var world = new TimelineWorld(library);
@@ -371,6 +448,22 @@ public sealed class EventSpeedTests
     {
         var library = Chimes((80, [(0, 80, 101)]), (14, [(0, 14, 7)]));
         var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("ClosingLifecycle")!;
+        Assert.True((bool)host.Invoke(null, [library])!);
+    }
+
+    [Fact]
+    public void ResetPreservesUnsortedEarlierClosuresAndEachLastReplacementClose()
+    {
+        var library = Chimes((80, [(0, 80, 101)]), (14, [(0, 14, 7)]));
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("ResetPrefixLaw")!;
+        Assert.True((bool)host.Invoke(null, [library])!);
+    }
+
+    [Fact]
+    public void ResetReclaimsFullClosingCapacityBeforeAppendingTheNewRowClose()
+    {
+        var library = Chimes((80, [(0, 80, 101)]), (14, [(0, 14, 7)]));
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("ResetCapacity")!;
         Assert.True((bool)host.Invoke(null, [library])!);
     }
 

@@ -41,6 +41,8 @@ public unsafe struct RequestQueue
     RequestRecord* _items;
     int _count, _capacity, _sequence;
     RequestRecord* Scratch => _items + _capacity;
+    internal struct ResetRow { public int Entity, Present; }
+    internal ResetRow* ResetRows => (ResetRow*)Scratch;
 
     public int Count => _count;
     public ref readonly RequestRecord Item(int index) => ref _items[index];
@@ -55,6 +57,19 @@ public unsafe struct RequestQueue
     }
 
     public static void SortStable(RequestQueue* queue) => SortWith(queue->_items, queue->_count, queue->Scratch);
+
+    internal static int FindResets(RequestQueue* queue, int start)
+    {
+        var rows = queue->ResetRows;
+        var count = 0;
+        for (var i = start; i < queue->_count; i++)
+        {
+            ref readonly var record = ref queue->_items[i];
+            if (record.Op == RequestOp.Reset && (count == 0 || rows[count - 1].Entity != record.Entity))
+                rows[count++] = new() { Entity = record.Entity };
+        }
+        return count;
+    }
 
     public static void Sort(RequestRecord* items, int count, RequestRecord* scratch) => SortWith(items, count, scratch);
 
@@ -182,8 +197,32 @@ public unsafe struct ClosingList
         list->_items[list->_count++] = new() { Entity = entity, Slot = slot, Playback = playback };
     }
 
-    internal static void ResetEntity(ClosingList* list, int entity)
+    internal static void FindPrior(ClosingList* list, int prefix, RequestQueue.ResetRow* rows, int count)
     {
+        if (count == 1) { rows[0].Present = 1; return; }
+        for (var i = 0; i < prefix; i++)
+        {
+            var entity = list->_items[i].Entity;
+            if (entity < rows[0].Entity || entity > rows[count - 1].Entity) continue;
+            var lo = 0;
+            var hi = count;
+            while (lo < hi)
+            {
+                var mid = lo + ((hi - lo) >> 1);
+                if (rows[mid].Entity == entity) { rows[mid].Present = 1; break; }
+                if (rows[mid].Entity < entity) lo = mid + 1;
+                else hi = mid;
+            }
+        }
+    }
+
+    internal static void ResetEntity(ClosingList* list, int entity, bool prior)
+    {
+        if (!prior)
+        {
+            while (list->_count != 0 && list->_items[list->_count - 1].Entity == entity) list->_count--;
+            return;
+        }
         var kept = 0;
         for (var i = 0; i < list->_count; i++)
         {
