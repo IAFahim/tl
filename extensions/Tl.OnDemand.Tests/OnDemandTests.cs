@@ -407,6 +407,8 @@ public sealed unsafe class OnDemandTests
         Assert.Equal(expected, ShieldOf(table));
         var forecast = ShieldOf(table, ahead: 1);
         table.Tick();
+        var shield = table.Reader<Shield>()[0];
+        Assert.Equal(expected, (shield.Strength, BitConverter.SingleToInt32Bits(shield.Glow), shield.Up));
         Assert.Equal((expected, expected), (forecast, ShieldOf(table)));
     }
 

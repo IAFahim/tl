@@ -9,7 +9,8 @@ internal unsafe struct Elapsed
     public Playback* Slots;
     public int Count;
     public Pieces Pieces;
-    public int Ticks, Segment;
+    public int Ticks, Segment, Entity;
+    public SparseRows<Side> Side;
     public byte* Memos;
     public bool Keep, Rated;
 
@@ -27,7 +28,7 @@ internal unsafe struct Elapsed
         for (var i = pieces.Slot; i < Count; i++)
         {
             var before = pieces.Count;
-            if (Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags)) Motion.Path(in Slots[i], i, Motion.Crossings(in Slots[i], pieces.Ticks), ref pieces);
+            if (Slots[i].Timeline != 0 && PlaybackRules.Moves(Slots[i].Flags)) Motion.Path(in Slots[i], i, Motion.Crossings(in Slots[i], pieces.Ticks), ref pieces);
             if (pieces.Count <= last) continue;
             (pieces.Slot, pieces.Before) = (i, before);
             break;
@@ -58,7 +59,7 @@ internal unsafe struct Elapsed
                 if (p->Laps == 0 || (quiet = plan->QuietAt(p->Row, duration - 1)) < 0) continue;
                 back = p->To + duration - quiet;
             }
-            best = Math.Max(best, Motion.TickOf(in Slots[p->Slot], p->Crossed - back));
+            best = Math.Max(best, PlaybackRules.CrossingTick(in Slots[p->Slot], p->Crossed - back));
         }
         return best;
     }
@@ -70,7 +71,7 @@ internal unsafe struct Elapsed
             var s = KindRules.SetterDirection(Slots[i], plan->Sets);
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
-            if (Motion.Moves(s.Flags))
+            if (PlaybackRules.Moves(s.Flags))
             {
                 var until = Motion.Crossings(in s, Ticks);
                 for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
@@ -82,6 +83,9 @@ internal unsafe struct Elapsed
                     at = place.To;
                 }
             }
+            else if (plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules) &&
+                KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, i)).History.Predecessor))
+                (row, at) = (s.Timeline - 1, s.Tick);
             if (plan->Has(row) && plan->Lasts[plan->Find(row, at)].Spans != 0) return false;
         }
         return true;
@@ -91,7 +95,7 @@ internal unsafe struct Elapsed
     {
         long depth = 1;
         for (var i = 0; Rated && i < Count; i++)
-            if (Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
+            if (Slots[i].Timeline != 0 && PlaybackRules.Moves(Slots[i].Flags))
                 depth = Math.Max(depth, Motion.Crossings(in Slots[i], (int)tick) - Motion.Crossings(in Slots[i], (int)tick - 1));
         return depth;
     }
@@ -100,7 +104,7 @@ internal unsafe struct Elapsed
     {
         place = default;
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return false;
+        if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return false;
         var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
         return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
     }
@@ -134,7 +138,7 @@ internal unsafe struct Elapsed
     public readonly void Legs(KindPlan* plan, int slot, long start, int ticks, Leg* legs, ref int count)
     {
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return;
+        if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return;
         var facts = Motion.Facts[s.Timeline - 1];
         var row = Motion.RowOf(in s);
         if (!plan->Has(row) && (facts.Loop != 0 || facts.Next == 0)) return;
@@ -336,7 +340,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var i = 0; In->Rated && i < In->Count; i++)
         {
             ref readonly var s = ref In->Slots[i];
-            if (s.Rate != 0 && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
+            if (s.Rate != 0 && s.Timeline != 0 && PlaybackRules.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
         }
         return Race(after, until, ref sum);
     }

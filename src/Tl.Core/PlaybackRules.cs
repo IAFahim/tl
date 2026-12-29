@@ -78,6 +78,22 @@ public static unsafe class PlaybackRules
     [MethodImpl(Inline)]
     internal static bool Owing(in Playback slot) => slot.Rate != 0 && (slot.Phase & Owes) != 0;
 
+    [MethodImpl(Inline)]
+    internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
+
+    internal static long CrossingTick(in Playback slot, long crossing)
+        => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
+
+    internal static int SideDue(in Playback slot)
+    {
+        if (slot.Timeline == 0) return 0;
+        var flags = slot.Flags;
+        if ((flags & Parked) == StartPending || (flags & (ReenterPending | Began)) == ReenterPending || Resumes(flags, true)) return 1;
+        var owes = Owing(in slot);
+        return Moves(flags) && (owes || (flags & (PF.Reverse | HasSideState)) == (PF.Reverse | HasSideState))
+            ? (int)Math.Min(CrossingTick(in slot, owes ? 1 : Math.Max(1, (int)slot.Tick)), int.MaxValue) : 0;
+    }
+
     internal static void Forgive(ref Playback slot)
     {
         if (Once(in slot)) (slot.Rate, slot.Phase) = (0, 0);

@@ -847,6 +847,13 @@ namespace PackedRows
 
         [Test]
         public void ASetterOnlySamplesAPredecessorThatTheEntityStillReaches([Values] bool dense)
+            => ASetterIgnoresAnUnreachablePredecessor<PlainKindActive>(dense);
+
+        [Test]
+        public void ASetterIgnoresAPredecessorMissingAnEntryBuffer([Values] bool dense)
+            => ASetterIgnoresAnUnreachablePredecessor<PlainKindEntry>(dense);
+
+        static void ASetterIgnoresAnUnreachablePredecessor<T>(bool dense) where T : unmanaged
         {
             var bytes = Rings(true, ("first", 3, false, "second", new[] { (0, 3, 2) }),
                 ("second", 4, false, null, new[] { (0, 4, 7) }));
@@ -856,12 +863,12 @@ namespace PackedRows
             Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
             Assert.AreEqual((1792, 1792), (game.Shown(0).Item1, game.Shown(1).Item1));
 
-            game.Entities.RemoveComponent<PlainKindActive>(game.Rows[0]);
+            game.Entities.RemoveComponent<T>(game.Rows[0]);
             StepWithPackedTables(game, false);
             Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
             var valuesAtTheBoundary = (game.Shown(0).Item1, game.Shown(1).Item1);
             StepWithPackedTables(game, false);
-            Assert.IsFalse(game.Entities.HasComponent<PlainKindActive>(game.Rows[0]));
+            Assert.IsFalse(game.Entities.HasComponent<T>(game.Rows[0]));
             Assert.AreEqual((0, 1), ((int)game.Playing(0), (int)game.Playing(1)));
             Assert.AreEqual((0, 514), valuesAtTheBoundary);
         }

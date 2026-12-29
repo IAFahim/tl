@@ -137,7 +137,7 @@ namespace Tl.Gen.Unity
             {
                 var name = kinds[k].Name;
                 W(writer, "var __kid" + k + " = KindSlot_" + k + " != 0 ? KindSlot_" + k + " - 2 : Index.KindOf(" + KindId(kinds[k].Key) + ");");
-                W(writer, "var __has" + k + " = __kid" + k + " >= 0 && chunk.Has(ref " + name + "EntryHandle);");
+                W(writer, "var __has" + k + " = __kid" + k + " >= 0 && chunk.Has(ref " + name + "EntryHandle) && chunk.Has(ref " + name + "ActiveHandle);");
                 W(writer, "var __a" + k + " = __has" + k + " ? chunk.GetEnableableBits(ref " + name + "ActiveHandle) : default;");
                 W(writer, "var __e" + k + " = __has" + k + " ? chunk.GetEnableableBits(ref " + name + "EnabledHandle) : default;");
             }

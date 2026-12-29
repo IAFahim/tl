@@ -202,7 +202,21 @@ namespace Tl.Unity
         {
             if (!chunk.Has(ref handle)) return 0;
             var side = new PlaybackSideRows { Buffer = chunk.GetBufferAccessor(ref handle)[row] };
-            return side.HistoryOf(slot, Publication, in chunk, entities, row).Predecessor;
+            var predecessor = side.HistoryOf(slot, Publication, in chunk, entities, row).Predecessor;
+            if ((uint)(predecessor - 1) >= (uint)TimelineCount) return 0;
+            var required = Closure[predecessor - 1];
+            if (required == 0) return predecessor;
+            if (Work == null) return 0;
+            var handles = &Work->ReachHandles;
+            if ((required & ~handles->Mapped) != 0) return 0;
+            for (; required != 0; required &= required - 1)
+            {
+                var kind = global::Unity.Mathematics.math.tzcnt(required);
+                var entry = *KindHandleSet.Entry(handles, kind);
+                var active = *KindHandleSet.Active(handles, kind);
+                if (!chunk.Has(ref entry) || !chunk.Has(ref active)) return 0;
+            }
+            return predecessor;
         }
 
         public global::Tl.LibraryKind* Kind(int kind) => Sec.Kinds + kind;
