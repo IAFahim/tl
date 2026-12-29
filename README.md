@@ -269,7 +269,7 @@ Any code can send any verb to any entity: a healer's cast event starts "healing_
 
 ## Prove that your clips go back
 
-A clip that forgets to undo itself looks fine until a player rewinds. So tl adds a test that plays every clip forward and back and compares the whole game after every tick. In Unity every test assembly that uses tl gets it, and in .NET every test project that references `Tl.Testing`. It fails when a clip leaves something behind, and when a clip has no sample. [Prove that your clips go back](https://github.com/IAFahim/tl/blob/main/docs/going-back-tests.md) shows how to write a sample, for .NET and Unity.
+A clip that forgets to undo itself looks fine until a player rewinds. When a test project references tl's test library, tl adds a test that plays every clip forward and back and compares the whole game after every tick. It fails when a clip leaves something behind, and when a clip has no sample. [Prove that your clips go back](https://github.com/IAFahim/tl/blob/main/docs/going-back-tests.md) shows how to write a sample, for .NET and Unity.
 
 ## Generated reports
 
