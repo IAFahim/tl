@@ -44,7 +44,7 @@ HitClip played backward:
 When nobody wrote a sample for a clip:
 
 ```
-Nothing proves that HealClip goes back. Add this to a test class and name what the clip changes:
+Nothing proves that HealClip goes back. Add this to a test class that can see Tl.Testing, and name what the clip changes:
   [GoesBack(typeof(HealClip), typeof(...))]
   static void HealClipGoesBack(Stage stage) => stage.Play(new HealClip { ... });
 ```
@@ -133,17 +133,21 @@ A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS 
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what comes from a package: a NuGet package, or in Unity a package from a Git address or a registry. Those have their own tests.
 
-## A test project without it fails
+## You can't leave it out
 
-A test project that references tl but not the test library gets one test from tl, and that test always fails:
+Every test project that uses tl is checked, also when nobody asked for it.
+
+**In Unity** you don't need to do anything. The editor always has the test library, so each test assembly that references `Tl.Unity` asks it whether every clip it can use has a sample. The samples can be in any test assembly of the project, so write them once, in an EditMode assembly that references `Tl.Unity.Testing`. A clip without a sample fails every test assembly that can use it. Without the package `com.unity.entities` there is no test library, and the test is reported as ignored.
+
+**In .NET** a test project without the reference gets one test from tl, and that test always fails:
 
 ```
 Game.Tests uses tl, but nothing proves that its clips go back. Add a reference to Tl.Testing to this project.
 ```
 
-Add the reference, and the real tests take its place. In Unity a PlayMode test assembly needs the reference too, but its samples belong in an EditMode test assembly. tl finds them there. The test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core` or `Tl.Unity`.
+Add the reference, and the real tests take its place. With tl from NuGet this also reaches a test project that gets tl only through your game project. With tl from a clone, the test project needs the line with `Tl.Gen.CSharp` from [above](#in-net), because project references don't pass it on.
 
-tl can only do this where its generator runs. In .NET that is a project that references `Tl.CSharp` or `Tl.Gen.CSharp` itself. A test project that gets tl only through your game project isn't caught. In Unity it is an assembly that references `Tl.Unity`.
+The test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core` or `Tl.Unity`. Their clips are odd on purpose.
 
 ## Check one clip yourself
 

@@ -56,11 +56,12 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void InUnityItFailsOnlyInTheEditorBecauseTheTestLibraryIsOnlyThere()
+    public void InUnityTheEditorIsAskedForTheTestLibraryBecauseItIsAlwaysThere()
     {
-        var added = Added(Built("Tl.Unity", Library));
+        var added = AddedTo("Game.Tests", "public class GameTests { [NUnit.Framework.Test] public void Runs() { } }", Built("Tl.Unity", Library), Built("nunit.framework", "namespace NUnit.Framework; public sealed class TestAttribute : System.Attribute;"));
 
-        Assert.Contains("Add a reference to Tl.Unity.Testing to this assembly definition.", added);
+        Assert.Contains("\"Tl.Testing.GoesBack, Tl.Unity.Testing\"", added);
+        Assert.Contains("new string[] { \"Tl.Unity\" }", added);
         Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated", added!.ReplaceLineEndings("\n"));
         Assert.EndsWith("#endif", added.TrimEnd());
     }
