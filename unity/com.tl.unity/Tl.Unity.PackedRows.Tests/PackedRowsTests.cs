@@ -580,13 +580,13 @@ namespace PackedRows
         [TestCase(false, 4, 4, true)]
         [TestCase(true, 8, 8, true)]
         [TestCase(true, 12, 12, true)]
-        public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, ushort fastRate, ushort slowRate, bool stagger)
+        public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, int fastRate, int slowRate, bool stagger)
         {
             using var game = new Game(MixedRateLibrary(false), 130, dense);
             StartMixedRate(game);
-            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, fastRate));
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, checked((ushort)fastRate)));
             if (stagger) game.Step(true);
-            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, slowRate));
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, checked((ushort)slowRate)));
             for (var i = 0; i < 8; i++)
             {
                 game.Step(true);
