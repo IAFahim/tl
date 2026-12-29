@@ -19,6 +19,7 @@ public sealed class TlKindAttribute : Attribute
     public bool Associative { get; set; }
     public KindCombine Combine { get; set; }
     public string? Priority { get; set; }
+    public bool Sets { get; set; }
 }
 
 [AttributeUsage(AttributeTargets.Struct)]

@@ -119,7 +119,7 @@ public sealed class GoesBackTests
             });
     }
 
-    [GoesBack(typeof(GlowClip), typeof(Glow))]
+    [GoesBack(typeof(GlowClip), typeof(Glow), typeof(Shield))]
     static void Glows(Stage stage) => stage.Play(new GlowClip { Strength = 3f });
 
     static IReadOnlyList<string> CheckWith(Fault fault, bool leavesWolvesBehind = false)
@@ -130,7 +130,7 @@ public sealed class GoesBackTests
 
     [Fact]
     public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
-        => Assert.Empty(GoesBack.Check(static stage => stage.Play(new GlowClip { Strength = 3f }), new GoesBackAttribute(typeof(GlowClip), typeof(Glow))));
+        => Assert.Empty(GoesBack.Check(static stage => stage.Play(new GlowClip { Strength = 3f }), new GoesBackAttribute(typeof(GlowClip), typeof(Glow), typeof(Shield))));
 
     [Fact]
     public void ALibrarysOwnSystemsRunWithoutBeingNamed()

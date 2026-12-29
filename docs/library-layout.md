@@ -196,7 +196,7 @@ name, so the attribute types may live in any assembly:
   `1` Pulses, `2` Both), `Mode` (`0` Combine, `1` Each), `Order` (int),
   `Group` (string), `FoldsPulses` (bool; Combine kinds that accept pulses only,
   lets game code fold consecutive pulses to one target), and `Inline` and
-  `GamePulses` (int, see "Capacity"). `Associative`, `Combine` and `Priority` change only
+  `GamePulses` (int, see "Capacity"). `Associative`, `Combine`, `Priority` and `Sets` change only
   generated code, not the library. The kind needs `public static Apply`; its first parameter
   is the kind's unmanaged value type, and the generator wants it by `in`. Combine mode also
   needs `public static Combine(ref T total, in T next)`.

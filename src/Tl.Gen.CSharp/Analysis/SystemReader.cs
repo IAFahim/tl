@@ -406,8 +406,19 @@ internal static partial class SystemReader
             Error(diagnostics, site, "TLGEN116", $"Kind '{name}' declares Combine = {MonoidName(monoid)}, but {invalid}. Sum takes numeric fields, Max and Min integer fields, Or integer or bool fields, all public and writable; Pick names an integer field of the value with Priority.");
             return null;
         }
+        var sets = NamedInt(attribute, "Sets") == 1;
+        if (sets && (group.Length > 0 || NamedInt(attribute, "Accepts") != 0))
+        {
+            Error(diagnostics, site, "TLGEN118", $"Kind '{name}' declares Sets, which needs a kind that accepts only spans and has no Group: going back it shows the tick before, and a pulse has to be undone on its own tick.");
+            return null;
+        }
         List<ConsumerParam>? idleParams = null;
         var idle = ApplyLike(type, "Idle");
+        if (sets && (Keeps(apply) ?? Keeps(idle)) is { } kept)
+        {
+            Error(diagnostics, site, "TLGEN118", $"Kind '{name}' declares Sets, but '{kept}' depends on the value it had before, so it can't go back. Set it from the total alone, or take Sets away and multiply by frame.Direction in the clip. If it already comes from the total alone, work it out in a local first.");
+            return null;
+        }
         if (idle is not null)
         {
             if (group.Length > 0 || NamedInt(attribute, "Accepts") == 1)
@@ -418,7 +429,27 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+        return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Sets = sets, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+    }
+
+    static string? Keeps(IMethodSymbol? method)
+    {
+        var set = new List<string>();
+        foreach (var node in method?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax().DescendantNodes() ?? [])
+        {
+            var (target, right) = node switch
+            {
+                AssignmentExpressionSyntax a => (a.Left, a.IsKind(SyntaxKind.SimpleAssignmentExpression) ? a.Right : null),
+                PrefixUnaryExpressionSyntax p when p.IsKind(SyntaxKind.PreIncrementExpression) || p.IsKind(SyntaxKind.PreDecrementExpression) => (p.Operand, null),
+                PostfixUnaryExpressionSyntax p when p.IsKind(SyntaxKind.PostIncrementExpression) || p.IsKind(SyntaxKind.PostDecrementExpression) => (p.Operand, null),
+                _ => default((ExpressionSyntax?, ExpressionSyntax?)),
+            };
+            var path = target?.ToString() ?? "";
+            if (!method!.Parameters.Any(p => p.RefKind == RefKind.Ref && (path == p.Name || path.StartsWith(p.Name + ".", StringComparison.Ordinal))) || set.Any(s => path == s || path.StartsWith(s + ".", StringComparison.Ordinal))) continue;
+            if (right is null || right.DescendantNodesAndSelf().Any(e => e.Kind() is SyntaxKind.AddExpression or SyntaxKind.SubtractExpression or SyntaxKind.MultiplyExpression or SyntaxKind.DivideExpression && e.DescendantNodes().Any(n => n.ToString() == path && n.Parent is not MemberAccessExpressionSyntax))) return path;
+            set.Add(path);
+        }
+        return null;
     }
 
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
@@ -496,7 +527,7 @@ internal static partial class SystemReader
             return null;
         }
         var group = NamedString(attribute, "Group");
-        return new(type.Name, Name(type), Name(apply.Parameters[0].Type), NamedInt(attribute, "Mode") == 1, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, [], []) { Foreign = true, Id = StableName(type) };
+        return new(type.Name, Name(type), Name(apply.Parameters[0].Type), NamedInt(attribute, "Mode") == 1, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, [], []) { Foreign = true, Sets = NamedInt(attribute, "Sets") == 1, Id = StableName(type) };
     }
 
     static IReadOnlyList<SystemAssignment> AssignKinds(IReadOnlyList<SystemDecl> systems, IReadOnlyList<SystemAssignment> assignments, List<KindDecl> kinds, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, IReadOnlyDictionary<string, DeclarationDiagnostic> consumerSites, List<DeclarationDiagnostic> diagnostics)

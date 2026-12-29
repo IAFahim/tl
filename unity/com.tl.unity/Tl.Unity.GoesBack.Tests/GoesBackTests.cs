@@ -20,12 +20,20 @@ namespace GoesBackTests
         [GoesBack(typeof(Visible), typeof(VisibleSurfaces))]
         static void Shows(Stage stage) => stage.Play(new Visible());
 
-        [GoesBack(typeof(GlowClip), typeof(Glow))]
+        [GoesBack(typeof(GlowClip), typeof(Glow), typeof(Shield))]
         static void Glows(Stage stage) => Shine(stage);
+
+        [GoesBack(typeof(WardClip), typeof(Shield))]
+        static void WardsThroughAKindOfAnotherAssembly(Stage stage)
+        {
+            stage.Entities.AddComponent<Shield>(stage.Player);
+            stage.Play(new WardClip { Strength = 2f });
+        }
 
         static void Shine(Stage stage)
         {
             stage.Entities.AddComponent<Glow>(stage.Player);
+            stage.Entities.AddComponent<Shield>(stage.Player);
             stage.Play(new GlowClip { Strength = 3f });
         }
 
@@ -156,7 +164,7 @@ namespace GoesBackTests
 
         [Test]
         public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
-            => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow))));
+            => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow), typeof(Shield))));
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]

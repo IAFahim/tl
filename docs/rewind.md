@@ -150,8 +150,8 @@ N steps back undo exactly the last N steps. When a playback or the whole world t
 After seven steps forward, six steps back leave only what the first tick did, and a seventh leaves nothing. One-shots count like everything else, tick zero included: clip starts and ends, markers and pulses run again with `frame.Direction` at -1. Turning forward again is the mirror image, so N steps back and N forward leave the world as if it had never turned.
 
 - **Other speeds:** the step that turns plays as many ticks as the last step did, which can be none, one or several. If you also change the speed, the undo is exact when the speeds are played back in the opposite order. Where 1x meets a slower speed it can be off by part of a tick.
-- **A `While<T>` value** depends only on which ticks are done. After seven steps forward and one back it is what it was after six. On that step the clip's method gets the tick before the one that was undone, so `frame.Tick` is the tick whose value shows, and `frame.Direction` is -1. A playback that starts at its end and plays backward undoes its last tick first, so it begins with the value of the tick before that. [A few cases](#where-while-is-not-exact) are not exact.
-- **Other values that are set on each tick,** with `Set<T>` or your own kind, such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
+- **A `While<T>` value,** and one that is set by your own kind with `[TlKind(Sets = true)]`, depends only on which ticks are done. After seven steps forward and one back it is what it was after six. On that step the clip's method gets the tick before the one that was undone, so `frame.Tick` is the tick whose value shows, and `frame.Direction` is -1. A playback that starts at its end and plays backward undoes its last tick first, so it begins with the value of the tick before that. [A few cases](#where-while-is-not-exact) are not exact.
+- **Other values that are set on each tick,** with `Set<T>` or your own kind without `Sets`, such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
 - **The world clock** stands still on the step where the world turns.
 - **A seek, a start or a stop** in between forgives that tick: it is not undone.
 - **A slow playback that turns before its first tick has played** doesn't undo that tick, because it never happened. It moves away from it.
@@ -174,12 +174,12 @@ The buffer brings back every value it keeps. Backward play brings back what your
 | Pulse sent by game code | no, it applies once |
 | `position += force * deltaTime` in your own system | close, not exact |
 | Clamp, min or max in `Apply` | no. Keep the raw sum and clamp when you draw |
-| Value set with `While<T>` | yes, exactly, except in [a few cases](#where-while-is-not-exact) |
-| Value set with `Set<T>` or your own kind, such as a pose | follows the clip one step late, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
+| Value set with `While<T>`, or with a kind that has `Sets = true` and an `Idle` | yes, exactly, except in [a few cases](#where-while-is-not-exact) |
+| Value set with `Set<T>` or another kind of your own, such as a pose | follows the clip one step late, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
 
 ### Where `While` is not exact
 
-In these cases going back shows another value than going forward did:
+This is for `While<T>` and for kinds with `Sets = true`. In these cases going back shows another value than going forward did:
 
 - **The start of a loop.** A loop that is taken back to where it started shows the value of its last tick, not the default. The playback can't tell a loop that has just started from one that has come round.
 - **Tick 0 after a handover.** The timeline followed another one through `Next`, and the table remembers handovers. The step should show the last tick of the timeline before it, and shows tick 0 once more. The step after that is right again.
