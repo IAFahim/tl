@@ -1088,6 +1088,134 @@ namespace DirectorExample
             Assert.That(scene.Host.Tick, Is.InRange(0, 3));
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void TimelineResetKeepsTheReceiverChosenByANestedBind(bool loop, bool rebind)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                AddReleasePoseTrack(scene, "Pose on reset", null);
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single(item => item.Template is PoseData);
+                if (loop)
+                {
+                    scene.Timeline.markerTrack.CreateMarker<TlMarker>(74 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+                    scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+                }
+                scene.Player.RebuildGraph();
+
+                var original = scene.Root.AddComponent<PoseReceiver>();
+                var replacement = scene.Root.AddComponent<PoseReceiver>();
+                var outgoingClock = new TickTrace();
+                var replacementClock = new TickTrace();
+                var bellClock = new TickTrace();
+                original.Clock = outgoingClock;
+                replacement.Clock = replacementClock;
+                scene.Bell.Clock = bellClock;
+                scene.Host.Bind(scene.Lift, scene.Bell, original);
+
+                var graph = scene.Player.playableGraph;
+                Assert.IsTrue(graph.IsValid());
+                if (loop)
+                {
+                    scene.Host.Play();
+                    scene.At(72);
+                    graph = scene.Player.playableGraph;
+                    graph.Play();
+                    graph.Evaluate(1f / 60f);
+                }
+                else scene.At(65);
+                Assert.AreEqual(loop ? 73 : 65, scene.Host.Tick);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                Assert.AreSame(scene.Host, outgoingClock.Owner);
+                Assert.AreSame(scene.Host, bellClock.Owner);
+
+                var beforeReturnedTo = scene.Bell.ReturnedTo;
+                int binds = 0;
+                int firstResets = 0;
+                int bellResets = 0;
+                original.Resetting = () =>
+                {
+                    firstResets++;
+                    if (!rebind || binds != 0) return;
+                    binds++;
+                    scene.Host.Bind(scene.Lift, scene.Bell, replacement);
+                };
+                scene.Bell.Resetting = () => bellResets++;
+
+                if (loop) graph.Evaluate(4f / 60f);
+                else scene.At(50);
+                original.Resetting = null;
+                scene.Bell.Resetting = null;
+
+                var selected = rebind ? replacement : original;
+                var selectedClock = rebind ? replacementClock : outgoingClock;
+                int boundaryStarts = replacementClock.Starts;
+                int boundaryTick = scene.Host.Tick;
+                int boundaryRings = scene.Bell.Rings;
+                int boundaryReturnedTo = scene.Bell.ReturnedTo;
+                int boundaryBellReleases = bellClock.Releases;
+                int boundaryBellClockResets = bellClock.Resets;
+                int boundaryOutgoingReleases = outgoingClock.Releases;
+                string Outcome() => $"loop={loop}, rebind={rebind}, binds={binds}, first resets={firstResets}, bell resets={bellResets}, boundary tick={boundaryTick}, bells={boundaryRings}, ReturnTo={boundaryReturnedTo}, bell host releases={boundaryBellReleases}, bell host resets={boundaryBellClockResets}, replacement starts={boundaryStarts}";
+
+                Assert.AreEqual(rebind ? 1 : 0, binds, Outcome());
+                Assert.IsNull(scene.Host.BindingError, Outcome());
+                Assert.AreSame(selected, scene.Host.ReceiverOf(track), Outcome());
+                if (rebind)
+                {
+                    Assert.IsNull(outgoingClock.Owner, Outcome());
+                    Assert.AreEqual(0, replacementClock.Releases, Outcome());
+                    if (boundaryStarts != 0)
+                    {
+                        Assert.AreEqual(1, boundaryStarts, Outcome());
+                        Assert.AreSame(scene.Host, replacementClock.Owner, Outcome());
+                        Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    }
+                }
+                else
+                {
+                    Assert.AreSame(scene.Host, outgoingClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    if (loop) Assert.That(boundaryTick, Is.InRange(0, 3), Outcome());
+                    else Assert.AreEqual(50, boundaryTick, Outcome());
+                    Assert.AreEqual(loop ? 0 : 3, boundaryRings, Outcome());
+                }
+
+                CheckStableSeek();
+                scene.Player.RebuildGraph();
+                CheckStableSeek();
+
+                Assert.AreEqual(rebind ? 1 : 0, boundaryOutgoingReleases, Outcome());
+                Assert.AreEqual(rebind ? 1 : 0, boundaryBellReleases, Outcome());
+                Assert.AreEqual(rebind ? 0 : 1, boundaryBellClockResets, Outcome());
+                Assert.AreEqual(1, bellResets, Outcome());
+                Assert.AreEqual(!loop && !rebind ? 50 : beforeReturnedTo, boundaryReturnedTo, Outcome());
+
+                void CheckStableSeek()
+                {
+                    scene.At(0);
+                    scene.At(50);
+                    Assert.IsNull(scene.Host.BindingError, Outcome());
+                    Assert.AreSame(selected, scene.Host.ReceiverOf(track), Outcome());
+                    Assert.AreSame(scene.Host, selectedClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    Assert.AreEqual(50, scene.Host.Tick, Outcome());
+                    Assert.AreEqual(3, scene.Bell.Rings, Outcome());
+                    Assert.That(selected.Applies, Is.Positive, Outcome());
+                    Assert.AreEqual(0, outgoingClock.Errors + replacementClock.Errors + bellClock.Errors, Outcome());
+                }
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         [Test]
         public void TickEndCompletesTheLoopTailBeforeReplayAndReleasesOnRebinding()
         {
