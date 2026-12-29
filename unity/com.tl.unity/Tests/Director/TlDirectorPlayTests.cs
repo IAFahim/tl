@@ -220,8 +220,6 @@ namespace DirectorExample
         {
             using var scene = new LiftScene();
             using var other = new LiftScene();
-            var getter = typeof(TlDirector).GetProperty("IsLiveForwardPlayback")?.GetMethod;
-            var live = getter == null ? (Func<bool>)(() => false) : (Func<bool>)getter.CreateDelegate(typeof(Func<bool>), scene.Host);
             var trace = new TickTrace();
             scene.Bell.Clock = trace;
             scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
@@ -233,7 +231,7 @@ namespace DirectorExample
             var crossedTogether = false;
             trace.Observe = tick =>
             {
-                if (!live()) return;
+                if (!scene.Host.IsLiveForwardPlayback) return;
                 if (lastFrame == Time.frameCount) crossedTogether = true;
                 lastFrame = Time.frameCount;
                 liveTicks++;
@@ -253,7 +251,7 @@ namespace DirectorExample
                 for (var frame = 0; frame < 8; frame++)
                 {
                     yield return null;
-                    Assert.IsFalse(live(), "Playback context must be clear after a frame callback.");
+                    Assert.IsFalse(scene.Host.IsLiveForwardPlayback, "Playback context must be clear after a frame callback.");
                 }
                 Assert.Greater(liveTicks, 0, "The live director must mark actual advancing ticks.");
                 Assert.IsTrue(crossedTogether, "One real frame must deliver multiple logical ticks.");
@@ -274,7 +272,7 @@ namespace DirectorExample
                     yield return null;
                 Assert.Greater(liveTicks, beforeSeek);
                 scene.Host.Stop();
-                Assert.IsFalse(live());
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
                 Assert.AreEqual(-1, scene.Host.Tick);
                 Assert.AreEqual(0, trace.Errors);
             }

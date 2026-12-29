@@ -23,10 +23,12 @@ namespace Tl.Unity
 #endif
         int generation;
         internal bool SamplingPresentation;
+        internal bool LiveForwardPlayback;
         volatile bool bindingsChanged;
         string bindingError;
 
         public int Tick => sequence?.Tick ?? -1;
+        public bool IsLiveForwardPlayback => LiveForwardPlayback;
         public string BindingError
         {
             get
@@ -65,14 +67,16 @@ namespace Tl.Unity
 
         public void Pause()
         {
-            if (Director.state == PlayState.Playing)
-                Director.Pause();
+            if (Director.state != PlayState.Playing) return;
+            LiveForwardPlayback = false;
+            Director.Pause();
         }
         public void Resume() => Director.Resume();
 
         public void Seek(double seconds)
         {
             if (SamplingPresentation) return;
+            LiveForwardPlayback = false;
             var player = Director;
 #if UNITY_EDITOR
             if (sequence != null && sequence.Preview && asset == player.playableAsset)
@@ -135,6 +139,7 @@ namespace Tl.Unity
 
         internal void Release()
         {
+            LiveForwardPlayback = false;
             generation++;
             var old = sequence;
             if (old != null)
@@ -159,6 +164,7 @@ namespace Tl.Unity
         internal void Process(Playable source, FrameData info)
         {
             if (SamplingPresentation) return;
+            LiveForwardPlayback = false;
             if (bindingsChanged)
             {
                 bindingsChanged = false;
@@ -212,15 +218,18 @@ namespace Tl.Unity
             }
             var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
                 && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
+            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
+            var advancing = !wrapped && !manual && !info.seekOccurred && !info.timeLooped && !info.timeHeld
+                && sequence.Tick >= 0 && time > lastTime && info.deltaTime > 0 && info.effectiveSpeed > 0
+                && player.state == PlayState.Playing && Application.IsPlaying(gameObject);
             lastTime = time;
             if (!sequence.HasPresentation)
             {
-                sequence.Evaluate(time, wrapped, this, generation);
+                sequence.Evaluate(time, wrapped, this, generation, liveForward: advancing);
                 return;
             }
-            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
             var speed = player.state == PlayState.Playing ? info.effectiveSpeed : 0;
-            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
+            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed, advancing);
         }
 
         internal bool Active(int token) => generation == token;

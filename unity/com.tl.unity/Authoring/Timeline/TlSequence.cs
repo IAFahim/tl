@@ -348,7 +348,7 @@ namespace Tl.Unity
                 track.Reset();
         }
 
-        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
+        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1, bool liveForward = false)
         {
             var goal = (int)Math.Min(definition.Duration - 1, Ticks(seconds));
             if (wrapped && Tick >= 0)
@@ -374,7 +374,15 @@ namespace Tl.Unity
                             group.Host.ResetTicks(owner);
                     }
             }
-            AdvanceTo(goal, owner, token);
+            owner.LiveForwardPlayback = liveForward && goal > Tick;
+            try
+            {
+                AdvanceTo(goal, owner, token);
+            }
+            finally
+            {
+                owner.LiveForwardPlayback = false;
+            }
             if (!owner.Active(token)) return;
             visibility?.Sample(Tick);
             if (!HasPresentation) return;
