@@ -21,15 +21,43 @@ namespace Tl.Unity
         TimelineAsset releasedAsset;
 #if UNITY_EDITOR
         TlSequence checkedGraph;
+        uint checkedPlaybackWorld;
+        bool inPlaybackWorld;
+#if UNITY_7000_0_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+        static uint playbackWorldVersion = 1;
 #endif
         int generation;
         int bindingRevision;
         internal bool SamplingPresentation;
+        internal bool LiveForwardPlayback;
         internal bool ResettingAtWrap;
+        bool pauseObserved;
         volatile bool bindingsChanged;
         string bindingError;
 
         public int Tick => sequence?.Tick ?? -1;
+        public bool IsLiveForwardPlayback
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (LiveForwardPlayback)
+                {
+                    var version = playbackWorldVersion;
+                    if (checkedPlaybackWorld != version)
+                    {
+                        inPlaybackWorld = Application.IsPlaying(this);
+                        checkedPlaybackWorld = version;
+                    }
+                    if (!inPlaybackWorld)
+                        LiveForwardPlayback = false;
+                }
+#endif
+                return LiveForwardPlayback;
+            }
+        }
         public string BindingError
         {
             get
@@ -74,14 +102,16 @@ namespace Tl.Unity
 
         public void Pause()
         {
-            if (Director.state == PlayState.Playing)
-                Director.Pause();
+            if (Director.state != PlayState.Playing) return;
+            LiveForwardPlayback = false;
+            Director.Pause();
         }
         public void Resume() => Director.Resume();
 
         public void Seek(double seconds)
         {
             if (SamplingPresentation) return;
+            LiveForwardPlayback = false;
             var player = Director;
 #if UNITY_EDITOR
             if (sequence != null && sequence.Preview && asset == player.playableAsset)
@@ -121,11 +151,34 @@ namespace Tl.Unity
 
         void OnValidate() => bindingsChanged = true;
 
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        static void TrackPlaybackWorldChanges()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged += _ => PlaybackWorldChanged();
+            UnityEditor.EditorApplication.hierarchyChanged += PlaybackWorldChanged;
+            UnityEditor.SceneManagement.PrefabStage.prefabStageOpened += _ => PlaybackWorldChanged();
+            UnityEditor.SceneManagement.PrefabStage.prefabStageClosing += _ => PlaybackWorldChanged();
+        }
+
+        static void PlaybackWorldChanged() => playbackWorldVersion++;
+
+        void OnTransformParentChanged() => checkedPlaybackWorld = 0;
+#endif
+
         void OnEnable()
         {
-            Director.stopped += Stopped;
-            if (Director.playableGraph.IsValid())
-                Director.RebuildGraph();
+            var player = Director;
+            player.paused += Paused;
+            player.stopped += Stopped;
+            if (player.playableGraph.IsValid())
+                player.RebuildGraph();
+        }
+
+        void Paused(PlayableDirector source)
+        {
+            LiveForwardPlayback = false;
+            pauseObserved = true;
         }
 
         void Stopped(PlayableDirector source) => End();
@@ -139,12 +192,20 @@ namespace Tl.Unity
 
         void OnDisable()
         {
-            if (director != null) director.stopped -= Stopped;
+            if (director != null)
+            {
+                director.paused -= Paused;
+                director.stopped -= Stopped;
+            }
             Release();
         }
 
         internal void Release()
         {
+            LiveForwardPlayback = false;
+#if UNITY_EDITOR
+            checkedPlaybackWorld = 0;
+#endif
             generation++;
             var old = sequence;
             if (old != null)
@@ -183,6 +244,7 @@ namespace Tl.Unity
         internal void Process(Playable source, FrameData info)
         {
             if (SamplingPresentation) return;
+            LiveForwardPlayback = false;
             if (bindingsChanged)
             {
                 bindingsChanged = false;
@@ -246,16 +308,29 @@ namespace Tl.Unity
             }
             var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
                 && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
+            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
+            var advancing = !wrapped && !manual && !info.seekOccurred && !info.timeLooped && !info.timeHeld
+                && sequence.Tick >= 0 && AdvancesForward(lastTime, time, info.deltaTime, info.effectiveSpeed)
+                && info.effectivePlayState == PlayState.Playing;
+            if (advancing && pauseObserved)
+            {
+                advancing = player.state == PlayState.Playing;
+                pauseObserved = !advancing;
+            }
             lastTime = time;
             if (!sequence.HasPresentation)
             {
-                sequence.Evaluate(time, wrapped, this, generation);
+                sequence.Evaluate(time, wrapped, this, generation, liveForward: advancing);
                 return;
             }
-            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
             var speed = player.state == PlayState.Playing ? info.effectiveSpeed : 0;
-            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
+            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed, advancing);
         }
+
+        internal static bool AdvancesForward(double previousTime, double time, float deltaTime, float effectiveSpeed) =>
+            time > previousTime && deltaTime > 0 && effectiveSpeed > 0;
+
+        internal void BeginLogicalBatch(bool liveForward) => LiveForwardPlayback = liveForward;
 
         internal bool Active(int token) => generation == token;
 

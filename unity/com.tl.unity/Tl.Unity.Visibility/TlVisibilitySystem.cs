@@ -24,6 +24,7 @@ namespace Tl.Unity.Visibility
 
     [BurstCompile]
     [UpdateInGroup(typeof(TlSimulationGroup), OrderLast = true)]
+    [UpdateAfter(typeof(VisibleMemorySystem))]
     public partial struct TlVisibilitySystem : ISystem
     {
         EntityQuery meshes;

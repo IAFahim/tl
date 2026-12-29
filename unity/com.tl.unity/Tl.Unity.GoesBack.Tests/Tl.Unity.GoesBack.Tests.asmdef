@@ -6,6 +6,7 @@
     "Tl.Unity",
     "Tl.Unity.Testing",
     "Tl.Unity.GoesBackSample",
+    "Tl.Unity.Tracks",
     "Unity.Entities",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
