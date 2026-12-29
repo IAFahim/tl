@@ -1,0 +1,26 @@
+{
+  "name": "Tl.Unity.GoesBack.Tests",
+  "rootNamespace": "GoesBackTests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Testing",
+    "Tl.Unity.GoesBackSample",
+    "Tl.Unity.Tracks",
+    "Unity.Entities",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS", "TL_ENTITIES"],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ]
+}

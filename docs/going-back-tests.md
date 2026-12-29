@@ -2,7 +2,7 @@
 
 A timeline that plays backward has to undo what it did. A clip that forgets to do so looks fine until a player rewinds. The test library plays every clip forward and back and compares the whole game after every tick.
 
-Once a test project uses it, tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
+A test project gets that test when it references the test library. tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
 
 It works in .NET and in [Unity](#in-unity).
 
@@ -44,14 +44,14 @@ HitClip played backward:
 When nobody wrote a sample for a clip:
 
 ```
-Nothing proves that HealClip goes back. Add this to a test class and name what the clip changes:
+Nothing proves that HealClip goes back. Add this to a test class that can see Tl.Testing, and name what the clip changes:
   [GoesBack(typeof(HealClip), typeof(...))]
   static void HealClipGoesBack(Stage stage) => stage.Play(new HealClip { ... });
 ```
 
 ## Clips that set a value
 
-A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
@@ -61,7 +61,7 @@ For each sample:
 2. Forward again and back again. The second time has to look like the first.
 3. Forward to every tick and back from there, so also a turn in the middle of the clip and on its first and last tick.
 4. The same at 30 ticks a second, in a loop, at half speed, at 2.5 times the speed, and with the clip twice, two ticks apart.
-5. With a [rewind buffer](rewind.md): to every tick, and playing on from the middle and from the start.
+5. With a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md): to every tick, and playing on from the middle and from the start.
 
 After every tick it compares the game with what it was the first time. The comparison is exact: a fraction that differs in its last digit counts as different.
 
@@ -79,11 +79,10 @@ It can't see what isn't in the game's data: a file, a sound, a static field, a `
 
 ## In .NET
 
-The library is `extensions/Tl.Testing` in this repository. It isn't on NuGet yet, so your clips and your tests have to use tl from a clone of this repository. Add both lines to the test project, with the path to your clone:
+The library is the package `Tl.Testing`, from version 5.1.0 on. Add it to your test project, in the same version as your other tl packages:
 
-```xml
-<ProjectReference Include="..\tl\extensions\Tl.Testing\Tl.Testing.csproj" />
-<ProjectReference Include="..\tl\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" AdditionalProperties="TargetFramework=netstandard2.0" />
+```
+dotnet add package Tl.Testing
 ```
 
 xUnit, NUnit and MSTest work.
@@ -131,9 +130,16 @@ A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS 
 
 ## Which clips need a sample
 
-Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what comes from a package: a NuGet package, or in Unity a package from a Git address or a registry. Those have their own tests.
+Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.
 
-A project that doesn't use the test library isn't checked.
+A test project that doesn't reference the test library isn't checked. From tl 6.0 on it will fail instead.
+
+In Unity the samples can be in any test assembly of the project. Write them once, in an EditMode assembly that references `Tl.Unity.Testing`.
+
+## Clips that can't pass yet
+
+- **`While<T>`,** and every clip that sets a value only while it is on. Its value comes back one tick late when the world runs backward. A clip can't repair that by itself, unless it keeps its own memory of old values. See [issue 899](https://github.com/IAFahim/tl/issues/899).
+- **A clip that only raises an event.** The library doesn't look at events, so there is nothing to name. See [issue 900](https://github.com/IAFahim/tl/issues/900).
 
 ## Check one clip yourself
 

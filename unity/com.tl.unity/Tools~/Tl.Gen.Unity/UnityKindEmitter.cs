@@ -113,12 +113,14 @@ namespace Tl.Gen.Unity
             return "Frame_" + assignment + "_" + consumer;
         }
 
-        internal static string EmitKinds(IReadOnlyList<SystemAssignment> assignments, IReadOnlyList<UnityKindInfo> kinds, IReadOnlyList<string> events, string id, int key)
+        internal static string EmitKinds(IReadOnlyList<SystemAssignment> assignments, IReadOnlyList<UnityKindInfo> kinds, IReadOnlyList<string> events, string id, int key, bool linked)
         {
             var writer = new StringBuilder();
             W(writer, "using Unity.Entities;");
             W(writer, "using Unity.Burst;");
             W(writer, "using Unity.Collections;");
+            if (!linked)
+                W(writer, "[assembly: global::UnityEngine.Scripting.AlwaysLinkAssembly]");
             foreach (var element in events)
                 W(writer, "[assembly: global::Unity.Entities.RegisterGenericComponentType(typeof(global::Tl.Unity.TimelineEvent<" + element + ">))]");
             foreach (var group in GroupByNamespace(kinds.Where(static k => !k.Foreign).ToList()))
@@ -176,6 +178,7 @@ namespace Tl.Gen.Unity
                 for (var c = 0; c < assignments[a].Consumers.Count; c++)
                     if (FoldOf(assignments[a].Consumers[c]) != null && !assignments[a].Consumers[c].IsMarker)
                         folds.Add((assignments[a].Consumers[c], a, c));
+            W(writer, "[global::UnityEngine.Scripting.Preserve]");
             W(writer, "public sealed unsafe partial class TlUnityModule_" + id + " : global::Tl.ITlModule, global::Tl.Unity.IKindModule");
             W(writer, "{");
             W(writer, "public int PairCount { get { return " + folds.Count + "; } }");

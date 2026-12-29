@@ -424,7 +424,7 @@ public sealed unsafe class RewindBuffer : IDisposable
             if (column.Type != typeof(T)) continue;
             if ((uint)entity >= (ulong)(column.Length / sizeof(T))) throw new ArgumentOutOfRangeException(nameof(entity));
             T value;
-            column.Read((long)entity * sizeof(T), (byte*)&value, sizeof(T), tick, Latest);
+            column.Read((long)entity * sizeof(T), (byte*)&value, sizeof(T), tick, Newest);
             return value;
         }
         throw new ArgumentException($"The buffer keeps no {typeof(T).Name}. Add it with Keep.");

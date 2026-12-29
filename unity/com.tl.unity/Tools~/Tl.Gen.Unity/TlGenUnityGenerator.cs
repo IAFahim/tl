@@ -19,10 +19,7 @@ namespace Tl.Gen.Unity
                 static (generatorContext, token) => UnitySystemReader.Read(generatorContext.SemanticModel, (StructDeclarationSyntax)generatorContext.TargetNode, token));
             var combined = systems.Collect().Combine(context.CompilationProvider);
             context.RegisterSourceOutput(combined, static (production, pair) => Generate(production, pair.Left, pair.Right));
-            context.RegisterSourceOutput(context.CompilationProvider.Select(static (compilation, _) => CSharp.GoesBackEmitter.Of(compilation)), static (production, source) =>
-            {
-                if (source != null) production.AddSource(CSharp.GoesBackEmitter.File, SourceText.From(source, System.Text.Encoding.UTF8));
-            });
+            CSharp.GoesBackEmitter.Register(context);
         }
 
         internal const string AutoNamespace = "global::Tl.Generated";
@@ -275,7 +272,7 @@ namespace Tl.Gen.Unity
             if (components.Count != 0)
                 context.AddSource(UnityRegistrationEmitter.FileName, SourceText.From(UnityRegistrationEmitter.Emit(components, id), System.Text.Encoding.UTF8));
             if (kinds.Count != 0 || events.Count != 0)
-                context.AddSource("TlUnity.KindTypes.g.cs", SourceText.From(UnityKindEmitter.EmitKinds(assignments, kinds, new List<string>(events), id, key), System.Text.Encoding.UTF8));
+                context.AddSource("TlUnity.KindTypes.g.cs", SourceText.From(UnityKindEmitter.EmitKinds(assignments, kinds, new List<string>(events), id, key, compilation.Assembly.GetAttributes().Any(static one => one.AttributeClass?.ToDisplayString() == "UnityEngine.Scripting.AlwaysLinkAssemblyAttribute")), System.Text.Encoding.UTF8));
             var fused = new List<UnityKindJobEmitter.FusedSystem>();
             var exact = "";
             foreach (var model in models)

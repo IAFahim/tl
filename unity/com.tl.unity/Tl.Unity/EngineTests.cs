@@ -1,0 +1,15 @@
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("Tl.Unity.Bake.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.CombineLaw.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Direct.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Director.Editor.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Director.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.ForceContract")]
+[assembly: InternalsVisibleTo("Tl.Unity.Generated.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Kinds.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.PackedRows.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Params.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.ParityTests")]
+[assembly: InternalsVisibleTo("Tl.Unity.PushTests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Record.Tests")]

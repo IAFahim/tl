@@ -115,7 +115,7 @@ requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
 if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
 ```
 
-**Motion.** When the Motion presentation pack is installed and the buffer tracks `Pose`, it also records `LocalTransform` and `SpinOnTopOfRest` on tracked entities. This keeps the displayed position and the Step anchor together across a rewind. An explicit `Keep<LocalTransform>()` also includes entities that only have a transform.
+**Motion.** When the Motion presentation pack is installed and the buffer tracks `Pose`, it also records `LocalTransform` and `SpinOnTopOfRest` on tracked entities. This keeps the displayed position and the Step anchor together across a rewind. It records the lists Motion keeps for backward play too. An explicit `Keep<LocalTransform>()` also includes entities that only have a transform.
 
 **Your own components.** Name the ones your systems change, once: `buffer.Keep<LocalTransform>().Keep<Ammo>();`. Buffers, tags and components that you switch on and off work too. `Leave<T>` takes a type out. A component that was added or removed since goes back with the rest.
 
@@ -173,7 +173,7 @@ The buffer brings back every value it keeps. Backward play brings back what your
 | Pulse sent by game code | no, it applies once |
 | `position += force * deltaTime` in your own system | close, not exact |
 | Clamp, min or max in `Apply` | no. Keep the raw sum and clamp when you draw |
-| Value set from the clip, such as a pose | follows the clip, and forgets what was there before it |
+| Value set from the clip, such as a pose | follows the clip, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
 
 ### Going back through a handover
 
@@ -192,7 +192,7 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## What the buffer costs
 
-A tick stores the old value of what changed in it, and nothing else. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
+A tick stores the old value of what changed in it, and nothing else. Of a `DynamicBuffer` it stores only the part from the first item that differs, so a list that grows costs what was added. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
 
 Without a buffer nothing is stored and a tick costs what it did. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#what-going-back-in-time-costs) has the figures for whole fights and for looping tests, in .NET and Unity: recording a tick, going back, returning, playing again, and the memory of all of it next to full snapshots.
 

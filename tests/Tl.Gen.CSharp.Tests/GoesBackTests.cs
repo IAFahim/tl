@@ -12,6 +12,12 @@ public sealed class GoesBackTests
         [TlClip("Push")] public struct PushClip { public float X; }
         """;
 
+    const string Test = "public class GameTests { [Xunit.Fact] public void Runs() { } }";
+
+    const string NUnitTest = "public class GameTests { [NUnit.Framework.Test] public void Runs() { } }";
+
+    static MetadataReference NUnit => Built("nunit.framework", "namespace NUnit.Framework; public sealed class TestAttribute : System.Attribute;");
+
     const string Rules = "namespace Tl.Testing; public static class GoesBack;";
 
     static CSharpCompilation Compile(string name, string text, params MetadataReference[] others)
@@ -28,8 +34,10 @@ public sealed class GoesBackTests
         return MetadataReference.CreateFromImage(image.ToArray());
     }
 
-    static string? Added(params MetadataReference[] others)
-        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile("Game.Tests", "", others)).GetRunResult()
+    static string? Added(params MetadataReference[] others) => AddedTo("Game.Tests", Test, others);
+
+    static string? AddedTo(string project, string text, params MetadataReference[] others)
+        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile(project, text, others)).GetRunResult()
             .GeneratedTrees.SingleOrDefault(static tree => tree.FilePath.EndsWith(GoesBackEmitter.File, StringComparison.Ordinal))?.ToString();
 
     [Fact]
@@ -38,10 +46,15 @@ public sealed class GoesBackTests
         var added = Added(Built("Tl.Testing", Rules), Built("Quiet.Clips", Library), Built("Plain", "public class Nothing;"));
 
         Assert.Contains("[global::Xunit.Theory", added);
+        Assert.Contains("namespace Tl.Generated.Game_Tests\n", added!.ReplaceLineEndings("\n"));
         Assert.Contains("\"Quiet.Clips\"", added);
         Assert.DoesNotContain("\"Plain\"", added);
     }
 
     [Fact]
-    public void AProjectWithoutTheTestLibraryGetsNoTest() => Assert.Null(Added(Built("Quiet.Clips", Library)));
+    public void ATestProjectWithoutTheTestLibraryGetsNoTest()
+    {
+        Assert.Null(Added(Built("Quiet.Clips", Library)));
+        Assert.Null(AddedTo("Game.Tests", NUnitTest, Built("Tl.Unity", Library), NUnit));
+    }
 }

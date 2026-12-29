@@ -17,9 +17,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <None Update="PublicApi.approved.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Tl.Testing\Tl.Testing.csproj" />
-    <ProjectReference Include="..\..\demos\shared\Inventory\Tl.Pack.Inventory.csproj" />
-    <ProjectReference Include="..\..\demos\shared\Stats\Tl.Pack.Stats.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Inventory.DotNet\Tl.Pack.Inventory.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Stats.DotNet\Tl.Pack.Stats.csproj" />
     <ProjectReference Include="..\..\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0"
                       GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
   </ItemGroup>
