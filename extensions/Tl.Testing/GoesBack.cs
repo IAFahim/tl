@@ -95,17 +95,25 @@ namespace Tl.Testing
         {
             foreach (var track in stage.Tracks)
             {
-                if (omit == null || !track.Clips.Any(clip => clip.Type == omit))
+                if (!track.Clips.Any(clip => clip.Type == omit))
                 {
                     timeline.Tracks.Add(track);
                     continue;
                 }
                 var rest = new TypedTrack { Name = track.Name, Type = track.Type, Data = track.Data };
                 rest.Clips.AddRange(track.Clips.Where(clip => clip.Type != omit));
+                if (rest.Clips.Count == 0)
+                {
+                    rest.Type = typeof(TlNoSettings<Silent>);
+                    rest.Data = null;
+                    rest.Clips.AddRange(track.Clips.Select(clip => new TypedClip { Type = typeof(Silent), Start = clip.Start, End = clip.End }));
+                }
                 timeline.Tracks.Add(rest);
             }
             timeline.Markers.AddRange(stage.Markers.Where(marker => marker.Type != omit));
         }
+
+        struct Silent { }
 
         static void Tally(long[] counts, Rehearsal play)
         {

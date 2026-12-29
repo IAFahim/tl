@@ -223,6 +223,7 @@ namespace GoesBackSample
     public struct BeepWithMaximumClip
     {
         public int Code;
+        public bool OnlyOnSecondTrack;
         public int Maximum;
     }
 
@@ -230,7 +231,7 @@ namespace GoesBackSample
     {
         public static void OnClipStart(in TlFrame<BeepWithMaximumClip> frame, ref Events<Beep> beeps)
         {
-            if (frame.Direction > 0) beeps.Raise(new Beep { Code = frame.Clip.Code });
+            if (frame.Direction > 0 && (!frame.Clip.OnlyOnSecondTrack || frame.TrackIndex == 1)) beeps.Raise(new Beep { Code = frame.Clip.Code });
         }
 
         [Pulse(typeof(MaxKind), On = ClipEvent.Start)]

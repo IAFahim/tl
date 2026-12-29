@@ -39,11 +39,12 @@ public sealed class GoesBackTests
     [Fact]
     public void AnOverlappingClipCannotSupplyTheNamedClipsEvent()
     {
-        var found = GoesBack.Check(static stage => stage
+        static void Play(Stage stage) => stage
             .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent })
-            .Play(new BeepWithMaximumClip { Code = 3 }),
-            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+            .Play(new BeepWithMaximumClip { Code = 3, OnlyOnSecondTrack = true });
+        var found = GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
         Assert.Contains("additional forward event", string.Join("\n", found));
+        Assert.Empty(GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(Events<Beep>))));
     }
 
     [Fact]

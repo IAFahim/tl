@@ -49,11 +49,12 @@ namespace GoesBackTests
         [Test]
         public void AnOverlappingClipCannotSupplyTheNamedClipsEvent()
         {
-            var found = GoesBack.Check(stage => stage
+            static void Play(Stage stage) => stage
                 .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent })
-                .Play(new BeepWithMaximumClip { Code = 3 }),
-                new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<Beep>)));
+                .Play(new BeepWithMaximumClip { Code = 3, OnlyOnSecondTrack = true });
+            var found = GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<Beep>)));
             StringAssert.Contains("additional forward event", string.Join("\n", found));
+            CollectionAssert.IsEmpty(GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(TimelineEvent<Beep>))));
         }
 
         [TestCase(false)]
