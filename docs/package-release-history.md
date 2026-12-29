@@ -1,11 +1,17 @@
 # Package release history
 
-Next version:
+v5.1.0: a test library that proves your clips go back, and fixes. Give all tl packages of a game and the `tl` tool this version, and build again. A game that uses what the [guides](versions.md) show needs no other change.
 
 - New package `Tl.Testing`: it plays every clip of your game forward and back in your tests, and compares the whole game after every tick. A test project that references it also needs one short sample for each clip. Without the package nothing changes. See docs/going-back-tests.md.
+- New: a clip of a type marked `[TlPresentation]` can name the clock it is drawn on, for a host that draws between two ticks. The game itself stays on its ticks. See "Presentation sampling" in the README.
 - New: `world.NameOf(timeline)` gives the name of a timeline number, and `players.TickOf(entity, timeline)` the tick an entity's playback is at, or -1. See "Ask what is playing" in docs/using-dotnet.md.
 - New: `OnDemandTable.Reader<T>()` gives a small struct that reads one component and that a job, also a Burst job in Unity, can hold. Reading an entity that plays more than 64 timelines no longer allocates. See "In a job" in docs/on-demand.md.
 - A tiny world that takes turns with a large one on the same `TlWorkers` no longer wakes the threads for nothing ([issue 783](https://github.com/IAFahim/tl/issues/783)).
+- Fixed: `RewindBuffer.Forward` with a very large number of ticks could stay in the past ([issue 804](https://github.com/IAFahim/tl/issues/804)). `RewindBuffer.Again` now also stops when the step you give it records more than one tick.
+- Fixed: a scene file with a tick below 0 or above 65,535 is refused. Before, the scene started at another tick ([issue 803](https://github.com/IAFahim/tl/issues/803)).
+- `gamePulses` on a group of kinds now stops the bake with a message. Before, it did nothing. Set it on each kind.
+- A library with a damaged timeline name doesn't load. Before, it loaded with another name.
+- `tl decode` says which parameters it can't write back. A project or scene file without a required key fails with the name of that key.
 - `Inspection` is gone. Its one method returned zeros.
 - The `TlGenExport` MSBuild target is gone, with the `--compile` command line that it ran. It wrote no kind or system code. A build that calls `-t:TlGenExport` no longer finds the target. To see the generated code, see "Generated reports" in the README.
 
