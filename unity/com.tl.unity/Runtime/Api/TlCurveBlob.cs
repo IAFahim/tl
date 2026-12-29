@@ -15,7 +15,13 @@ public struct TlCurveBlob
         var x = (progress < 0f ? 0f : progress > 1f ? 1f : progress) * last;
         var i = (int)x;
         var j = i < last ? i + 1 : i;
-        return Samples[i] + (Samples[j] - Samples[i]) * (x - i);
+        var a = Samples[i];
+        var b = Samples[j];
+        var delta = b - a;
+        var t = x - i;
+        if (float.IsInfinity(delta) && !float.IsInfinity(a) && !float.IsInfinity(b))
+            return (float)((double)a + ((double)b - a) * t);
+        return a + delta * t;
     }
 
     public static BlobAssetReference<TlCurveBlob> Create(in TlCurve curve)
