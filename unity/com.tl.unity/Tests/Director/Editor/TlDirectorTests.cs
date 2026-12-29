@@ -1135,6 +1135,7 @@ namespace DirectorExample
                 Assert.AreSame(scene.Host, bellClock.Owner);
 
                 var beforeReturnedTo = scene.Bell.ReturnedTo;
+                var beforeDelivered = scene.Bell.Delivered;
                 int binds = 0;
                 int firstResets = 0;
                 int bellResets = 0;
@@ -1184,6 +1185,19 @@ namespace DirectorExample
                     if (loop) Assert.That(boundaryTick, Is.InRange(0, 3), Outcome());
                     else Assert.AreEqual(50, boundaryTick, Outcome());
                     Assert.AreEqual(loop ? 0 : 3, boundaryRings, Outcome());
+                }
+
+                if (loop && rebind)
+                {
+                    graph.Evaluate(1f / 60f);
+                    Assert.IsNull(scene.Host.BindingError, Outcome());
+                    Assert.AreEqual(1, replacementClock.Starts, Outcome());
+                    Assert.AreEqual(0, replacementClock.Releases, Outcome());
+                    Assert.AreSame(scene.Host, replacementClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    Assert.That(scene.Host.Tick, Is.InRange(1, 4), Outcome());
+                    Assert.AreEqual(0, scene.Bell.Rings, Outcome());
+                    Assert.AreEqual(beforeDelivered + 11, scene.Bell.Delivered, Outcome());
                 }
 
                 CheckStableSeek();

@@ -429,6 +429,37 @@ namespace Tl.Unity
                 track.Reset();
         }
 
+        bool ResetReceivers(int goal, bool wrapped, TlDirector owner, int token)
+        {
+            var wasResettingAtWrap = owner.ResettingAtWrap;
+            owner.ResettingAtWrap |= wrapped;
+            try
+            {
+                foreach (var target in targets)
+                {
+                    if (target == null)
+                        continue;
+                    if (wrapped)
+                        target.LoopState();
+                    else
+                        target.ReturnTo(goal);
+                    if (!owner.Active(token)) return false;
+                }
+                if (tickGroups != null)
+                    foreach (var group in tickGroups)
+                    {
+                        if (!owner.Active(token)) return false;
+                        if (group.Alive)
+                            group.Host.ResetTicks(owner);
+                    }
+                return owner.Active(token);
+            }
+            finally
+            {
+                owner.ResettingAtWrap = wasResettingAtWrap;
+            }
+        }
+
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
         {
             var goal = Goal(seconds);
@@ -440,23 +471,7 @@ namespace Tl.Unity
             if (wrapped || goal < Tick)
             {
                 Restart();
-                foreach (var target in targets)
-                {
-                    if (target == null)
-                        continue;
-                    if (wrapped)
-                        target.LoopState();
-                    else
-                        target.ReturnTo(goal);
-                    if (!owner.Active(token)) return;
-                }
-                if (tickGroups != null)
-                    foreach (var group in tickGroups)
-                    {
-                        if (!owner.Active(token)) return;
-                        if (group.Alive)
-                            group.Host.ResetTicks(owner);
-                    }
+                if (!ResetReceivers(goal, wrapped, owner, token)) return;
             }
             AdvanceTo(goal, owner, token);
             if (!owner.Active(token)) return;

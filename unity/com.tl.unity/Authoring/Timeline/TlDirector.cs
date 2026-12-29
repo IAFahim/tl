@@ -25,6 +25,7 @@ namespace Tl.Unity
         int generation;
         int bindingRevision;
         internal bool SamplingPresentation;
+        internal bool ResettingAtWrap;
         volatile bool bindingsChanged;
         string bindingError;
 
@@ -58,7 +59,8 @@ namespace Tl.Unity
                 return;
             bindingRevision++;
             bindings = targets ?? Array.Empty<TlBinding>();
-            Evaluate();
+            if (!ResettingAtWrap)
+                Evaluate();
         }
 
         public void Play() => Director.Play();
