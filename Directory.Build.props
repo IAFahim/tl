@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TlVersion>5.0.0</TlVersion>
   </PropertyGroup>
-  <PropertyGroup Condition="$([System.String]::new(';Tl.Core;Tl.Gen.CSharp;Tl.CSharp;Tl.OnDemand;Tl.Rewind;').Contains(';$(MSBuildProjectName);'))">
+  <PropertyGroup Condition="$([System.String]::new(';Tl.Core;Tl.Gen.CSharp;Tl.CSharp;Tl.OnDemand;Tl.Rewind;Tl.Testing;').Contains(';$(MSBuildProjectName);'))">
     <TlLibraryPackage>true</TlLibraryPackage>
     <Authors>IAFahim</Authors>
     <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
@@ -14,7 +14,7 @@
     <PackageReleaseNotes>https://github.com/IAFahim/tl/blob/main/docs/package-release-history.md</PackageReleaseNotes>
     <Version>$(TlVersion)</Version>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind' Or '$(MSBuildProjectName)' == 'Tl.Testing'">
     <PackageTags>timeline;dotnet;deterministic;rewind;rollback;netcode</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -26,7 +26,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(TlLibraryPackage)' == 'true'">
     <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Condition="'$(MSBuildProjectName)' != 'Tl.OnDemand' And '$(MSBuildProjectName)' != 'Tl.Rewind'" />
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Condition="'$(MSBuildProjectName)' != 'Tl.OnDemand' And '$(MSBuildProjectName)' != 'Tl.Rewind' And '$(MSBuildProjectName)' != 'Tl.Testing'" />
   </ItemGroup>
   <PropertyGroup>
     <LangVersion>14</LangVersion>
