@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.GameObject")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Parenting.Clips.GameObject")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Director.Tests")]
 
 namespace Tl.Unity
 {
@@ -28,6 +30,8 @@ namespace Tl.Unity
         internal virtual void LoopState() => ResetState();
         internal virtual void ReleaseState() => ResetState();
         internal virtual void ReplayState() { }
+        internal virtual void ReturnTo(int tick) => ResetState();
+        internal virtual void ReplayTo(int tick) => ReplayState();
         internal virtual void EndState() { }
     }
 
