@@ -353,6 +353,7 @@ namespace Tl.Unity
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1, bool liveForward = false)
         {
             var goal = Goal(seconds);
+            var liveBatch = liveForward && !wrapped && goal > Tick;
             if (wrapped && Tick >= 0)
             {
                 AdvanceTo((int)definition.Duration - 1, owner, token);
@@ -376,7 +377,7 @@ namespace Tl.Unity
                             group.Host.ResetTicks(owner);
                     }
             }
-            owner.LiveForwardPlayback = liveForward && goal > Tick;
+            owner.LiveForwardPlayback = liveBatch;
             try
             {
                 AdvanceTo(goal, owner, token);

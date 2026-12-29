@@ -117,10 +117,14 @@ namespace Tl.Unity
 
         void OnEnable()
         {
-            Director.stopped += Stopped;
-            if (Director.playableGraph.IsValid())
-                Director.RebuildGraph();
+            var player = Director;
+            player.paused += Paused;
+            player.stopped += Stopped;
+            if (player.playableGraph.IsValid())
+                player.RebuildGraph();
         }
+
+        void Paused(PlayableDirector source) => LiveForwardPlayback = false;
 
         void Stopped(PlayableDirector source) => End();
 
@@ -133,7 +137,11 @@ namespace Tl.Unity
 
         void OnDisable()
         {
-            if (director != null) director.stopped -= Stopped;
+            if (director != null)
+            {
+                director.paused -= Paused;
+                director.stopped -= Stopped;
+            }
             Release();
         }
 

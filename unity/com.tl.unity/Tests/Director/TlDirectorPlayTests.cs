@@ -202,6 +202,34 @@ namespace DirectorExample
         }
 
         [Test]
+        public void ABackwardBatchReconstructsQuietlyEvenWithAForwardFrame()
+        {
+            using var scene = new LiftScene();
+            var ownerObject = new GameObject("Sequence owner");
+            try
+            {
+                var owner = ownerObject.AddComponent<TlDirector>();
+                var sequence = new TlSequence(scene.Timeline, new TlBinding[] { scene.Lift, scene.Bell }, scene.Player);
+                var observations = new List<(int Rings, bool Live)>();
+                scene.Bell.ObserveApply = (tick, rings, rate) => observations.Add((rings, owner.IsLiveForwardPlayback));
+
+                sequence.Evaluate(1.2, false, owner, 0);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                observations.Clear();
+
+                sequence.Evaluate(0.8, false, owner, 0, liveForward: true);
+                Assert.AreEqual((int)Math.Round(0.8 * sequence.Rate), scene.Bell.ReturnedTo);
+                Assert.AreEqual(3, scene.Bell.Rings);
+                Assert.AreEqual(new[] { (3, false) }, observations);
+                Assert.IsFalse(owner.IsLiveForwardPlayback);
+            }
+            finally
+            {
+                Object.DestroyImmediate(ownerObject);
+            }
+        }
+
+        [Test]
         public void TickEndReleasesOnlyAcquiredHostsWhenAnotherDirectorIsRefused()
         {
             using var owner = new LiftScene();
@@ -305,6 +333,62 @@ namespace DirectorExample
                 scene.Host.Stop();
                 Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
                 Assert.AreEqual(-1, scene.Host.Tick);
+                Assert.AreEqual(0, trace.Errors);
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NativePauseInsideAMarkerClearsTheRestOfTheLiveBatch()
+        {
+            using var scene = new LiftScene();
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 2;
+            scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            scene.Player.RebuildGraph();
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            var ends = new List<(int Tick, bool Live)>();
+            trace.Observe = tick => ends.Add((tick, scene.Host.IsLiveForwardPlayback));
+            var pauseTick = -1;
+            var liveAfterPause = true;
+            scene.Bell.ObserveApply = (tick, rings, rate) =>
+            {
+                if (rings != 3 || !scene.Host.IsLiveForwardPlayback) return;
+                pauseTick = tick;
+                scene.Player.Pause();
+                liveAfterPause = scene.Host.IsLiveForwardPlayback;
+            };
+
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 5f;
+                scene.Host.Play();
+                scene.Host.Seek(0.45);
+                for (var frame = 0; frame < 8 && pauseTick < 0; frame++)
+                    yield return null;
+
+                Assert.AreEqual((int)Math.Round(0.75 * trace.Rate), pauseTick);
+                Assert.IsFalse(liveAfterPause);
+                Assert.AreEqual(PlayState.Paused, scene.Player.state);
+                var paused = scene.Host.Tick;
+                Assert.Greater(paused, pauseTick, "The paused frame must contain later logical ticks.");
+                Assert.AreEqual(Enumerable.Range(pauseTick, paused - pauseTick + 1).Select(tick => (tick, false)),
+                    ends.Where(sample => sample.Tick >= pauseTick));
+                yield return null;
+                Assert.AreEqual(paused, scene.Host.Tick);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+
+                scene.Player.Resume();
+                for (var frame = 0; frame < 4 && scene.Host.Tick == paused; frame++)
+                    yield return null;
+                Assert.Greater(scene.Host.Tick, paused);
+                Assert.That(ends.Any(sample => sample.Tick > paused && sample.Live));
                 Assert.AreEqual(0, trace.Errors);
             }
             finally
