@@ -2,4 +2,13 @@
   <PropertyGroup>
     <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' != 'true'">true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <Target Name="TlTestsGoBack" BeforeTargets="CoreCompile" Condition="'$(IsTestProject)' == 'true' And Exists('$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\Tl.Gen.CSharp.dll')">
+    <ItemGroup>
+      <_TlGenerator Remove="@(_TlGenerator)" />
+      <_TlTesting Remove="@(_TlTesting)" />
+      <_TlTesting Include="@(ReferencePath)" Condition="'%(Filename)' == 'Tl.Testing'" />
+      <_TlGenerator Include="@(Analyzer)" Condition="'%(Filename)' == 'Tl.Gen.CSharp'" />
+      <Analyzer Include="$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\Tl.Gen.CSharp.dll" Condition="'@(_TlTesting)' != '' And '@(_TlGenerator)' == ''" />
+    </ItemGroup>
+  </Target>
 </Project>

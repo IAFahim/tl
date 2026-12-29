@@ -17,6 +17,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <None Update="PublicApi.approved.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Tl.Testing\Tl.Testing.csproj" />
     <ProjectReference Include="..\..\demos\shared\Inventory\Tl.Pack.Inventory.csproj" />
     <ProjectReference Include="..\..\demos\shared\Stats\Tl.Pack.Stats.csproj" />

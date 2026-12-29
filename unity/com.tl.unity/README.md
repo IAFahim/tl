@@ -102,6 +102,8 @@ In a SubScene, when the whole world [runs backward](../../docs/rewind.md#backwar
 
 Inside the existing `TlBinding<T>.Apply` callback, convert local ticks to seconds with `within / (double)TickRate`. The delivering sequence supplies this protected property immediately before every clip and marker callback. Read it in Apply even if a different director previously used the same receiver.
 
+Read `TlDirector.IsLiveForwardPlayback` inside a logical clip, marker or tick-end callback to gate an external one-shot effect. It is true for each logical tick crossed during continuous forward playback. It is false during initialization, seeks, loops' wrap frames, edit preview, manual evaluation and visual presentation sampling. Outside the logical callback it is false. Existing logical callbacks still run during reconstruction, so bindings can use them to restore state.
+
 ### Finish a logical tick on a GameObject
 
 Existing bindings keep their current behavior. To step one simulation from several bindings, use `public override ITlTickEnd TickEnd => world;` on each participating `TlBinding<T>`. Return the same host object for the same world. Collect commands in `Apply` and advance the world in `EndTick`. Remove any extra stepping from clips, markers, Update or presentation sampling. This opt-in lives in `Tl.Unity.Tracks` in the `Tl.Unity` namespace.
