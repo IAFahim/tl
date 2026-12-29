@@ -183,7 +183,7 @@ In Unity the samples can be in any test assembly of the project. Write them once
 
 ## Clips that can't pass yet
 
-- **A clip that sets a value only while it is on, through a kind of your own.** Its value comes back one step late when the world runs backward. See [issue 899](https://github.com/IAFahim/tl/issues/899). For `While<T>`, see the [remaining playback cases](rewind.md).
+- **A clip that sets a value only while it is on, through a kind of your own.** Its value comes back one step late when the world runs backward. See [issue 899](https://github.com/IAFahim/tl/issues/899). For `While<T>`, see the [remaining playback cases](https://github.com/IAFahim/tl/blob/main/docs/rewind.md).
 
 ## Check one clip yourself
 
