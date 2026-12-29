@@ -116,6 +116,14 @@ namespace Tl.Unity
             return differs;
         }
 
+        internal static int Alike(byte* a, byte* b, int count, int size)
+        {
+            long at = 0, end = (long)count * size;
+            while (at + 8 <= end && *(ulong*)(a + at) == *(ulong*)(b + at)) at += 8;
+            while (at < end && a[at] == b[at]) at++;
+            return (int)(at / size);
+        }
+
         internal static RewindRows Spread(v128 bits, RewindRows rows, int* index)
         {
             var chunk = new RewindRows(bits.ULong0, bits.ULong1);
@@ -162,27 +170,50 @@ namespace Tl.Unity
         internal static void Buffers<T>(RewindTrack* track, int tick, RewindRows rows, int size, ref T to) where T : unmanaged, IRewindBuffers
         {
             ref var marks = ref track->Values;
+            var missing = stackalloc int[RewindWorld.Room];
+            var untouched = rows;
             for (var i = marks.After(tick); i < marks.Count && !rows.None; i++)
             {
                 var mark = marks.At(i);
-                var take = mark->Rows & rows;
-                if (take.None) continue;
-                rows = rows.Without(take);
-                var lengths = (int*)mark->Data;
-                var from = mark->Data + (long)mark->Rows.Count * sizeof(int);
+                if ((mark->Rows & rows).None) continue;
+                var olds = (RewindOld*)mark->Data;
+                var from = mark->Data + (long)mark->Rows.Count * sizeof(RewindOld);
                 var all = mark->Rows;
-                for (var n = 0; all.Next(out var row); from += (long)lengths[n++] * size)
-                    if (take.Has(row)) to.Write(row, lengths[n], from, size);
+                for (; all.Next(out var row); from += (long)(olds->Length - olds->Kept) * size, olds++)
+                {
+                    if (!rows.Has(row)) continue;
+                    if (untouched.Has(row))
+                    {
+                        untouched = untouched.Without(RewindRows.One(row));
+                        to.Resize(row, missing[row] = olds->Length);
+                    }
+                    if (missing[row] > olds->Kept)
+                    {
+                        to.Write(row, olds->Kept, missing[row] - olds->Kept, from, size);
+                        missing[row] = olds->Kept;
+                    }
+                    if (missing[row] == 0) rows = rows.Without(RewindRows.One(row));
+                }
             }
             if (to.Shadow) return;
-            while (rows.Next(out var row)) to.Write(row, track->Lengths == null ? 0 : track->Lengths[row], track->Shadow + (long)row * track->Room * size, size);
+            while (rows.Next(out var row))
+            {
+                if (untouched.Has(row)) to.Resize(row, missing[row] = track->Lengths == null ? 0 : track->Lengths[row]);
+                if (missing[row] != 0) to.Write(row, 0, missing[row], track->Shadow + (long)row * track->Room * size, size);
+            }
         }
+    }
+
+    internal struct RewindOld
+    {
+        internal int Length, Kept;
     }
 
     internal unsafe interface IRewindBuffers
     {
         bool Shadow { get; }
-        void Write(int row, int length, byte* from, int size);
+        void Resize(int row, int length);
+        void Write(int row, int first, int count, byte* from, int size);
     }
 
     internal unsafe struct RewindChunkBuffers : IRewindBuffers
@@ -192,12 +223,10 @@ namespace Tl.Unity
 
         public readonly bool Shadow => false;
 
-        public void Write(int row, int length, byte* from, int size)
-        {
-            var at = Index == null ? row : Index[row];
-            Into.ResizeUninitialized(at, length);
-            if (length != 0) UnsafeUtility.MemCpy(Into.GetUnsafePtr(at), from, (long)length * size);
-        }
+        public void Resize(int row, int length) => Into.ResizeUninitialized(Index == null ? row : Index[row], length);
+
+        public void Write(int row, int first, int count, byte* from, int size)
+            => UnsafeUtility.MemCpy((byte*)Into.GetUnsafePtr(Index == null ? row : Index[row]) + (long)first * size, from, (long)count * size);
     }
 
     internal unsafe struct RewindShadowBuffers : IRewindBuffers
@@ -206,11 +235,10 @@ namespace Tl.Unity
 
         public readonly bool Shadow => true;
 
-        public void Write(int row, int length, byte* from, int size)
-        {
-            Track->Lengths[row] = length;
-            if (length != 0) UnsafeUtility.MemCpy(Track->Shadow + (long)row * Track->Room * size, from, (long)length * size);
-        }
+        public void Resize(int row, int length) => Track->Lengths[row] = length;
+
+        public void Write(int row, int first, int count, byte* from, int size)
+            => UnsafeUtility.MemCpy(Track->Shadow + ((long)row * Track->Room + first) * size, from, (long)count * size);
     }
 
     [BurstCompile]
@@ -399,34 +427,35 @@ namespace Tl.Unity
             var changed = default(RewindRows);
             while (rows.Next(out var row)) if (track->Lengths[row] != 0) changed |= RewindRows.One(row);
             if (changed.None) return;
-            Old(block, track, changed.Without(fresh), size);
+            Old(block, track, changed.Without(fresh), size, null);
             while (changed.Next(out var row)) track->Lengths[row] = 0;
         }
 
-        void Old(RewindBlock* block, RewindTrack* track, RewindRows record, int size)
+        void Old(RewindBlock* block, RewindTrack* track, RewindRows record, int size, int* kept)
         {
             if (!Keeps || record.None) return;
-            var bytes = 0;
+            var bytes = record.Count * sizeof(RewindOld);
             var rows = record;
-            while (rows.Next(out var row)) bytes += (track->Lengths == null ? 0 : track->Lengths[row]) * size;
-            var count = record.Count;
-            var data = World->Write(block, Tick, count * sizeof(int) + bytes);
-            track->Since += count * sizeof(int) + bytes + sizeof(RewindMark);
+            while (rows.Next(out var row)) bytes += ((track->Lengths == null ? 0 : track->Lengths[row]) - (kept == null ? 0 : kept[row])) * size;
+            var data = World->Write(block, Tick, bytes);
+            track->Since += bytes + sizeof(RewindMark);
             track->Values.Add(World, new RewindMark { Tick = Tick, Rows = record, Data = data });
-            var lengths = (int*)data;
-            data += count * sizeof(int);
-            for (var n = 0; record.Next(out var row); n++)
+            var olds = (RewindOld*)data;
+            data += record.Count * sizeof(RewindOld);
+            for (; record.Next(out var row); olds++)
             {
-                lengths[n] = track->Lengths == null ? 0 : track->Lengths[row];
-                if (lengths[n] == 0) continue;
-                UnsafeUtility.MemCpy(data, track->Shadow + (long)row * track->Room * size, (long)lengths[n] * size);
-                data += lengths[n] * size;
+                *olds = new RewindOld { Length = track->Lengths == null ? 0 : track->Lengths[row], Kept = kept == null ? 0 : kept[row] };
+                var tail = (long)(olds->Length - olds->Kept) * size;
+                if (tail == 0) continue;
+                UnsafeUtility.MemCpy(data, track->Shadow + ((long)row * track->Room + olds->Kept) * size, tail);
+                data += tail;
             }
         }
 
         void Buffers(RewindBlock* block, RewindTrack* track, ref UnsafeUntypedBufferAccessor live, RewindRows rows, RewindRows fresh, int* index, int size, bool only)
         {
             var changed = default(RewindRows);
+            var kept = stackalloc int[RewindWorld.Room];
             int most = 0, held = 0;
             var rest = rows;
             while (rest.Next(out var row))
@@ -435,14 +464,18 @@ namespace Tl.Unity
                 var length = live.GetBufferLength(at);
                 var old = track->Lengths == null ? 0 : track->Lengths[row];
                 held += old;
-                if (length == old && (length == 0 || UnsafeUtility.MemCmp(live.GetUnsafeReadOnlyPtr(at), track->Shadow + (long)row * track->Room * size, (long)length * size) == 0)) continue;
+                var now = length == 0 ? null : (byte*)live.GetUnsafeReadOnlyPtr(at);
+                var then = track->Shadow + (long)row * track->Room * size;
+                if (length == old && (length == 0 || UnsafeUtility.MemCmp(now, then, (long)length * size) == 0)) continue;
+                kept[row] = RewindBytes.Alike(now, then, math.min(length, old), size);
                 changed |= RewindRows.One(row);
                 most = math.max(most, length);
             }
             if (changed.None) return;
             var record = changed.Without(fresh);
-            if (only && !record.None && track->Since > RewindWorld.KeyAfter * (held * size + rows.Count * sizeof(int))) (record, track->Since) = (rows.Without(fresh), 0);
-            Old(block, track, record, size);
+            var whole = only && !record.None && track->Since > RewindWorld.KeyAfter * (held * size + rows.Count * sizeof(RewindOld));
+            if (whole) (record, track->Since) = (rows.Without(fresh), 0);
+            Old(block, track, record, size, whole ? null : kept);
             if (track->Lengths == null) track->Lengths = (int*)World->Take((long)block->Rows * sizeof(int));
             if (most > track->Room)
             {
@@ -458,7 +491,8 @@ namespace Tl.Unity
             {
                 var at = index == null ? row : index[row];
                 var length = track->Lengths[row] = live.GetBufferLength(at);
-                if (length != 0) UnsafeUtility.MemCpy(track->Shadow + (long)row * track->Room * size, live.GetUnsafeReadOnlyPtr(at), (long)length * size);
+                var same = kept[row];
+                if (length != same) UnsafeUtility.MemCpy(track->Shadow + ((long)row * track->Room + same) * size, (byte*)live.GetUnsafeReadOnlyPtr(at) + (long)same * size, (long)(length - same) * size);
             }
         }
     }
