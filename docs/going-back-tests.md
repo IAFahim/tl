@@ -142,6 +142,31 @@ Destroy with `TlDestroy`, so that the rewind buffer can bring an entity back.
 
 A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS side is.
 
+## Clips that raise events
+
+Name the event output type if a clip raises an event. On .NET, use `Events<T>`.
+
+```csharp
+public struct BeepTrack : ITlTrack<BeepClip>
+{
+    public static void OnClipStart(in TlFrame<BeepClip> frame, ref Events<Beep> beeps)
+    {
+        if (frame.Direction > 0) beeps.Raise(new Beep { Code = frame.Clip.Code });
+    }
+}
+
+[GoesBack(typeof(BeepClip), typeof(Events<Beep>))]
+static void Beeps(Stage stage) => stage.Play(new BeepClip { Code = 3 });
+```
+
+In Unity, the same clip uses `typeof(TimelineEvent<Beep>)` in the sample.
+
+The full sample must deliver more forward events of the declared type on the player than the sample without the named clip or marker. A second check plays only instances of the named type and requires a fresh player delivery there too. Seed any inputs the emitter needs in `Stage` so it runs in that check. Setup deliveries are discarded. The check isolates other timeline types. It observes player deliveries, so use a setup where automatic host systems leave the declared event to the code under test.
+
+The declared events must stay quiet during backward play and history seeks. They can be raised again when the timeline actually plays forward.
+
+Event output is observed separately from the world state. If the clip also changes values or spawns entities, the normal comparisons still cover those changes. The .NET rehearsal observes the generated automatic systems. A sample that replaces them with `EachTick` cannot use that observer.
+
 ## Recorded commands
 
 Keep the default for clips that reverse their own effects. Use `Mode = GoesBackMode.Recorded` for a clip or marker whose effect can go back through history. A max command illustrates the difference. Taking the maximum with 5 sends both 1 and 2 to 5, so the resulting value cannot tell the clip which value came before.
@@ -172,7 +197,7 @@ In Unity the samples can be in any test assembly of the project. Write them once
 
 ## Clips that can't pass yet
 
-- **A clip that only raises an event.** The library doesn't look at events, so there is nothing to name. See [issue 900](https://github.com/IAFahim/tl/issues/900).
+For `While<T>`, see the [remaining playback cases](https://github.com/IAFahim/tl/blob/main/docs/rewind.md).
 
 ## Check one clip yourself
 
