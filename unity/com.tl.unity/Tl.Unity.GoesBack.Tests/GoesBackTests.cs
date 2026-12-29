@@ -20,6 +20,29 @@ namespace GoesBackTests
         [GoesBack(typeof(Visible), typeof(VisibleSurfaces))]
         static void Shows(Stage stage) => stage.Play(new Visible());
 
+        [GoesBack(typeof(GlowClip), typeof(Glow))]
+        static void Glows(Stage stage) => Shine(stage);
+
+        static void Shine(Stage stage)
+        {
+            stage.Entities.AddComponent<Glow>(stage.Player);
+            stage.Play(new GlowClip { Strength = 3f });
+        }
+
+        [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
+        static void RecordsMax(Stage stage) => Max(stage, 2);
+
+        static void Max(Stage stage, int initial)
+        {
+            stage.Entities.AddComponentData(stage.Player, new MaxLevel { Value = initial });
+            stage.Keep(buffer => buffer.Keep<MaxLevel>())
+                .Play(new MaxClip { Value = 5 })
+                .Play(new MaxClip { Value = 7 }, start: 5);
+        }
+
+        static GoesBackAttribute Recorded(Type clip, Type changes)
+            => new GoesBackAttribute(clip, changes) { Mode = GoesBackMode.Recorded };
+
         static void Summon(Stage stage, Fault fault)
         {
             stage.Entities.AddBuffer<Follower>(stage.Player);
@@ -36,6 +59,10 @@ namespace GoesBackTests
             var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(Summons));
             Assert.IsEmpty(GoesBack.Check(sample));
         }
+
+        [Test]
+        public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
+            => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow))));
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]
@@ -83,14 +110,80 @@ namespace GoesBackTests
         }
 
         [Test]
+        public void TheSameMaxCommandPassesRecordedAndFailsDirectionalProof()
+        {
+            var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(RecordsMax));
+            Assert.IsEmpty(GoesBack.Check(sample));
+            Assert.IsEmpty(GoesBack.Check(stage => Max(stage, 1), Recorded(typeof(MaxClip), typeof(MaxLevel))));
+            var directional = GoesBack.Check(RecordsMax, new GoesBackAttribute(typeof(MaxClip), typeof(MaxLevel)));
+            StringAssert.Contains("MaxClip played backward:", string.Join("\n", directional));
+            CollectionAssert.Contains(GoesBack.Cases(Here), "MaxClip in GoesBackTests.RecordsMax [recorded]");
+        }
+
+        [Test]
+        public void RecordedProofMustChangeTheDeclaredState()
+        {
+            var found = GoesBack.Check(stage => Max(stage, 7), Recorded(typeof(MaxClip), typeof(MaxLevel)));
+            StringAssert.Contains("MaxLevel never changed", string.Join("\n", found));
+        }
+
+        [TestCase(typeof(MaxClip))]
+        [TestCase(typeof(MaxKind))]
+        public void RecordedProofRequiresTheNamedClipToPlay(Type name)
+        {
+            var found = GoesBack.Check(stage => stage.Play(new SummonClip { Heals = 5 }), Recorded(name, typeof(Health)));
+            StringAssert.Contains($"never plays {name.Name}", string.Join("\n", found));
+        }
+
+        [TestCase(false, "at tick")]
+        [TestCase(true, "played again from tick")]
+        public void RecordedProofDetectsAnUndeclaredNeighborChanging(bool keep, string where)
+        {
+            var found = GoesBack.Check(stage =>
+            {
+                Max(stage, 2);
+                stage.Spawn("Neighbor", typeof(MaxWitness));
+                if (keep) stage.Keep(buffer => buffer.Keep<MaxWitness>());
+            }, Recorded(typeof(MaxClip), typeof(MaxLevel)));
+            var reported = string.Join("\n", found);
+            StringAssert.Contains(where, reported);
+            StringAssert.Contains("MaxWitness.Value", reported);
+            StringAssert.Contains("on Neighbor", reported);
+        }
+
+        [Test]
+        public void RecordedProofDetectsASpawnOutsideTheRecording()
+        {
+            var found = GoesBack.Check(stage =>
+            {
+                stage.Entities.AddBuffer<Follower>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<Follower>());
+                stage.Play(new SummonClip { Heals = 5, Wolves = 2 });
+            }, Recorded(typeof(SummonClip), typeof(Health)));
+            StringAssert.Contains("something that was spawned is still there", string.Join("\n", found));
+        }
+
+        [Test]
+        public void AnUnknownModeFailsBeforeCreatingTheStage()
+        {
+            var proof = new GoesBackAttribute(typeof(MaxClip), typeof(MaxLevel));
+            Assert.AreEqual(GoesBackMode.Directional, proof.Mode);
+            proof.Mode = (GoesBackMode)37;
+            var found = GoesBack.Check(_ => throw new InvalidOperationException("The sample started."), proof);
+            StringAssert.Contains("unknown GoesBack mode 37", found.Single());
+        }
+
+        [Test]
         public void AClipWithoutAProofIsNamed()
         {
             var library = typeof(SummonClip).Assembly;
 
             Assert.IsEmpty(GoesBack.Missing(new[] { library }, GoesBack.Samples(Here)));
             var missing = GoesBack.Missing(new[] { library }, Array.Empty<MethodInfo>());
-            Assert.AreEqual(1, missing.Count);
-            StringAssert.Contains("SummonClip", missing[0]);
+            Assert.AreEqual(3, missing.Count);
+            Assert.IsTrue(missing.Any(one => one.Contains("SummonClip")));
+            Assert.IsTrue(missing.Any(one => one.Contains("GlowClip")));
+            Assert.IsTrue(missing.Any(one => one.Contains("MaxClip")));
         }
     }
 }

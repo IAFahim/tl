@@ -173,7 +173,7 @@ namespace Tl.Gen.Unity
                 W(writer, "if (DenseEnabled && !index.PerEntity(__id" + k + ")" + (span ? "" : " && (*index.TablePulses >> __id" + k + " & 1) != 0") + ")");
                 W(writer, "{");
                 W(writer, (span ? "spans" : "pulses") + " |= 1ul << __id" + k + ";");
-                if (Packs(kind)) W(writer, "Lanes_" + k + "(index.Dense, __id" + k + ");");
+                if (Packs(kind) || kind.Sets) W(writer, "Lanes_" + k + "(index.Dense, __id" + k + ");");
                 W(writer, "}");
                 W(writer, "}");
             }
@@ -185,14 +185,16 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
             {
                 var kind = kinds[k].Decl;
-                if (!Packs(kind)) continue;
+                var packs = Packs(kind);
+                if (!packs && !kind.Sets) continue;
                 W(writer, "static void Lanes_" + k + "(global::Tl.Unity.KindDense* dense, int kind)");
                 W(writer, "{");
                 W(writer, "if (!global::Tl.Unity.KindDense.NeedsLanes(dense, kind)) return;");
-                W(writer, kind.ValueTypeName + " value = default;");
+                if (packs) W(writer, kind.ValueTypeName + " value = default;");
                 W(writer, "var lanes = new global::Tl.KindLanes(" + (kind.Monoid != 0 ? kind.Monoid : 1) + ", " + (kind.Linear ? "true" : "false") + ", sizeof(" + kind.ValueTypeName + "));");
-                if (kind.Monoid == 0) W(writer, "lanes.Add(&value, &value, " + LaneType(kind.ValueTypeName) + ");");
-                else
+                if (kind.Sets) W(writer, "lanes.Lists = 8;");
+                if (packs && kind.Monoid == 0) W(writer, "lanes.Add(&value, &value, " + LaneType(kind.ValueTypeName) + ");");
+                else if (packs)
                     foreach (var field in kind.LaneFields)
                         W(writer, "lanes.Add(&value, &" + LanePath("value", field.Path) + ", " + LaneType(field.Type) + ");");
                 W(writer, "global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, " + (kind.Accepts != 1 ? "false" : "true") + ");");

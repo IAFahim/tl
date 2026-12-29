@@ -124,4 +124,61 @@ namespace GoesBackSample
             commands.Playback(state.EntityManager);
         }
     }
+
+    [TlClip("Sample/Keep Maximum")]
+    public struct MaxClip
+    {
+        public int Value;
+    }
+
+    public struct MaxTrack : ITlTrack<MaxClip>
+    {
+        [Pulse(typeof(MaxKind), On = ClipEvent.Start)]
+        public static MaxPulse Start(in TlFrame<MaxClip> frame) => new MaxPulse
+        {
+            Value = frame.Direction > 0 ? frame.Clip.Value : 0
+        };
+    }
+
+    public struct MaxPulse
+    {
+        public int Value;
+    }
+
+    [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
+    public struct MaxKind
+    {
+        public static void Apply(in MaxPulse pulse, ref MaxLevel level) => level.Value = math.max(level.Value, pulse.Value);
+    }
+
+    [TlState]
+    public partial struct MaxLevel
+    {
+        public int Value;
+    }
+
+    public struct MaxWitness : IComponentData
+    {
+        public int Value;
+    }
+
+    [BurstCompile]
+    [UpdateInGroup(typeof(TlSimulationGroup), OrderLast = true)]
+    public partial struct MaxWitnessSystem : ISystem
+    {
+        int next;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state) => state.RequireForUpdate<MaxWitness>();
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            foreach (var level in SystemAPI.Query<RefRO<MaxLevel>>())
+                if (level.ValueRO.Value > 2) next++;
+            if (next == 0) return;
+            foreach (var witness in SystemAPI.Query<RefRW<MaxWitness>>())
+                witness.ValueRW.Value = next;
+        }
+    }
 }

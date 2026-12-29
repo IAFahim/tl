@@ -19,6 +19,7 @@ public enum OnDemandTraits : byte
     Folds = 8,
     Marks = 16,
     Reads = 32,
+    Sets = 64,
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]

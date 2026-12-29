@@ -10,6 +10,18 @@ public sealed class OmittedDataTests
     static readonly BakerAssemblyResolver Resolver = BakerAssemblyResolver.FromAssemblies([typeof(Clip).Assembly]);
 
     [Theory]
+    [InlineData(typeof(int?),true)]
+    [InlineData(typeof(DayOfWeek?),true)]
+    [InlineData(typeof(Nested?),true)]
+    [InlineData(typeof(KeyValuePair<int,string>?),false)]
+    public void PublicNullablePopulationPreservesBoxedNull(Type type, bool unmanaged)
+    {
+        using var json = JsonDocument.Parse("{}");
+        Assert.Equal(unmanaged, BakerAssemblyResolver.IsUnmanaged(type));
+        Assert.Null(BakerAssemblyResolver.PopulateStruct(type, json.RootElement, "nullable"));
+    }
+
+    [Theory]
     [InlineData("{}",0,0)]
     [InlineData("{\"A\":17}",17,0)]
     [InlineData("{\"A\":0,\"Nested\":{\"B\":23}}",0,23)]

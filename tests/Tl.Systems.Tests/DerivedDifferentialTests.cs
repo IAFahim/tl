@@ -135,6 +135,10 @@ public sealed class DerivedDifferentialTests
             public static void Combine(ref Heading total, in Heading next) => total = next;
             public static void Apply(in Heading total, ref Heading column) => column = total;
         }
+        """;
+
+    const string HandWhile = """
+
         [TlKind(Accepts = KindEntries.Spans)]
         public struct WhileArmed
         {
@@ -146,7 +150,7 @@ public sealed class DerivedDifferentialTests
 
     static string Derived => Values + DerivedTracks;
 
-    static string Hand => Values + HandKinds + DerivedTracks.Replace("Sum<Teleported>", "SumTeleported").Replace("Set<Heading>", "SetHeading").Replace("While<Armed>", "WhileArmed");
+    static string Hand(bool goesBack) => Values + HandKinds + (goesBack ? "" : HandWhile) + DerivedTracks.Replace("Sum<Teleported>", "SumTeleported").Replace("Set<Heading>", "SetHeading").Replace("While<Armed>", goesBack ? "While<Armed>" : "WhileArmed");
 
     static byte[] Floats(params object[] values) => TestDomain.Pack(values);
 
@@ -210,17 +214,24 @@ public sealed class DerivedDifferentialTests
         Assert.All(reset!, static x => Assert.Equal(0, x));
     }
 
-    static string HostFor(int timelines) => HostTemplate.Replace("TIMELINES", timelines.ToString());
-
-    [Fact]
-    public void SynthesisedSumSetAndWhileKindsAreByteIdenticalToTheirHandWrittenTwinsOver600Ticks()
+    static string HostFor(int timelines, bool goesBack = true)
     {
-        var derived = TestDomain.Build("DiffDerived", Derived, "DiffDerived", HostFor(6));
-        var hand = TestDomain.Build("DiffHand", Hand, "DiffHand", HostFor(6));
+        var host = HostTemplate.Replace("TIMELINES", timelines.ToString());
+        return goesBack ? host : host.Replace("!(step >= 200 && step < 240)", "true").Replace("((r >> 20) & 1) == 0", "false");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SynthesisedSumSetAndWhileKindsAreByteIdenticalToTheirHandWrittenTwinsOver600Ticks(bool goesBack)
+    {
+        var name = goesBack ? "DiffBack" : "DiffOn";
+        var derived = TestDomain.Build(name + "Derived", Derived, name + "Derived", HostFor(6, goesBack));
+        var hand = TestDomain.Build(name + "Hand", Hand(goesBack), name + "Hand", HostFor(6, goesBack));
         Assert.Empty(derived.Warnings);
         Assert.Empty(hand.Warnings);
         Assert.Contains("Tl.Derived.Sum_Diff_Teleported", derived.Generated);
-        Assert.DoesNotContain("Tl.Derived", hand.Generated);
+        Assert.Equal(goesBack, hand.Generated.Contains("Tl.Derived"));
         var derivedLibrary = Build(derived.Domain);
         var handLibrary = Build(hand.Domain);
         Assert.NotEqual(derivedLibrary, handLibrary);

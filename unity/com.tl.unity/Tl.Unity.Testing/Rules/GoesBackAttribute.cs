@@ -3,6 +3,12 @@ using System.Collections.Generic;
 
 namespace Tl.Testing
 {
+    public enum GoesBackMode
+    {
+        Directional = 0,
+        Recorded = 1
+    }
+
     [AttributeUsage(AttributeTargets.Method)]
     public sealed class GoesBackAttribute : Attribute
     {
@@ -18,6 +24,8 @@ namespace Tl.Testing
         public Type Clip { get; }
 
         public IReadOnlyList<Type> Changes { get; }
+
+        public GoesBackMode Mode { get; set; }
 
         public int Ticks { get; set; } = 24;
     }

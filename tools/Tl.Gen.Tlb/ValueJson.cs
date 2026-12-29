@@ -120,7 +120,8 @@ internal static class ValueJson
         }
         if (element.ValueKind != JsonValueKind.Object)
             throw new BakeDiagnosticException($"wrong-typed value for {context}: expected object, got {element.ValueKind}.");
-        var box = TimelineBakerFast.IsUnmanagedCached(type) ? TimelineBakerFast.HelperFor(type).Zero() : Activator.CreateInstance(type)!;
+        var box = TimelineBakerFast.IsUnmanagedCached(type) && Nullable.GetUnderlyingType(type) == null
+            ? TimelineBakerFast.HelperFor(type).Zero() : Activator.CreateInstance(type)!;
         var table = TimelineBakerFast.TableFor(type);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())

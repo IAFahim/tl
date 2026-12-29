@@ -25,6 +25,8 @@ namespace Tl.Unity
             {
                 var k = math.tzcnt(kinds);
                 var pulse = (pulses >> k & 1) != 0;
+                var lists = (shaped >> k & 1) != 0 ? shapes[k].Lists : (byte)0;
+                if (lists != 0 && shapes[k].Count == 0) shaped &= ~(1ul << k);
                 if (!pulse && (values[k].Data == null || (shaped >> k & 1) == 0 && Any(in index, in values[k], meta, false) || Any(in index, in values[k], meta, true)))
                 {
                     values[k] = Marks(in index, k, meta);
@@ -33,6 +35,7 @@ namespace Tl.Unity
                     marked |= 1ul << k;
                 }
                 else lanes[k] = (shaped >> k & 1) != 0 ? Of(in shapes[k], pulse) : new global::Tl.KindLanes(1, false, 0) { Pulses = pulse };
+                lanes[k].Lists = lists;
                 asked |= 1ul << k;
             }
             var build = new global::Tl.KindPackBuild(index.Tables, index.Score, lanes, values, index.PulseValuesTable, null, meta, mixed) { Ears = ears, EarCount = earCount };

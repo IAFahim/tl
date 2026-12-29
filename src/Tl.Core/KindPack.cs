@@ -27,7 +27,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
         Count++;
     }
 
-    internal readonly bool Alone => Lists == KindLists.Pulses && Count == 0;
+    internal readonly bool Sets => !Pulses && (Lists & KindLists.Sets) != 0;
+    internal readonly bool Alone => (Lists & ~KindLists.Sets) == KindLists.Pulses && Count == 0;
 
     internal readonly bool Fits
     {
@@ -123,7 +124,7 @@ internal unsafe struct KindPack
 {
     internal const int Ahead = 32, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Size, Cells, SpanCells;
-    internal bool Wide, Narrow, Mixed, HasLists;
+    internal bool Wide, Narrow, Mixed, HasLists, Holds;
     internal ulong Kinds, Pulses, Listed, Ties, Held;
     internal int* First, Duration, Span, Where;
     internal ushort* Calm;

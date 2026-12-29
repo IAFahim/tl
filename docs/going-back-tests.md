@@ -2,7 +2,7 @@
 
 A timeline that plays backward has to undo what it did. A clip that forgets to do so looks fine until a player rewinds. The test library plays every clip forward and back and compares the whole game after every tick.
 
-In Unity every test assembly that uses tl gets that test, also when nobody asked for it. In .NET a test project gets it when it references the test library. tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
+A test project gets that test when it references the test library. tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
 
 It works in .NET and in [Unity](#in-unity).
 
@@ -51,7 +51,9 @@ Nothing proves that HealClip goes back. Add this to a test class that can see Tl
 
 ## Clips that set a value
 
-A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that feeds `While<T>` goes back by itself, because the value is the default when no clip is on.
+
+A clip that sets a value with `Set<T>` or your own kind forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
@@ -128,19 +130,38 @@ Destroy with `TlDestroy`, so that the rewind buffer can bring an entity back.
 
 A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS side is.
 
+## Recorded commands
+
+Keep the default for clips that reverse their own effects. Use `Mode = GoesBackMode.Recorded` for a clip or marker whose effect can go back through history. A max command illustrates the difference. Taking the maximum with 5 sends both 1 and 2 to 5, so the resulting value cannot tell the clip which value came before.
+
+```csharp
+using Tl.Testing;
+
+static class RecordedSamples
+{
+    [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
+    static void Max(Stage stage) => stage
+        .Give(new MaxLevel { Value = 2 })
+        .Play(new MaxClip { Value = 5 });
+}
+```
+
+In Unity, seed the component through `stage.Entities` and name state changed by your own systems with `stage.Keep(buffer => buffer.Keep<MaxLevel>())`. In .NET, use `Keep(array)` for arrays your own code changes. Check live state in the owning host when a consumer writes beyond what the test library records.
+
+A recorded case ends in `[recorded]`. It must play the named clip or marker and change each declared type. It compares every captured checkpoint exactly, including out-of-order seeks, and compares the resumed world and every subsequent tick after branching from the middle and the start. It runs at 60 ticks a second and again at 30 with overlapping copies. Existing samples keep the same directional and rewind checks and the same case names.
+
 ## Which clips need a sample
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.
 
-In .NET, a test project that doesn't reference the test library isn't checked.
+A test project that doesn't reference the test library isn't checked. From tl 6.0 on it will fail instead.
 
-## In Unity you can't leave it out
+In Unity the samples can be in any test assembly of the project. Write them once, in an EditMode assembly that references `Tl.Unity.Testing`.
 
-The editor always has the test library. So each test assembly that references `Tl.Unity` asks it whether every clip it can use has a sample, and you don't need to set anything up.
+## Clips that can't pass yet
 
-The samples can be in any test assembly of the project. Write them once, in an EditMode assembly that references `Tl.Unity.Testing`. A clip without a sample fails every test assembly that can use it.
-
-Without the package `com.unity.entities` there is no test library, and the test is reported as ignored. The tests of tl's own engine are left alone, the ones that may see inside `Tl.Unity`. Their clips are odd on purpose.
+- **A clip that sets a value only while it is on, through a kind of your own.** Its value comes back one step late when the world runs backward. `While<T>` doesn't have this problem. A clip can't repair it by itself, unless it keeps its own memory of old values. See [issue 899](https://github.com/IAFahim/tl/issues/899).
+- **A clip that only raises an event.** The library doesn't look at events, so there is nothing to name. See [issue 900](https://github.com/IAFahim/tl/issues/900).
 
 ## Check one clip yourself
 
