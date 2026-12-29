@@ -50,7 +50,7 @@ internal unsafe struct Memo<TSum> where TSum : unmanaged
 
 internal unsafe struct KindPlan
 {
-    public bool Adds, Folds, Marks, Rough;
+    public bool Adds, Folds, Marks, Rough, Sets;
     public int Section;
     public ulong Columns, Group;
     public Block* Blocks;
@@ -104,21 +104,20 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         Epoch = world.PlaybackEpoch;
         var view = world._view;
         var count = view.TimelineCount;
-        var motion = new Motion { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count };
+        Motion = new() { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count };
         for (var t = 0; t < count; t++)
         {
             var from = view.Timelines[t];
-            motion.Rules[t] = from;
-            motion.Facts[t] = new() { Duration = (ushort)from.Duration, Next = from.Next, Loop = from.Loop, Hold = from.Hold };
+            Motion.Rules[t] = from;
+            Motion.Facts[t] = new() { Duration = (ushort)from.Duration, Next = from.Next, Loop = from.Loop, Hold = from.Hold };
         }
-        motion.FindCycles();
-        Motion = motion;
+        Motion.FindCycles();
         KindCount = default(TRow).KindCount;
         Kinds = Own<KindPlan>(KindCount);
         var section = view.Kinds;
         Routes = Own<int>(section.FeederCount);
         new Span<int>(Routes, section.FeederCount).Fill(-1);
-        Rules = new KindTables { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
+        Rules = new() { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
         if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
         try
         {
@@ -209,12 +208,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         list = Own(pairs);
     }
 
-    internal LibraryStep* StepOf(int timeline, in LibraryWindow window, ushort tick)
-    {
-        var stage = LibraryViewReader.StageAt(Rules.Timelines + timeline, tick);
-        return stage == null ? null : StepOf(stage, in window);
-    }
-
     static LibraryStep* StepOf(LibraryStage* stage, in LibraryWindow window)
     {
         var step = stage->Steps;
@@ -233,7 +226,8 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             if (!World.TryResolveMarker(tl->Id, w.Pair, code.MarkerBytes(feeder), out var marker)) throw new InvalidOperationException("Tl: marker values are not published for this library.");
             return code.Evaluate(feeder, null, tl, tick, backward, extra, marker, out value);
         }
-        var step = stage == null ? StepOf(timeline, in w, tick) : StepOf(stage, in w);
+        if (stage == null) stage = LibraryViewReader.StageAt(tl, tick);
+        var step = stage == null ? null : StepOf(stage, in w);
         if (step != null && tick >= step->WindowStart && tick < step->WindowEnd) return code.Evaluate(feeder, step, tl, tick, backward, extra, null, out value);
         value = default;
         return false;
@@ -247,11 +241,10 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         {
             var section = Plan.Rules.Sec;
             var at = Plan.Rules.KindCount == 0 ? -1 : section.IndexOf(code.Id);
-            Plan.Kinds[kind].Section = at;
-            Plan.Kinds[kind].Columns = columns;
-            Plan.Kinds[kind].Adds = (code.Traits & Adds) != 0;
+            var traits = code.Traits;
+            Plan.Kinds[kind] = new() { Section = at, Columns = columns, Adds = (traits & Adds) != 0, Folds = (traits & Folds) != 0, Marks = (traits & Marks) != 0, Sets = (traits & Sets) != 0 };
             if (at < 0) return;
-            Plan.View.Idles |= (code.Traits & Idle) != 0;
+            Plan.View.Idles |= (traits & Idle) != 0;
             section.Fits(at, sizeof(TValue));
             var lines = code.Feeders.Length == 0 ? [] : code.Feeders.Split('\n');
             for (var f = 0; f < section.FeederCount; f++)
@@ -272,8 +265,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         {
             var plan = Plan.Kinds + kind;
             if (plan->Section < 0) return;
-            plan->Folds = (code.Traits & Folds) != 0;
-            plan->Marks = (code.Traits & Marks) != 0;
             new Maker<TRow, TKind, TValue, TDelta, TSum>(Plan, plan, kind, code).Make();
         }
     }
@@ -337,8 +328,9 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
                 var tick = (ushort)_at;
                 var stage = LibraryViewReader.StageAt(all.Rules.Timelines + t, tick);
                 var run = new LastRun { Start = at, Values = _values.Count };
+                var shown = !back || !plan->Sets ? tick : tick != 0 ? tick - 1 : all.Motion.Facts[t].Loop != 0 ? duration - 1 : -1;
                 foreach (var (window, feeder, range) in mine)
-                    if (tick >= range.Start && tick < range.End && all.Evaluate<TKind, TValue, TDelta, TSum>(code, t, window, feeder, tick, back, FrameFlags.None, out var value, stage))
+                    if (shown >= range.Start && shown < range.End && all.Evaluate<TKind, TValue, TDelta, TSum>(code, t, window, feeder, (ushort)shown, back, FrameFlags.None, out var value, shown == tick ? stage : null))
                     {
                         _values.Add(value);
                         run.Spans++;
@@ -369,11 +361,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
     bool Same(LastRun was, LastRun now)
     {
         if (was.Pulses != 0 || was.Spans != now.Spans) return false;
-        for (var i = 0; i < now.Spans; i++)
-        {
-            TValue a = _values[was.Values + i], b = _values[now.Values + i];
-            if (!Bits.Same(a, b)) return false;
-        }
+        for (var i = 0; i < now.Spans; i++) if (!Bits.Same(_values[was.Values + i], _values[now.Values + i])) return false;
         return true;
     }
 
@@ -456,9 +444,8 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         {
             var key = Convert.ToBase64String(new ReadOnlySpan<byte>(&value, sizeof(TValue)));
             if (seen.TryGetValue(key, out var known)) return known;
-            seen[key] = values.Count;
             values.Add(value);
-            return values.Count - 1;
+            return seen[key] = values.Count - 1;
         }
         if (values.Count > 512 || !Orders(values, out var level, out var levels, out plan->FirstWins) || levels > 32) return;
         plan->SpanDeltas = spans;

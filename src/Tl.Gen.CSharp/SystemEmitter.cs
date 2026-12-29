@@ -283,7 +283,7 @@ internal sealed partial class SystemEmitter
     void EmitLanes(KernelShape shape, KindDecl k, int i)
     {
         var fields = !Packs(shape, k) ? [] : k.Monoid != 0 ? k.LaneFields : [new LaneField("", k.ValueTypeName)];
-        var lists = (k.Precombined || k.Listed ? 1 : 0) | (k.Cued ? 2 : 0) | (k.ListedPulses ? 4 : 0);
+        var lists = (k.Precombined || k.Listed ? 1 : 0) | (k.Cued ? 2 : 0) | (k.ListedPulses ? 4 : 0) | (k.Sets ? 8 : 0);
         W($"static void Lanes_{i}(__Store __ks, int __kid) {{ {(fields.Count == 0 ? "" : $"{k.ValueTypeName} __v = default; ")}var __l = new Tl.KindLanes({(fields.Count == 0 ? 0 : k.Monoid != 0 ? k.Monoid : 1)}, {(k.Linear && k.IdleParams is null ? "true" : "false")}, sizeof({k.ValueTypeName})) {{ Lists = {lists}, Idles = {(k.IdleParams is null ? "false" : "true")} }}; {string.Concat(fields.Select(static f => $"__l.Add(&__v, &{LanePath("__v", f.Path)}, {LaneType(f.Type)}); "))}__ks.AddLanes(__kid, __l, {(k.PrecombinedPulses ? "true" : "false")}); }}");
     }
 
@@ -426,7 +426,7 @@ internal sealed partial class SystemEmitter
 
     void EmitValueWalk(KindDecl kind)
     {
-        EmitPlaybackWalkOpen();
+        EmitPlaybackWalkOpen(kind);
         W("var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);");
         W("if (__vr == null) continue;");
         EmitStepFilter();
@@ -625,12 +625,13 @@ internal sealed partial class SystemEmitter
         W("__kt->Keep(__row, __kept);");
     }
 
-    void EmitPlaybackWalkOpen()
+    void EmitPlaybackWalkOpen(KindDecl kind)
     {
         Open("for (var __q = 0; __q < __cnt + __smp; __q++)");
         W("var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
         W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
+        if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward"));
     }
 
     void EmitStepFilter()
@@ -641,7 +642,7 @@ internal sealed partial class SystemEmitter
 
     void EmitSpanWalk(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, int valueAt, string tail, bool bound)
     {
-        EmitPlaybackWalkOpen();
+        EmitPlaybackWalkOpen(kind);
         W("var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);");
         W("if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;");
         if (feed) W("if (!__sample && __pb.Rate != 0) continue;");
@@ -669,8 +670,9 @@ internal sealed partial class SystemEmitter
         if (side == 1 || side == 0 && !kind.Cued) W($"for (var __x = ({kind.ValueTypeName}*)__at; __c > 0; __c--, __x++) {{ {ApplyOrAccumulate(kind, "__x[0]", tail, " ")} }}");
         else
         {
-            W($"if (__c == 0) continue; var __tick = __l{side}.TickOf(__bit, __i);");
+            W($"if (__c == 0) continue; var {(kind.Sets ? "__done" : "__tick")} = __l{side}.TickOf(__bit, __i);");
             Open("for (var __cue = (Tl.KindCue*)__at; __c > 0; __c--, __cue++)");
+            if (kind.Sets) W("var __tick = __cue->Direction > 0 ? __done : (ushort)((__done == 0 ? __cue->Duration : __done) - 1);");
             W($"{kind.ValueTypeName} __v = default; var __r = (int)__cue->Case; var __ok = false;");
             EmitCases(assignment, shape, FeedersOf(assignment, kind), true, side == 2, cue: true);
             W(ApplyOrAccumulate(kind, "__v", tail));

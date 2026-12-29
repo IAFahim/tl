@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using NUnit.Framework;
 using Tl;
+using Tl.Derived;
 using Tl.Gen.Tlb;
 using Tl.Unity;
 using Unity.Collections.LowLevel.Unsafe;
@@ -398,6 +399,27 @@ namespace PackedRows
         public static void Apply(in Blow total, ref Blend to) => to.Hits = to.Hits * 3 + total.Count * total.Weight;
     }
 
+    public struct Shine : IComponentData
+    {
+        public int Level;
+        public bool On;
+    }
+
+    public struct Glare : IComponentData
+    {
+        public int A, B, C, D, E, F, G, H, I, J;
+    }
+
+    public struct Tint : IComponentData
+    {
+        public int Of;
+    }
+
+    public struct Gleam : IComponentData
+    {
+        public int Seen;
+    }
+
     public struct Started { public int At; }
 
     public struct Running { public int At; }
@@ -411,6 +433,9 @@ namespace PackedRows
         [Feeds(typeof(GroupedKind))] public static int Grouped(in TlFrame<ManyClip> frame) => frame.Clip.Count;
         [Feeds(typeof(JoinedKind))] public static int Joined(in TlFrame<ManyClip> frame) => frame.Clip.Count + 1;
         [Pulse(typeof(JoinedKind), On = ClipEvent.End)] public static int JoinedEnd(in TlFrame<ManyClip> frame) => 99;
+        [Feeds(typeof(While<Shine>))] public static Shine Shines(in TlFrame<ManyClip> frame) => new Shine { Level = frame.Clip.Count * 256 + frame.Tick, On = frame.Clip.Whole };
+        [Feeds(typeof(While<Glare>))] public static Glare Glares(in TlFrame<ManyClip> frame) => new Glare { A = 1 + frame.Tick, J = frame.WithinClip };
+        [Feeds(typeof(While<Gleam>))] public static Gleam Gleams(in TlFrame<ManyClip> frame, in Tint tint) => new Gleam { Seen = tint.Of * 128 + frame.Tick };
         [Feeds(typeof(OwnKind))] public static float Own(in TlFrame<ManyClip> frame, in Blend blend) => frame.Clip.Amount + blend.Plain * 0.125f;
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<ManyClip> frame) => frame.Direction * (1 + frame.Clip.Count);
         [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static Blow Hit(in TlFrame<ManyClip> frame) => new Blow { Count = 1, Weight = frame.Clip.Count };
@@ -423,6 +448,9 @@ namespace PackedRows
     public struct RingTrack : ITlTrack<RingClip>
     {
         [Feeds(typeof(GlowKind))] public static float Glow(in TlFrame<RingClip> frame) => frame.Clip.Count;
+        [Feeds(typeof(While<Shine>))] public static Shine Shines(in TlFrame<RingClip> frame) => new Shine { Level = frame.Clip.Count * 256 + frame.Tick, On = true };
+        [Feeds(typeof(While<Glare>))] public static Glare Glares(in TlFrame<RingClip> frame) => new Glare { A = 1 + frame.Tick, J = frame.WithinClip };
+        [Feeds(typeof(While<Gleam>))] public static Gleam Gleams(in TlFrame<RingClip> frame, in Tint tint) => new Gleam { Seen = tint.Of * 128 + frame.Tick };
         [Feeds(typeof(TiredKind))] public static int Tired(in TlFrame<RingClip> frame, in Blend blend) => frame.Clip.Count + blend.Hits % 7;
         [Pulse(typeof(TiredKind), On = ClipEvent.End)] public static int TiredEnd(in TlFrame<RingClip> frame) => 50 + frame.Clip.Count;
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<RingClip> frame) => frame.Direction * (1 + frame.Clip.Count);
@@ -506,7 +534,7 @@ namespace PackedRows
             readonly SystemHandle _tick, _apply;
             EntityQuery _step;
 
-            public Game(byte[] library, int rows, bool dense)
+            public Game(byte[] library, int rows, bool dense, bool keeps = false)
             {
                 World = new World(dense ? "Packed" : "Exact");
                 _library = TlLibrary.FromBytes(library);
@@ -515,18 +543,20 @@ namespace PackedRows
                 _apply = World.CreateSystem<RandomKindSystem>();
                 World.Unmanaged.GetUnsafeSystemRef<RandomKindSystem>(_apply).Dense = dense;
                 _step = Entities.CreateEntityQuery(typeof(TimelineStep));
+                if (keeps) Entities.CreateEntity(typeof(TlKeepHandovers));
                 Rows = new Entity[rows];
                 for (var e = 0; e < rows; e++) Rows[e] = Make(e);
             }
 
             public Entity Make(int e)
             {
-                var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Blend), typeof(Lamp), typeof(Drum) };
-                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, TiredKindKind.Types }) types.AddRange(set);
+                var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(PlaybackSideState), typeof(Blend), typeof(Lamp), typeof(Drum), typeof(Shine), typeof(Glare), typeof(Gleam), typeof(Tint) };
+                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, TiredKindKind.Types, While_PackedRows_ShineKind.Types, While_PackedRows_GlareKind.Types, While_PackedRows_GleamKind.Types }) types.AddRange(set);
                 types.Add(typeof(TimelineEvent<Started>));
                 types.Add(typeof(TimelineEvent<Running>));
                 var row = Entities.CreateEntity(types.ToArray());
                 Entities.SetComponentEnabled<TimelinePlaying>(row, false);
+                Entities.SetComponentData(row, new Tint { Of = 3 });
                 PlainKindKind.Init(Entities, row);
                 GlowKindKind.Init(Entities, row);
                 BothKindKind.Init(Entities, row);
@@ -536,6 +566,9 @@ namespace PackedRows
                 BeatKindKind.Init(Entities, row);
                 HitKindKind.Init(Entities, row);
                 TiredKindKind.Init(Entities, row);
+                While_PackedRows_ShineKind.Init(Entities, row);
+                While_PackedRows_GlareKind.Init(Entities, row);
+                While_PackedRows_GleamKind.Init(Entities, row);
                 return row;
             }
 
@@ -570,6 +603,21 @@ namespace PackedRows
 
             char On<T>(int e) where T : unmanaged, IEnableableComponent => Entities.IsComponentEnabled<T>(Rows[e]) ? '1' : '0';
 
+            public (int, bool, int, int, int) Shown(int e)
+            {
+                var shine = Entities.GetComponentData<Shine>(Rows[e]);
+                var glare = Entities.GetComponentData<Glare>(Rows[e]);
+                return (shine.Level, shine.On, glare.A, glare.J, Entities.GetComponentData<Gleam>(Rows[e]).Seen);
+            }
+
+            public ushort Playing(int e)
+            {
+                var slots = stackalloc global::Tl.Playback[64];
+                return TimelineTicks.Read(Entities, Rows[e], slots, 64) == 0 ? (ushort)0 : slots->Timeline;
+            }
+
+            public void Ask(int e, TimelineRequest request) => Entities.GetBuffer<TimelineRequest>(Rows[e]).Add(request);
+
             public string Text(int e, bool applied)
             {
                 var text = new StringBuilder();
@@ -583,7 +631,7 @@ namespace PackedRows
                 var slots = stackalloc global::Tl.Playback[64];
                 var count = TimelineTicks.Read(Entities, Rows[e], slots, 64);
                 text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(applied ? On<HitKindActive>(e) : '-').Append(On<TiredKindActive>(e));
-                text.Append(' ').Append(b.Tired);
+                text.Append(' ').Append(b.Tired).Append(" shows ").Append(Shown(e)).Append(On<While_PackedRows_ShineActive>(e)).Append(On<While_PackedRows_GlareActive>(e)).Append(On<While_PackedRows_GleamActive>(e));
                 text.Append(" slots");
                 for (var i = 0; i < count; i++) text.Append(' ').Append(slots[i].Timeline).Append('@').Append(slots[i].Tick).Append(':').Append(slots[i].Flags).Append('x').Append(slots[i].Rate).Append('+').Append(slots[i].Phase);
                 return text.ToString();
@@ -645,8 +693,8 @@ namespace PackedRows
             var random = new Random(seed);
             var bytes = Library(random);
             var rows = random.Next(2) == 0 ? random.Next(1, 12) : random.Next(60, 180);
-            using var dense = new Game(bytes, rows, true);
-            using var exact = new Game(bytes, rows, false);
+            using var dense = new Game(bytes, rows, true, seed % 3 == 0);
+            using var exact = new Game(bytes, rows, false, seed % 3 == 0);
             var forward = true;
             var hits = random.Next(3) switch { 0 => 0, 1 => 1, _ => 8 };
             long packed = 0;
@@ -698,6 +746,138 @@ namespace PackedRows
                 for (var e = 0; e < rows; e++) Assert.AreEqual(exact.Text(e, apply), dense.Text(e, apply), "seed " + seed + " step " + step + " row " + e + (forward ? " forward" : " backward"));
             }
             Assert.Greater(packed, 0, "seed " + seed + " packed no row");
+        }
+
+        const int Laps = 60, Walkers = 130;
+
+        static byte[] Rings(params (string Name, int Duration, bool Loops, string Next, (int Start, int End, int Count)[] Clips)[] timelines)
+        {
+            var names = new List<string>();
+            foreach (var timeline in timelines) names.Add(timeline.Name);
+            var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(PlainKind).Assembly });
+            var parts = new List<global::Tl.LibraryPart>();
+            foreach (var (name, duration, loops, next, clips) in timelines)
+            {
+                var timeline = new TypedTimeline { Name = name, Duration = (uint)duration, Loops = loops, Next = next };
+                foreach (var (start, end, count) in clips)
+                {
+                    var track = new TypedTrack { Type = typeof(TlNoSettings<RingClip>) };
+                    track.Clips.Add(new TypedClip { Type = typeof(RingClip), Start = (uint)start, End = (uint)end, Data = Raw(new RingClip { Count = count }) });
+                    timeline.Tracks.Add(track);
+                }
+                var tlb = LibraryBake.BakeTyped(timeline, manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = name, Tlb = tlb, Next = next == null ? (ushort)0 : (ushort)(names.IndexOf(next) + 1), Kinds = LibraryBake.KindPayload(name, tlb, kinds) });
+            }
+            return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
+        }
+
+        sealed class Walker
+        {
+            public int Count, Phase, Rate = 16;
+            public bool Back, Paused;
+            bool _forward = true, _crossed = true;
+
+            public bool CameBack => !_crossed;
+
+            public void Turn()
+            {
+                _forward = !_forward;
+                if (Rate != 16) Phase = 15 - Phase;
+            }
+
+            public void Speed(int rate)
+            {
+                if (rate == 16) Phase = 0;
+                else if (Rate == 16) Phase = _forward == _crossed ? 0 : 15;
+                Rate = rate;
+            }
+
+            public int Next => Paused ? Count : Count + (_forward ? Phase + Rate >> 4 : -(Phase + Rate >> 4));
+
+            public void Step()
+            {
+                if (Paused) return;
+                if (Next != Count) _crossed = _forward;
+                (Count, Phase) = (Next, Phase + Rate & 15);
+            }
+        }
+
+        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 3) => -1, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
+
+        [Test]
+        public void AValueThatIsSetWhileAClipIsOnDependsOnlyOnTheTicksThatAreDone([Values] bool dense, [Values(1, 2, 3, 4, 5)] int timeline)
+        {
+            var bytes = Rings(("a-loop", 7, true, null, new[] { (0, 1, 5), (2, 6, 3) }), ("b-lap", 1, true, null, new[] { (0, 1, 2) }), ("c-first", 3, false, "d-second", new[] { (0, 2, 4) }), ("d-second", 1, false, "e-third", new[] { (0, 1, 9) }), ("e-third", 5, true, null, new[] { (0, 5, 1), (4, 5, 6) }));
+            var expected = new (int, bool, int, int, int)[Laps + 10];
+            using (var straight = new Game(bytes, 1, dense, true))
+            {
+                straight.Ask(0, TimelineRequest.Start(-1, (ushort)timeline));
+                for (var at = 1; at < expected.Length; at++)
+                {
+                    straight.Step(true);
+                    expected[at] = straight.Shown(0);
+                }
+            }
+            CollectionAssert.IsNotEmpty(Array.FindAll(expected, static shown => shown.Item1 != 0 && shown.Item2 && shown.Item3 != 0 && shown.Item5 != 0));
+            var packed = 0L;
+            for (var seed = 0; seed < 12; seed++)
+            {
+                var random = new Random(seed * 17 + timeline);
+                using var game = new Game(bytes, Walkers, dense, true);
+                var walkers = new Walker[Walkers];
+                for (var e = 0; e < Walkers; e++)
+                {
+                    walkers[e] = new Walker();
+                    game.Ask(e, TimelineRequest.Start(-1, (ushort)timeline));
+                }
+                var world = true;
+                for (var step = 0; step < 120; step++)
+                {
+                    if (step > 0 && random.Next(seed % 4 == 1 ? 1000 : 6) == 0)
+                    {
+                        world = !world;
+                        foreach (var walker in walkers) walker.Turn();
+                    }
+                    for (var e = 0; e < Walkers; e++)
+                    {
+                        var walker = walkers[e];
+                        if (step > 0 && seed % 4 != 0 && random.Next(9) == 0) Reverse(e);
+                        if (step > 0 && seed % 4 == 2 && random.Next(9) == 0)
+                        {
+                            walker.Paused = !walker.Paused;
+                            game.Ask(e, walker.Paused ? TimelineRequest.Pause(-1, game.Playing(e)) : TimelineRequest.Resume(-1, game.Playing(e)));
+                        }
+                        if (step > 0 && seed % 4 == 3 && random.Next(9) == 0) Speed(e, random.Next(4) switch { 0 => 16, 1 => 8, 2 => 48, _ => random.Next(1, 60) });
+                        if (walker.Next is < 0 or > Laps) Reverse(e);
+                        if (walker.Next is < 0 or > Laps) Speed(e, 16);
+                        if (walker.Next is < 0 or > Laps) Reverse(e);
+                        walker.Step();
+                    }
+                    game.Step(world);
+                    if (step < 20) Thread.Sleep(2);
+                    packed += game.Packed();
+                    for (var e = 0; e < Walkers; e++)
+                    {
+                        var by = ShownBy(timeline, walkers[e].Count, walkers[e].CameBack);
+                        if (by >= 0 && !expected[by].Equals(game.Shown(e)))
+                            Assert.Fail("timeline " + timeline + " seed " + seed + " step " + step + " row " + e + (walkers[e].CameBack ? " back" : " on") + " to " + walkers[e].Count + " ticks, world " + (world ? "forward" : "backward") + ": " + expected[by] + " but was " + game.Shown(e) + " " + game.Text(e, true));
+                    }
+                }
+
+                void Reverse(int e)
+                {
+                    game.Ask(e, TimelineRequest.Reverse(-1, game.Playing(e), walkers[e].Back = !walkers[e].Back));
+                    walkers[e].Turn();
+                }
+
+                void Speed(int e, int rate)
+                {
+                    game.Ask(e, TimelineRequest.SetSpeed(-1, game.Playing(e), (ushort)rate));
+                    walkers[e].Speed(rate);
+                }
+            }
+            Assert.AreEqual(dense && timeline != 2, packed != 0);
         }
     }
 }

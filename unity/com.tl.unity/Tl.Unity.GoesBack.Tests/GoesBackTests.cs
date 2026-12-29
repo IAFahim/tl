@@ -20,6 +20,15 @@ namespace GoesBackTests
         [GoesBack(typeof(Visible), typeof(VisibleSurfaces))]
         static void Shows(Stage stage) => stage.Play(new Visible());
 
+        [GoesBack(typeof(GlowClip), typeof(Glow))]
+        static void Glows(Stage stage) => Shine(stage);
+
+        static void Shine(Stage stage)
+        {
+            stage.Entities.AddComponent<Glow>(stage.Player);
+            stage.Play(new GlowClip { Strength = 3f });
+        }
+
         static void Summon(Stage stage, Fault fault)
         {
             stage.Entities.AddBuffer<Follower>(stage.Player);
@@ -36,6 +45,10 @@ namespace GoesBackTests
             var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(Summons));
             Assert.IsEmpty(GoesBack.Check(sample));
         }
+
+        [Test]
+        public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
+            => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow))));
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]
@@ -89,8 +102,9 @@ namespace GoesBackTests
 
             Assert.IsEmpty(GoesBack.Missing(new[] { library }, GoesBack.Samples(Here)));
             var missing = GoesBack.Missing(new[] { library }, Array.Empty<MethodInfo>());
-            Assert.AreEqual(1, missing.Count);
-            StringAssert.Contains("SummonClip", missing[0]);
+            Assert.AreEqual(2, missing.Count);
+            StringAssert.Contains("GlowClip", string.Join("\n", missing));
+            StringAssert.Contains("SummonClip", string.Join("\n", missing));
         }
     }
 }
