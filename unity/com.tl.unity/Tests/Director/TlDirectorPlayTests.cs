@@ -620,6 +620,54 @@ namespace DirectorExample
             }
         }
 
+#if UNITY_EDITOR
+        [Test]
+        public void PlaybackWorldFollowsTheSameGraphThroughPreviewParentingAndRebuild()
+        {
+            var preview = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var playingParent = new GameObject("Playing parent");
+            try
+            {
+                using var scene = new LiftScene();
+                var previewParent = new GameObject("Preview parent");
+                SceneManager.MoveGameObjectToScene(previewParent, preview);
+                var graph = scene.Player.playableGraph;
+                Assert.IsTrue(graph.IsValid());
+                CheckPlaybackWorld(true);
+
+                scene.Root.transform.SetParent(previewParent.transform, false);
+                Assert.AreEqual(preview, scene.Root.scene);
+                Assert.That(scene.Player.playableGraph, Is.EqualTo(graph));
+                CheckPlaybackWorld(false);
+
+                scene.Player.RebuildGraph();
+                Assert.IsTrue(scene.Player.playableGraph.IsValid());
+                Assert.That(scene.Player.playableGraph, Is.Not.EqualTo(graph));
+                CheckPlaybackWorld(false);
+
+                scene.Root.transform.SetParent(playingParent.transform, false);
+                Assert.AreEqual(playingParent.scene, scene.Root.scene);
+                CheckPlaybackWorld(true);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, scene.Bell.Rings);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+
+                void CheckPlaybackWorld(bool expected)
+                {
+                    Assert.AreEqual(expected, Application.IsPlaying(scene.Host));
+                    scene.Host.BeginLogicalBatch(true);
+                    Assert.AreEqual(expected, scene.Host.IsLiveForwardPlayback);
+                    Assert.AreEqual(expected, scene.Host.IsLiveForwardPlayback);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(playingParent);
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(preview));
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator PlaybackContextClearsAfterAThrowAndDuringTeardown()
         {

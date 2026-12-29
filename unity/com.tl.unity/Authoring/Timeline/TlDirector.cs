@@ -20,7 +20,12 @@ namespace Tl.Unity
         TimelineAsset releasedAsset;
 #if UNITY_EDITOR
         TlSequence checkedGraph;
-        bool checkedPlaybackWorld;
+        uint checkedPlaybackWorld;
+        bool inPlaybackWorld;
+#if UNITY_7000_0_OR_NEWER
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+        static uint playbackWorldVersion = 1;
 #endif
         int generation;
         internal bool SamplingPresentation;
@@ -35,10 +40,16 @@ namespace Tl.Unity
             get
             {
 #if UNITY_EDITOR
-                if (LiveForwardPlayback && !checkedPlaybackWorld)
+                if (LiveForwardPlayback)
                 {
-                    checkedPlaybackWorld = true;
-                    LiveForwardPlayback = Application.IsPlaying(this);
+                    var version = playbackWorldVersion;
+                    if (checkedPlaybackWorld != version)
+                    {
+                        inPlaybackWorld = Application.IsPlaying(this);
+                        checkedPlaybackWorld = version;
+                    }
+                    if (!inPlaybackWorld)
+                        LiveForwardPlayback = false;
                 }
 #endif
                 return LiveForwardPlayback;
@@ -130,6 +141,21 @@ namespace Tl.Unity
 
         void OnValidate() => bindingsChanged = true;
 
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        static void TrackPlaybackWorldChanges()
+        {
+            UnityEditor.EditorApplication.playModeStateChanged += _ => PlaybackWorldChanged();
+            UnityEditor.EditorApplication.hierarchyChanged += PlaybackWorldChanged;
+            UnityEditor.SceneManagement.PrefabStage.prefabStageOpened += _ => PlaybackWorldChanged();
+            UnityEditor.SceneManagement.PrefabStage.prefabStageClosing += _ => PlaybackWorldChanged();
+        }
+
+        static void PlaybackWorldChanged() => playbackWorldVersion++;
+
+        void OnTransformParentChanged() => checkedPlaybackWorld = 0;
+#endif
+
         void OnEnable()
         {
             var player = Director;
@@ -167,6 +193,9 @@ namespace Tl.Unity
         internal void Release()
         {
             LiveForwardPlayback = false;
+#if UNITY_EDITOR
+            checkedPlaybackWorld = 0;
+#endif
             generation++;
             var old = sequence;
             if (old != null)
@@ -267,13 +296,7 @@ namespace Tl.Unity
         internal static bool AdvancesForward(double previousTime, double time, float deltaTime, float effectiveSpeed) =>
             time > previousTime && deltaTime > 0 && effectiveSpeed > 0;
 
-        internal void BeginLogicalBatch(bool liveForward)
-        {
-            LiveForwardPlayback = liveForward;
-#if UNITY_EDITOR
-            checkedPlaybackWorld = false;
-#endif
-        }
+        internal void BeginLogicalBatch(bool liveForward) => LiveForwardPlayback = liveForward;
 
         internal bool Active(int token) => generation == token;
 
