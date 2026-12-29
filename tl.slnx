@@ -8,8 +8,8 @@
     <Project Path="packs/Motion.DotNet/Tl.Pack.Motion.csproj" />
   </Folder>
   <Folder Name="/demos/shared/">
-    <Project Path="demos/shared/Inventory/Tl.Pack.Inventory.csproj" />
-    <Project Path="demos/shared/Stats/Tl.Pack.Stats.csproj" />
+    <Project Path="demos/shared/Inventory.DotNet/Tl.Pack.Inventory.csproj" />
+    <Project Path="demos/shared/Stats.DotNet/Tl.Pack.Stats.csproj" />
   </Folder>
   <Folder Name="/extensions/">
     <Project Path="extensions/Tl.OnDemand/Tl.OnDemand.csproj" />

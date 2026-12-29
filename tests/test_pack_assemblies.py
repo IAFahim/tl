@@ -38,7 +38,7 @@ def pack_folders():
 
 
 def dotnet_folder(pack):
-    return PACKS / "Motion.DotNet" if pack.name == "Motion" else pack
+    return pack.parent / f"{pack.name}.DotNet"
 
 
 def assemblies(pack):
@@ -46,15 +46,16 @@ def assemblies(pack):
 
 
 def is_adapter(pack, path):
-    return path.relative_to(pack).parts[0].startswith(("Tl.Unity.", "Samples~"))
+    first = path.relative_to(pack).parts[0]
+    return first.startswith("Samples~") or (pack.parent == PACKS and first.startswith("Tl.Unity."))
 
 
 def code_folder(pack):
-    return pack / f"Tl.Pack.{pack.name}" if pack.name == "Motion" else pack
+    return pack / f"Tl.Pack.{pack.name}"
 
 
 def test_folder(pack):
-    return f"Tl.Pack.{pack.name}.Tests" if pack.name == "Motion" else "Tests"
+    return f"Tl.Pack.{pack.name}.Tests"
 
 
 ASSEMBLIES = {path: data for pack in pack_folders() for path, data in assemblies(pack).items()}
@@ -115,8 +116,8 @@ class PackAssemblyTests(unittest.TestCase):
             if pack.parent == SHARED:
                 authoring = f"Tl.Unity.Pack.{pack.name}"
                 gameobject = f"{authoring}.GameObject.Tests"
-                expected[f"{label(pack)}/Authoring/{authoring}.asmdef"] = authoring
-                expected[f"{label(pack)}/Tests/GameObject/{gameobject}.asmdef"] = gameobject
+                expected[f"{label(pack)}/{authoring}/{authoring}.asmdef"] = authoring
+                expected[f"{label(pack)}/{gameobject}/{gameobject}.asmdef"] = gameobject
             self.assertEqual(expected, names)
 
     def test_an_assembly_that_needs_the_host_compiles_only_with_the_host(self):
@@ -148,7 +149,7 @@ class PackAssemblyTests(unittest.TestCase):
         plain, full, references = (Path(os.environ[key]) for key in keys)
         sdk = subprocess.check_output(["dotnet", "--version"], text=True).strip()
         compiler = Path(os.environ["DOTNET_ROOT"]) / "sdk" / sdk / "Roslyn/bincore/csc.dll"
-        analyzer = ROOT / "unity/com.tl.unity/Runtime/Tl.Gen.Unity.dll"
+        analyzer = ROOT / "unity/com.tl.unity/Tl.Unity/Tl.Gen.Unity.dll"
         for pack in pack_folders():
             path = code_folder(pack) / f"Tl.Pack.{pack.name}.asmdef"
             data = ASSEMBLIES[path]
@@ -174,7 +175,7 @@ class PackAssemblyTests(unittest.TestCase):
                         system = next(output.rglob("TlUnity.AutoSystem.g.cs")).read_text(encoding="utf-8")
                         self.assertIn("Unity.Entities.RegisterGenericSystemType", system)
                     if pack.parent == SHARED:
-                        adapter = pack / "Authoring"
+                        adapter = pack / f"Tl.Unity.Pack.{pack.name}"
                         info = BY_NAME[f"Tl.Unity.Pack.{pack.name}"]
                         flags = "TL_PACK_UNITY,UNITY_7000_0_OR_NEWER,UNITY_5_3_OR_NEWER"
                         if host == full:
@@ -195,9 +196,9 @@ class PackAssemblyTests(unittest.TestCase):
         expected = {path for path in ASSEMBLIES if not is_test(path)}
         self.assertEqual(expected, set(compiled))
         for path, data in compiled.items():
-            expected_refs = ENTITIES_ASSEMBLIES if "Authoring" in path.parts else {"Unity.Entities"}
+            expected_refs = ENTITIES_ASSEMBLIES if data["name"].startswith("Tl.Unity.Pack.") else {"Unity.Entities"}
             self.assertEqual(expected_refs, ENTITIES_ASSEMBLIES.intersection(data["references"]), label(path))
-            if "Authoring" in path.parts:
+            if data["name"].startswith("Tl.Unity.Pack."):
                 self.assertIn({"name": "com.unity.entities", "expression": "", "define": "TL_ENTITIES"},
                               data["versionDefines"], label(path))
         director = {
@@ -240,14 +241,15 @@ class PackAssemblyTests(unittest.TestCase):
             self.assertEqual([f"Tl.Pack.{pack.name}.csproj"], [project.name for project in projects])
             project = projects[0].read_text(encoding="utf-8")
             self.assertNotIn("Unity", project, label(projects[0]))
-            sources = '<Compile Remove="Tests/**" />' if folder == pack else f'<Compile Include="..\\{pack.name}\\Tl.Pack.{pack.name}\\*.cs" />'
+            sources = f'<Compile Include="..\\{pack.name}\\Tl.Pack.{pack.name}\\*.cs" />'
             self.assertIn(sources, project, label(projects[0]))
             for source in sorted(code_folder(pack).glob("*.cs")):
                 self.assertNotIn("Unity", source.read_text(encoding="utf-8"), label(source))
 
     def test_a_pack_from_its_own_repository_carries_no_project_file(self):
-        projects = (PACKS / "Motion").rglob("*.csproj")
-        self.assertEqual([], [label(project) for project in projects if not project.name.endswith(".gen.csproj")])
+        for pack in pack_folders():
+            projects = pack.rglob("*.csproj")
+            self.assertEqual([], [label(project) for project in projects if not project.name.endswith(".gen.csproj")])
 
 
 if __name__ == "__main__":

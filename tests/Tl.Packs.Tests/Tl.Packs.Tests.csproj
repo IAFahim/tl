@@ -15,8 +15,8 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="..\Fixtures\Force\Tl.Pack.Force.csproj" />
-    <ProjectReference Include="..\..\demos\shared\Stats\Tl.Pack.Stats.csproj" />
-    <ProjectReference Include="..\..\demos\shared\Inventory\Tl.Pack.Inventory.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Stats.DotNet\Tl.Pack.Stats.csproj" />
+    <ProjectReference Include="..\..\demos\shared\Inventory.DotNet\Tl.Pack.Inventory.csproj" />
     <ProjectReference Include="..\..\packs\Motion.DotNet\Tl.Pack.Motion.csproj" />
     <ProjectReference Include="..\Fixtures\Influence\Tl.Pack.Influence.csproj" />
     <ProjectReference Include="..\..\demos\crowd\Server\Server.csproj" />
