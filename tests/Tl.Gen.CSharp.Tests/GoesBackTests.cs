@@ -56,6 +56,16 @@ public sealed class GoesBackTests
     }
 
     [Fact]
+    public void InUnityItFailsOnlyInTheEditorBecauseTheTestLibraryIsOnlyThere()
+    {
+        var added = Added(Built("Tl.Unity", Library));
+
+        Assert.Contains("Add a reference to Tl.Unity.Testing to this assembly definition.", added);
+        Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated", added!.ReplaceLineEndings("\n"));
+        Assert.EndsWith("#endif", added.TrimEnd());
+    }
+
+    [Fact]
     public void TlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Test, Built("Quiet.Clips", Library)));
 
     [Fact]
