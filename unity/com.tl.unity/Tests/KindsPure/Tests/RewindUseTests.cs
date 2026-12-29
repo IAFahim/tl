@@ -315,6 +315,102 @@ namespace KindPure
         }
 
         [Test]
+        public void ListsThatGrowShrinkAndChangeComeBackAtEveryTick([Range(1, 8)] int seed)
+        {
+            const int Ticks = 200;
+            var random = new Random(seed);
+            using var host = new Host(1);
+            var rows = new Entity[new[] { 1, 3, 40, 150 }[seed % 4]];
+            for (var i = 0; i < rows.Length; i++) rows[i] = host.Entities.CreateEntity(typeof(RewindTrail));
+            var buffer = TlRewindBuffer.Create(host.Entities, 1000).Keep<RewindTrail>();
+            string Look()
+            {
+                var said = new System.Text.StringBuilder();
+                foreach (var row in rows)
+                {
+                    if (host.Entities.HasBuffer<RewindTrail>(row))
+                        foreach (var item in host.Entities.GetBuffer<RewindTrail>(row, true)) said.Append(item.A).Append('/').Append(item.B).Append(' ');
+                    else said.Append("none");
+                    said.Append('|');
+                }
+                return said.ToString();
+            }
+            RewindTrail Some() => new RewindTrail { A = random.Next(3), B = (short)random.Next(3) };
+            void Edit(Entity row)
+            {
+                if (!host.Entities.HasBuffer<RewindTrail>(row))
+                {
+                    host.Entities.AddBuffer<RewindTrail>(row).Add(Some());
+                    return;
+                }
+                var trail = host.Entities.GetBuffer<RewindTrail>(row);
+                var what = random.Next(20);
+                if (what == 0) host.Entities.RemoveComponent<RewindTrail>(row);
+                else if (what == 1) trail.Clear();
+                else if (what < 5 && trail.Length != 0) trail[random.Next(trail.Length)] = Some();
+                else if (what < 8 && trail.Length != 0) trail.RemoveAt(random.Next(2) == 0 ? 0 : trail.Length - 1);
+                else if (what == 8) for (var i = random.Next(40); i > 0; i--) trail.Add(Some());
+                else trail.Add(Some());
+            }
+            var seen = new List<string>();
+            void Play()
+            {
+                while (seen.Count < Ticks)
+                {
+                    foreach (var row in rows) if (random.Next(3) != 0) Edit(row);
+                    host.Tick();
+                    seen.Add(Look());
+                }
+            }
+            Play();
+            for (var round = 0; round < 3; round++)
+            {
+                for (var tick = Ticks; tick > 0; tick--)
+                {
+                    Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                    Assert.AreEqual(seen[tick - 1], Look(), "back to tick " + tick);
+                }
+                for (var i = 0; i < 60; i++)
+                {
+                    var tick = random.Next(1, Ticks + 1);
+                    Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                    Assert.AreEqual(seen[tick - 1], Look(), "tick " + tick);
+                }
+                var from = random.Next(20, Ticks - 20);
+                buffer.Rewind(host.Entities, from);
+                Assert.AreEqual(seen[from - 1], Look());
+                seen.RemoveRange(from, Ticks - from);
+                Play();
+            }
+        }
+
+        [Test]
+        public void AListThatOnlyGrowsCostsWhatWasAdded()
+        {
+            const int Ticks = 1000;
+            long Bytes(bool grows)
+            {
+                using var host = new Host(1);
+                var row = host.Entities.CreateEntity(typeof(RewindTrail));
+                if (!grows) host.Entities.GetBuffer<RewindTrail>(row).ResizeUninitialized(Ticks);
+                var buffer = TlRewindBuffer.Create(host.Entities, 2 * Ticks).Keep<RewindTrail>();
+                for (var t = 0; t < Ticks; t++)
+                {
+                    if (grows) host.Entities.GetBuffer<RewindTrail>(row).Add(new RewindTrail { A = t });
+                    host.Tick();
+                }
+                var bytes = buffer.NativeBytes;
+                for (var length = Ticks; grows && length > 0; length -= 100)
+                {
+                    Assert.IsTrue(buffer.GoTo(host.Entities, length));
+                    Assert.AreEqual(length, host.Entities.GetBuffer<RewindTrail>(row, true).Length);
+                }
+                return bytes;
+            }
+            Assert.Less(Bytes(true) - Bytes(false), 200 * Ticks);
+        }
+
+        [Test]
         public void ADestroyedGroupComesBackWhole()
         {
             using var host = new Host(4);
@@ -589,6 +685,12 @@ namespace KindPure
                 ManyKinds.On = false;
             }
         }
+    }
+
+    public struct RewindTrail : IBufferElementData
+    {
+        public int A;
+        public short B;
     }
 
     public sealed partial class ManyKinds : IKindModule

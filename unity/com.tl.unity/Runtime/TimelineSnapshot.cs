@@ -373,23 +373,7 @@ namespace Tl.Unity
                     CaptureOptionalBuffer(in chunk, row, ref deferredHandle, ref data);
 
                     for (var k = 0; k < _entries.Length; k++)
-                    {
-                        var st = _entries[k];
-                        var handle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(st.TypeIndex));
-                        if (!chunk.Has(ref handle))
-                        {
-                            WriteByte(ref data, 0);
-                        }
-                        else
-                        {
-                            WriteByte(ref data, 1);
-                            var acc = chunk.GetUntypedBufferAccessor(ref handle);
-                            var len = acc.GetBufferLength(row);
-                            WriteValue(ref data, len);
-                            if (len > 0)
-                                WriteBytes(ref data, acc.GetUnsafeReadOnlyPtr(row), len * acc.ElementSize);
-                        }
-                    }
+                        CaptureDynamicBuffer(manager, in chunk, row, _entries[k], ref data);
 
                     for (var k = 0; k < _actives.Length; k++)
                         CaptureDynamicComponent(manager, in chunk, row, _actives[k], ref data);
@@ -398,26 +382,13 @@ namespace Tl.Unity
                         CaptureDynamicComponent(manager, in chunk, row, _enableds[k], ref data);
 
                     for (var i = 0; i < _columns.Length; i++)
-                        CaptureDynamicComponent(manager, in chunk, row, _columns[i], ref data);
+                    {
+                        if (_columns[i].TypeIndex.IsBuffer) CaptureDynamicBuffer(manager, in chunk, row, _columns[i], ref data);
+                        else CaptureDynamicComponent(manager, in chunk, row, _columns[i], ref data);
+                    }
 
                     for (var i = 0; i < _events.Length; i++)
-                    {
-                        var st = _events[i];
-                        var handle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(st.TypeIndex));
-                        if (!chunk.Has(ref handle))
-                        {
-                            WriteByte(ref data, 0);
-                        }
-                        else
-                        {
-                            WriteByte(ref data, 1);
-                            var acc = chunk.GetUntypedBufferAccessor(ref handle);
-                            var len = acc.GetBufferLength(row);
-                            WriteValue(ref data, len);
-                            if (len > 0)
-                                WriteBytes(ref data, acc.GetUnsafeReadOnlyPtr(row), len * acc.ElementSize);
-                        }
-                    }
+                        CaptureDynamicBuffer(manager, in chunk, row, _events[i], ref data);
                 }
             }
 
@@ -679,7 +650,7 @@ namespace Tl.Unity
                 {
                     var column = _columns[i];
                     var write = apply && (includeCompanions || column.RequiredColumn == TypeIndex.Null);
-                    if (!ReadDynamicComponent(manager, in chunk, row, in column, ref reader, write))
+                    if (!(column.TypeIndex.IsBuffer ? ReadDynamicBuffer(manager, in chunk, row, in column, ref reader, write) : ReadDynamicComponent(manager, in chunk, row, in column, ref reader, write)))
                         return false;
                 }
                 for (var i = 0; i < _events.Length; i++)
@@ -890,7 +861,7 @@ namespace Tl.Unity
             {
                 var column = ComponentType.ReadOnly(pair.Column).TypeIndex;
                 if (!ContainsType(_columns, column)) continue;
-                var companion = DescribeComponent(pair.Companion, typeof(IEnableableComponent).IsAssignableFrom(pair.Companion));
+                var companion = typeof(IBufferElementData).IsAssignableFrom(pair.Companion) ? DescribeBuffer(pair.Companion) : DescribeComponent(pair.Companion, typeof(IEnableableComponent).IsAssignableFrom(pair.Companion));
                 if (ContainsType(_columns, companion.TypeIndex)) continue;
                 companion.RequiredColumn = column;
                 _columns.Add(companion);
@@ -1056,6 +1027,23 @@ namespace Tl.Unity
             return chunk.Has(ref column);
         }
 
+        private static void CaptureDynamicBuffer(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref NativeList<byte> data)
+        {
+            var handle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(st.TypeIndex));
+            if (!HasRequiredColumn(manager, in chunk, in st) || !chunk.Has(ref handle))
+            {
+                WriteByte(ref data, 0);
+                return;
+            }
+
+            WriteByte(ref data, 1);
+            var buffer = chunk.GetUntypedBufferAccessor(ref handle);
+            var length = buffer.GetBufferLength(row);
+            WriteValue(ref data, length);
+            if (length > 0)
+                WriteBytes(ref data, buffer.GetUnsafeReadOnlyPtr(row), length * buffer.ElementSize);
+        }
+
         private static void CaptureDynamicComponent(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref NativeList<byte> data)
         {
             if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
@@ -1124,7 +1112,7 @@ namespace Tl.Unity
         {
             if (!reader.TryReadFlag(out var present))
                 return false;
-            if (!st.Valid)
+            if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
                 return !present;
 
             var type = apply ? ComponentType.ReadWrite(st.TypeIndex) : ComponentType.ReadOnly(st.TypeIndex);
