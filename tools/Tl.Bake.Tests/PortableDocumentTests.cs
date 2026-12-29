@@ -50,6 +50,65 @@ public sealed class PortableDocumentTests
     }
 
     [Theory]
+    [InlineData(typeof(SceneHealth), "SceneHealth", """{"Value":-17}""")]
+    [InlineData(typeof(SceneCell<SceneHealth>), "SceneCell<Tl.Bake.Tests.SceneHealth>", """{"Value":{"Value":23}}""")]
+    [InlineData(typeof(SceneCell<SceneArmor>), "SceneCell<Tl.Bake.Tests.SceneArmor>", """{"Value":{"Value":31}}""")]
+    [InlineData(typeof(ScenePair<SceneHealth, SceneArmor>), "ScenePair<Tl.Bake.Tests.SceneHealth,Tl.Bake.Tests.SceneArmor>", """{"First":{"Value":-5},"Second":{"Value":9}}""")]
+    [InlineData(typeof(SceneCell<SceneCell<SceneHealth>>), "SceneCell<Tl.Bake.Tests.SceneCell<Tl.Bake.Tests.SceneHealth>>", """{"Value":{"Value":{"Value":2147483647}}}""")]
+    public void SceneStateTypesAndBytesRoundTrip(Type expectedType, string typeName, string data)
+    {
+        var resolver = BakerAssemblyResolver.FromAssemblies([typeof(PortableDocumentTests).Assembly]);
+        var manifest = new LibraryManifest();
+        var json = $$"""
+            {"schema":1,"entities":[{"name":"actor","states":[{"namespace":"Tl.Bake.Tests","type":"{{typeName}}","data":{{data}}}]}]}
+            """;
+        var scene = TlScene.Read(Encoding.UTF8.GetBytes(json), resolver, manifest);
+        var entity = Assert.Single(scene.Entities);
+        var (type, bytes) = Assert.Single(entity.States);
+        Assert.Equal(expectedType, type);
+        Assert.Equal(expectedType, Assert.Single(scene.Columns));
+
+        var exported = scene.ToJson(manifest);
+        var imported = TlScene.Read(Encoding.UTF8.GetBytes(exported), resolver, manifest);
+        var importedEntity = Assert.Single(imported.Entities);
+        Assert.Equal(entity.Name, importedEntity.Name);
+        var importedState = Assert.Single(importedEntity.States);
+        Assert.Equal(expectedType, importedState.Type);
+        Assert.Equal(bytes, importedState.Bytes);
+        Assert.Equal(expectedType, Assert.Single(imported.Columns));
+        Assert.Equal(exported, imported.ToJson(manifest));
+    }
+
+    [Fact]
+    public void SceneRoundTripKeepsDifferentClosuresOfTheSameStateType()
+    {
+        var resolver = BakerAssemblyResolver.FromAssemblies([typeof(PortableDocumentTests).Assembly]);
+        var manifest = new LibraryManifest();
+        const string json = """
+            {"schema":1,"entities":[{"states":[
+                {"namespace":"Tl.Bake.Tests","type":"SceneCell<Tl.Bake.Tests.SceneHealth>","data":{"Value":{"Value":17}}},
+                {"namespace":"Tl.Bake.Tests","type":"SceneCell<Tl.Bake.Tests.SceneArmor>","data":{"Value":{"Value":29}}}
+            ]}]}
+            """;
+        var scene = TlScene.Read(Encoding.UTF8.GetBytes(json), resolver, manifest);
+        Assert.Equal(new[] { typeof(SceneCell<SceneHealth>), typeof(SceneCell<SceneArmor>) },
+            Assert.Single(scene.Entities).States.Select(s => s.Type));
+        Assert.Equal(new[] { typeof(SceneCell<SceneArmor>), typeof(SceneCell<SceneHealth>) }, scene.Columns);
+        var exported = scene.ToJson(manifest);
+        var imported = TlScene.Read(Encoding.UTF8.GetBytes(exported), resolver, manifest);
+        Assert.Equal(scene.Columns, imported.Columns);
+        var originalStates = Assert.Single(scene.Entities).States;
+        var importedStates = Assert.Single(imported.Entities).States;
+        Assert.Equal(originalStates.Count, importedStates.Count);
+        for (var i = 0; i < originalStates.Count; i++)
+        {
+            Assert.Equal(originalStates[i].Type, importedStates[i].Type);
+            Assert.Equal(originalStates[i].Bytes, importedStates[i].Bytes);
+        }
+        Assert.Equal(exported, imported.ToJson(manifest));
+    }
+
+    [Theory]
     [InlineData("{\"schema\":1,\"entities\":[],\"requests\":[{\"step\":1,\"entity\":0,\"op\":\"StopAll\"}]}", "entity")]
     [InlineData("{\"schema\":1,\"entities\":[{}],\"requests\":[{\"step\":1,\"entity\":0,\"op\":\"Seek\",\"timeline\":\"push\"}]}", "request is missing the required property 'tick'")]
     [InlineData("{\"schema\":1}", "scene is missing the required property 'entities'")]
@@ -111,4 +170,14 @@ public sealed class PortableDocumentTests
     {
         Assert.Equal(1, Tl.Bake.Program.Main(["decode", "missing.tlb"]));
     }
+}
+
+
+public struct SceneHealth { public int Value; }
+public struct SceneArmor { public int Value; }
+public struct SceneCell<T> where T : unmanaged { public T Value; }
+public struct ScenePair<TFirst, TSecond> where TFirst : unmanaged where TSecond : unmanaged
+{
+    public TFirst First;
+    public TSecond Second;
 }
