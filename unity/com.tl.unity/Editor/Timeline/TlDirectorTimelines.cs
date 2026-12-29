@@ -241,16 +241,19 @@ namespace Tl.Unity.Editor
             }
         }
 
-        internal static bool HasTl(TimelineAsset timeline) => timeline != null && (timeline.GetOutputTracks().OfType<TlTrack>().Any() || Markers(timeline).Any());
+        internal static bool HasTl(TimelineAsset timeline) => timeline != null &&
+            (timeline.GetOutputTracks().OfType<TlTrack>().Any() || AllMarkers(timeline, includeMutedGlobal: true).Any(marker => marker.Data != null));
 
         public static IEnumerable<TlMarker> Markers(TimelineAsset timeline) => AllMarkers(timeline).Where(marker => marker.Data != null);
 
-        public static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline)
+        public static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline) => AllMarkers(timeline, includeMutedGlobal: false);
+
+        static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline, bool includeMutedGlobal)
         {
             if (timeline == null)
                 yield break;
             var markerTrack = timeline.markerTrack;
-            if (markerTrack != null && !markerTrack.mutedInHierarchy)
+            if (markerTrack != null && (includeMutedGlobal || !markerTrack.mutedInHierarchy))
                 foreach (var marker in markerTrack.GetMarkers())
                     if (marker is TlMarker tl)
                         yield return tl;

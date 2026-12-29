@@ -374,6 +374,12 @@ namespace Tl.Unity.Editor
                 written.Add((typedMarker, data));
                 typed.Duration = Math.Max(typed.Duration, tick + 1);
             }
+            var markerTrack = timeline.markerTrack;
+            if (typed.Duration == 0 && timeline.durationMode == TimelineAsset.DurationMode.BasedOnClips &&
+                markerTrack != null && markerTrack.mutedInHierarchy && !timeline.GetOutputTracks().OfType<TlTrack>().Any())
+                foreach (var marker in markerTrack.GetMarkers().OfType<TlMarker>())
+                    if (marker.Data != null)
+                        typed.Duration = Math.Max(typed.Duration, Ticks(marker.time, tickRate) + 1);
             if (timeline.durationMode == TimelineAsset.DurationMode.FixedLength && typed.Duration > authoredDuration)
                 Debug.LogWarning($"{name}: Fixed Length cuts Tl Director at tick {authoredDuration}. ECS and export include later content and use {typed.Duration} ticks. Extend Fixed Length to at least {typed.Duration} ticks or move clips and markers inside the cut.", timeline);
             return typed;
