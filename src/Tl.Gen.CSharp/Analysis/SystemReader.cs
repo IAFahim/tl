@@ -416,7 +416,7 @@ internal static partial class SystemReader
         var idle = ApplyLike(type, "Idle");
         if (sets && (Keeps(apply) ?? Keeps(idle)) is { } kept)
         {
-            Error(diagnostics, site, "TLGEN118", $"Kind '{name}' declares Sets, but '{kept}' depends on the value it had before, so it can't go back. Set it from the total alone, or take Sets away and multiply by frame.Direction in the clip.");
+            Error(diagnostics, site, "TLGEN118", $"Kind '{name}' declares Sets, but '{kept}' depends on the value it had before, so it can't go back. Set it from the total alone, or take Sets away and multiply by frame.Direction in the clip. If it already comes from the total alone, work it out in a local first.");
             return null;
         }
         if (idle is not null)
@@ -446,7 +446,7 @@ internal static partial class SystemReader
             };
             var path = target?.ToString() ?? "";
             if (!method!.Parameters.Any(p => p.RefKind == RefKind.Ref && (path == p.Name || path.StartsWith(p.Name + ".", StringComparison.Ordinal))) || set.Any(s => path == s || path.StartsWith(s + ".", StringComparison.Ordinal))) continue;
-            if (right is null || (right.IsKind(SyntaxKind.AddExpression) || right.IsKind(SyntaxKind.SubtractExpression)) && right.DescendantNodes().Any(n => n.ToString() == path)) return path;
+            if (right is null || right.DescendantNodesAndSelf().Any(e => e.Kind() is SyntaxKind.AddExpression or SyntaxKind.SubtractExpression or SyntaxKind.MultiplyExpression or SyntaxKind.DivideExpression && e.DescendantNodes().Any(n => n.ToString() == path && n.Parent is not MemberAccessExpressionSyntax))) return path;
             set.Add(path);
         }
         return null;

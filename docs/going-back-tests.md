@@ -63,9 +63,9 @@ public struct Shielding
 }
 ```
 
-Use `Sets` only when `Apply` sets each value from the total alone, and let the clip return the value itself, not multiplied by `frame.Direction`. tl refuses an `Apply` or `Idle` that adds to what is there, with `+=`, `++` or `x = x + total` (`TLGEN118`). It gives no warning about other mistakes: a missing `Idle`, a clip that multiplies by `frame.Direction`, or a value that moves toward a target. Only the forward-and-back test finds those, so give every clip that feeds such a kind a sample.
+Use `Sets` only when `Apply` sets each value from the total alone, and let the clip return the value itself, not multiplied by `frame.Direction`. tl refuses the common ways to add to what is there in `Apply` or `Idle`, such as `x += total`, `x++` or `x = Math.Min(x + total, 100)` (`TLGEN118`). It gives no warning about other mistakes: a missing `Idle`, a clip that multiplies by `frame.Direction`, or a helper method that adds or moves the value toward a target. Only the forward-and-back test finds those, so give every clip that feeds such a kind a sample. A kind that owns only some bits of a value writes `x = (x & ~mask) | total`.
 
-A clip that sets a value with `Set<T>`, or with a kind without `Sets`, isn't one of these, although `Set<T>` has nearly the same name. It forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+A clip that sets a value with `Set<T>`, or with a kind without `Sets`, doesn't go back by itself, although `Set<T>` has nearly the same name. It forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
