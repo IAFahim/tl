@@ -84,6 +84,22 @@ namespace DirectorExample
 
         public int Delivered { get; private set; }
 
+        public int ReturnedTo { get; private set; } = -1;
+
+        public int ReplayedTo { get; private set; } = -1;
+
+        internal override void ReturnTo(int tick)
+        {
+            ReturnedTo = tick;
+            base.ReturnTo(tick);
+        }
+
+        internal override void ReplayTo(int tick)
+        {
+            ReplayedTo = tick;
+            base.ReplayTo(tick);
+        }
+
         protected override void Apply(in Bell value, int tick, int within, int length)
         {
             Rings += value.Rings;

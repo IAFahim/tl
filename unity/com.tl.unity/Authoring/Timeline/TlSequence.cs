@@ -325,7 +325,7 @@ namespace Tl.Unity
                     if (group.Alive) group.Host.ReleaseTicks(owner);
         }
 
-        public void Settle(bool ended)
+        public void Settle(bool ended, double seconds = 0)
         {
             foreach (var target in targets)
                 if (target == null)
@@ -333,10 +333,12 @@ namespace Tl.Unity
                 else if (ended)
                     target.EndState();
                 else
-                    target.ReplayState();
+                    target.ReplayTo(Goal(seconds));
         }
 
         public bool StartsAt(double seconds) => Ticks(seconds) == 0;
+
+        int Goal(double seconds) => (int)Math.Min(definition.Duration - 1, Ticks(seconds));
 
         void Restart()
         {
@@ -350,7 +352,7 @@ namespace Tl.Unity
 
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
         {
-            var goal = (int)Math.Min(definition.Duration - 1, Ticks(seconds));
+            var goal = Goal(seconds);
             if (wrapped && Tick >= 0)
             {
                 AdvanceTo((int)definition.Duration - 1, owner, token);
@@ -365,7 +367,7 @@ namespace Tl.Unity
                     else if (wrapped)
                         target.LoopState();
                     else
-                        target.ResetState();
+                        target.ReturnTo(goal);
                 if (tickGroups != null)
                     foreach (var group in tickGroups)
                     {

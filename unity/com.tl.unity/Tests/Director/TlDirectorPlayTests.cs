@@ -180,6 +180,25 @@ namespace DirectorExample
         }
 #endif
 
+        [UnityTest]
+        public IEnumerator ABindingHearsWhichTickItGoesBackTo()
+        {
+            using var scene = new LiftScene();
+            yield return null;
+            scene.At(65);
+            Assert.AreEqual(-1, scene.Bell.ReturnedTo);
+            Assert.AreEqual(10, scene.Bell.Rings);
+            scene.At(50);
+            Assert.AreEqual(50, scene.Bell.ReturnedTo);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assert.AreEqual(-1, scene.Bell.ReplayedTo);
+
+            scene.Player.RebuildGraph();
+            scene.At(48);
+            Assert.AreEqual(48, scene.Bell.ReplayedTo);
+            Assert.AreEqual(3, scene.Bell.Rings);
+        }
+
         [Test]
         public void TickEndReleasesOnlyAcquiredHostsWhenAnotherDirectorIsRefused()
         {
