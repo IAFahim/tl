@@ -20,6 +20,23 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [Test]
+        public void EditingAPlayableDirectorDeliversTicksWithoutLivePlayback()
+        {
+            using var scene = new LiftScene();
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            trace.Observe = tick => Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            scene.Host.Play();
+            scene.Host.Seek(0.9);
+            scene.Player.time = 1;
+            scene.Player.Evaluate();
+            Assert.Greater(trace.Ends, 1);
+            Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+            scene.Host.Stop();
+        }
+
         struct RecordedAsset
         {
             public long LocalId;

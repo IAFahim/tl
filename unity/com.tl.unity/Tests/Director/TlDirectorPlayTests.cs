@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Tl;
 using Tl.Generated;
@@ -222,6 +224,10 @@ namespace DirectorExample
             using var other = new LiftScene();
             var trace = new TickTrace();
             scene.Bell.Clock = trace;
+            var otherTrace = new TickTrace();
+            other.Bell.Clock = otherTrace;
+            other.Host.Bind(other.Lift, other.Bell);
+            otherTrace.Observe = tick => Assert.IsFalse(other.Host.IsLiveForwardPlayback);
             scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
             scene.Timeline.fixedDuration = 4;
             scene.Player.RebuildGraph();
@@ -238,9 +244,9 @@ namespace DirectorExample
                 other.At(tick);
             };
 
-            scene.At(15);
+            scene.Host.Seek(0.25);
             Assert.AreEqual(0, liveTicks);
-            Assert.AreEqual(15, scene.Host.Tick);
+            Assert.AreEqual((int)Math.Round(0.25 * trace.Rate), scene.Host.Tick);
 
             var capture = Time.captureDeltaTimeRational;
             try
@@ -258,8 +264,14 @@ namespace DirectorExample
 
                 var beforeSeek = liveTicks;
                 scene.Host.Seek(2);
-                Assert.AreEqual(120, scene.Host.Tick);
+                Assert.AreEqual(2 * (int)trace.Rate, scene.Host.Tick);
                 Assert.AreEqual(beforeSeek, liveTicks, "A forward seek can replay logic while Play is active.");
+                scene.Player.time = 2.2;
+                scene.Player.Evaluate();
+                Assert.AreEqual((int)Math.Round(2.2 * trace.Rate), scene.Host.Tick);
+                Assert.AreEqual(beforeSeek, liveTicks, "Direct evaluation while playing is still manual.");
+                scene.Host.Seek(0.75);
+                Assert.AreEqual(beforeSeek, liveTicks, "A backward seek reconstructs state without live ticks.");
                 scene.Host.Pause();
                 var paused = scene.Host.Tick;
                 yield return null;
@@ -275,6 +287,122 @@ namespace DirectorExample
                 Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
                 Assert.AreEqual(-1, scene.Host.Tick);
                 Assert.AreEqual(0, trace.Errors);
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NativeWrapAndRebuildDeliverStateWithoutMarkingAnImpulse()
+        {
+            using var scene = new LiftScene();
+            var receiver = scene.Root.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Presented pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.duration = 2;
+            ((TlClip)clip.asset).Data = new PoseData();
+            ((TlClip)clip.asset).Clock = PresentationClock.Interpolated;
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 2;
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            scene.Player.RebuildGraph();
+
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+            var liveFrames = new HashSet<int>();
+            var lastTick = -1;
+            var wrapFrame = -1;
+            var presented = 0;
+            receiver.ObservePresentation = () =>
+            {
+                presented++;
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+            };
+            trace.Observe = tick =>
+            {
+                if (tick < lastTick) wrapFrame = Time.frameCount;
+                if (scene.Host.IsLiveForwardPlayback) liveFrames.Add(Time.frameCount);
+                lastTick = tick;
+            };
+
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                scene.Host.Play();
+                scene.Host.Seek(1.99);
+                for (var frame = 0; frame < 8 && wrapFrame < 0; frame++)
+                    yield return null;
+                Assert.GreaterOrEqual(wrapFrame, 0, "Native Loop must restart the logical sequence.");
+                Assert.IsFalse(liveFrames.Contains(wrapFrame), "Neither tail nor restart ticks on a wrap frame are live.");
+                for (var frame = 0; frame < 4; frame++)
+                    yield return null;
+                Assert.Greater(liveFrames.Count, 0);
+                Assert.Greater(presented, 0);
+
+                var before = liveFrames.Count;
+                scene.Host.Seek(0);
+                scene.Player.RebuildGraph();
+                scene.Player.Evaluate();
+                scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+                Assert.AreEqual(before, liveFrames.Count);
+                Assert.AreEqual(0, scene.Host.Tick);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                Assert.AreEqual(0, trace.Errors);
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PlaybackContextClearsAfterAThrowAndDuringTeardown()
+        {
+            using var scene = new LiftScene();
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            var testedThrow = false;
+            trace.Observe = tick =>
+            {
+                if (!scene.Host.IsLiveForwardPlayback || testedThrow) return;
+                testedThrow = true;
+                throw new InvalidOperationException("live tick test exception");
+            };
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                LogAssert.Expect(LogType.Exception, new Regex("live tick test exception"));
+                scene.Host.Play();
+                for (var frame = 0; frame < 8 && !testedThrow; frame++)
+                    yield return null;
+                Assert.IsTrue(testedThrow);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                scene.Host.Stop();
+
+                var testedRelease = false;
+                trace.ObserveRelease = () => Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                trace.Observe = tick =>
+                {
+                    if (!scene.Host.IsLiveForwardPlayback) return;
+                    testedRelease = true;
+                    scene.Host.enabled = false;
+                };
+                scene.Host.Play();
+                for (var frame = 0; frame < 8 && !testedRelease; frame++)
+                    yield return null;
+                Assert.IsTrue(testedRelease);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                Assert.IsNull(trace.Owner);
+                Assert.AreEqual(-1, scene.Host.Tick);
             }
             finally
             {

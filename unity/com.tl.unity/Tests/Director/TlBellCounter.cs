@@ -25,6 +25,7 @@ namespace DirectorExample
         [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
+        [System.NonSerialized] public System.Action ObservePresentation;
         public int Applies;
         public int Samples;
         [System.NonSerialized] public PresentationSample First;
@@ -44,6 +45,7 @@ namespace DirectorExample
         public void SamplePresentation(in PresentationSample sample, System.ReadOnlySpan<byte> payload)
         {
             Samples++;
+            ObservePresentation?.Invoke();
             SeekOnSample?.Seek(0);
             var id = System.Runtime.InteropServices.MemoryMarshal.Read<Pose>(payload).Id;
             if (sample.Clip == 0)
@@ -99,6 +101,7 @@ namespace DirectorExample
         public int Starts, Ends, Resets, Releases, Next, Errors;
         public uint Rate;
         public System.Action<int> Observe;
+        public System.Action ObserveRelease;
 
         public bool TryBeginTicks(Tl.Unity.TlDirector director, uint rate)
         {
@@ -130,6 +133,7 @@ namespace DirectorExample
             if (director != Owner) Errors++;
             Releases++;
             Owner = null;
+            ObserveRelease?.Invoke();
         }
     }
 }
