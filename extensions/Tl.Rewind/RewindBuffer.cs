@@ -408,7 +408,7 @@ public sealed unsafe class RewindBuffer : IDisposable
             {
                 var before = Latest;
                 step();
-                if (Latest == before) throw new InvalidOperationException("The step must call Record once.");
+                if (Latest != before + 1 || Looking) throw new InvalidOperationException("The step must call Record once.");
             }
         }
         finally { Repeating = false; }
