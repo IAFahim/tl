@@ -216,6 +216,75 @@ namespace DirectorExample
         }
 
         [UnityTest]
+        public IEnumerator NativePlaybackDistinguishesLiveTicksFromSeeks()
+        {
+            using var scene = new LiftScene();
+            using var other = new LiftScene();
+            var getter = typeof(TlDirector).GetProperty("IsLiveForwardPlayback")?.GetMethod;
+            var live = getter == null ? (Func<bool>)(() => false) : (Func<bool>)getter.CreateDelegate(typeof(Func<bool>), scene.Host);
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 4;
+            scene.Player.RebuildGraph();
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            var liveTicks = 0;
+            var lastFrame = -1;
+            var crossedTogether = false;
+            trace.Observe = tick =>
+            {
+                if (!live()) return;
+                if (lastFrame == Time.frameCount) crossedTogether = true;
+                lastFrame = Time.frameCount;
+                liveTicks++;
+                other.At(tick);
+            };
+
+            scene.At(15);
+            Assert.AreEqual(0, liveTicks);
+            Assert.AreEqual(15, scene.Host.Tick);
+
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+                scene.Host.Play();
+                for (var frame = 0; frame < 8; frame++)
+                {
+                    yield return null;
+                    Assert.IsFalse(live(), "Playback context must be clear after a frame callback.");
+                }
+                Assert.Greater(liveTicks, 0, "The live director must mark actual advancing ticks.");
+                Assert.IsTrue(crossedTogether, "One real frame must deliver multiple logical ticks.");
+
+                var beforeSeek = liveTicks;
+                scene.Host.Seek(2);
+                Assert.AreEqual(120, scene.Host.Tick);
+                Assert.AreEqual(beforeSeek, liveTicks, "A forward seek can replay logic while Play is active.");
+                scene.Host.Pause();
+                var paused = scene.Host.Tick;
+                yield return null;
+                Assert.AreEqual(paused, scene.Host.Tick);
+                scene.Player.Evaluate();
+                Assert.AreEqual(beforeSeek, liveTicks, "Repeated evaluation of a held tick stays silent.");
+
+                scene.Host.Resume();
+                for (var frame = 0; frame < 4; frame++)
+                    yield return null;
+                Assert.Greater(liveTicks, beforeSeek);
+                scene.Host.Stop();
+                Assert.IsFalse(live());
+                Assert.AreEqual(-1, scene.Host.Tick);
+                Assert.AreEqual(0, trace.Errors);
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator VisibleLoopsSixTimesAndRestoresTheBoundHierarchy()
         {
             using var scene = new LiftScene();
