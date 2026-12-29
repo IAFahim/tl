@@ -1,0 +1,30 @@
+type Tl.Testing.DoesNotGoBackException
+  Constructor Void .ctor(System.String)
+type Tl.Testing.GoesBack
+  Method System.Collections.Generic.IReadOnlyList`1[System.String] Cases(System.Reflection.Assembly)
+  Method System.Collections.Generic.IReadOnlyList`1[System.String] Check(System.Reflection.MethodInfo)
+  Method System.Collections.Generic.IReadOnlyList`1[System.String] Check(System.Action`1[Tl.Testing.Stage], Tl.Testing.GoesBackAttribute)
+  Method System.Collections.Generic.IReadOnlyList`1[System.String] Missing(System.Collections.Generic.IEnumerable`1[System.Reflection.Assembly], System.Collections.Generic.IEnumerable`1[System.Reflection.MethodInfo])
+  Method System.Collections.Generic.IReadOnlyList`1[System.Type] NeedsProof(System.Reflection.Assembly)
+  Method Void Prove(System.Reflection.Assembly, System.String, System.String[])
+  Method System.Collections.Generic.IReadOnlyList`1[System.Reflection.MethodInfo] Samples(System.Reflection.Assembly)
+type Tl.Testing.GoesBackAttribute
+  Constructor Void .ctor(System.Type, System.Type, System.Type[])
+  Property System.Collections.Generic.IReadOnlyList`1[System.Type] Changes
+  Property System.Type Clip
+  Property Int32 Ticks
+type Tl.Testing.Stage
+  Constructor Void .ctor()
+  Property Int32 Capacity
+  Method Tl.Testing.Stage EachTick(Tl.Testing.TickOfYours)
+  Method Tl.Testing.Stage Give[T](T, Int32)
+  Method Tl.Testing.Stage Keep[T](T[])
+  Method Tl.Testing.Stage Mark[T](T ByRef, Int32)
+  Method Tl.Testing.Stage Play[T](T ByRef, Int32, Int32)
+  Method Tl.Testing.Stage Play[TSettings,T](TSettings ByRef, T ByRef, Int32, Int32)
+  Property Int32 Player
+type Tl.Testing.TickOfYours
+  Constructor Void .ctor(System.Object, IntPtr)
+  Method System.IAsyncResult BeginInvoke(Tl.TimelineWorld, Tl.PlaybackTable, Tl.KindStore, Boolean, System.AsyncCallback, System.Object)
+  Method Void EndInvoke(System.IAsyncResult)
+  Method Void Invoke(Tl.TimelineWorld, Tl.PlaybackTable, Tl.KindStore, Boolean)
