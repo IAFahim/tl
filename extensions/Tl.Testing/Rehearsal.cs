@@ -14,25 +14,43 @@ sealed class Rehearsal : IDisposable
     readonly KindStore kinds;
     readonly List<TickOfYours> systems;
     readonly ushort sample;
+    readonly Dictionary<Type, EventOutput> outputs = new();
+    readonly Type[] events;
+    public int[] Delivered { get; }
+    public bool UsesCustomTick => stage.Ticks.Count != 0;
     RewindBuffer? buffer;
     long recorded;
 
-    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies)
+    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies, Type[] events, Type? omit = null)
     {
         play(stage);
         stage.Repeat(copies);
         var used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
-        world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops));
+        world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, omit));
         players = new PlaybackTable(stage.Capacity);
         kinds = new KindStore(world, players);
         sample = world.Find(Name);
-        systems = stage.Ticks.Count > 0 ? stage.Ticks : used.Select(MadeFor).OfType<TickOfYours>().ToList();
-        Step();
-        foreach (var give in stage.Given) give(kinds);
-        players.Start(stage.Player, sample);
+        this.events = events;
+        Delivered = new int[events.Length];
+        try
+        {
+            foreach (var type in events)
+                outputs.Add(type, (EventOutput)Activator.CreateInstance(typeof(EventOutput<>).MakeGenericType(type.GenericTypeArguments), nonPublic: true)!);
+            systems = UsesCustomTick ? stage.Ticks : used.Select(MadeFor).OfType<TickOfYours>().ToList();
+            Step();
+            foreach (var give in stage.Given) give(kinds);
+            players.Start(stage.Player, sample);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     public int End => stage.End;
+
+    public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(Events<>);
 
     public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
 
@@ -43,6 +61,7 @@ sealed class Rehearsal : IDisposable
     {
         world.Tick(players, isForward);
         foreach (var run in systems) run(world, players, kinds, isForward);
+        Deliveries();
         buffer?.Record();
     }
 
@@ -58,45 +77,86 @@ sealed class Rehearsal : IDisposable
         recorded = buffer.Now;
     }
 
-    public bool GoTo(int tick) => buffer!.GoTo(recorded + tick);
+    public bool GoTo(int tick)
+    {
+        var moved = buffer!.GoTo(recorded + tick);
+        Deliveries();
+        return moved;
+    }
 
-    public void PlayOnFrom(int tick) => buffer!.Rewind(recorded + tick);
+    public void PlayOnFrom(int tick)
+    {
+        buffer!.Rewind(recorded + tick);
+        Deliveries();
+    }
+
+    void Deliveries()
+    {
+        for (var i = 0; i < events.Length; i++) Delivered[i] = outputs[events[i]].Take(stage.Player);
+    }
 
     public void Dispose()
     {
+        foreach (var output in outputs.Values) output.Dispose();
         buffer?.Dispose();
         kinds.Dispose();
         players.Dispose();
         world.Dispose();
     }
 
-    byte[] Bake(Assembly[] used, uint rate, uint duration, bool loops)
+    byte[] Bake(Assembly[] used, uint rate, uint duration, bool loops, Type? omit)
     {
         var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
-        timeline.Tracks.AddRange(stage.Tracks);
-        timeline.Markers.AddRange(stage.Markers);
+        GoesBack.Fill(timeline, stage, omit);
         var tlb = LibraryBake.BakeTyped(timeline, LibraryBake.Manifest([Name], [], rate));
         var part = new LibraryPart { Name = Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(Name, tlb, LibraryBake.Kinds(used)) };
         return LibraryAssembler.Assemble([part], rate, LibrarySettings.Default);
     }
 
-    static TickOfYours? MadeFor(Assembly library)
+    TickOfYours? MadeFor(Assembly library)
     {
         var name = string.Concat(library.GetName().Name!.Select(letter => char.IsLetterOrDigit(letter) ? letter : '_'));
         var system = library.GetType("Tl.Generated.TlAuto_" + name);
         var run = system?.GetMethod("Run", [typeof(TimelineWorld), typeof(PlaybackTable), typeof(bool)]);
-        if (run == null) return null;
-        var made = new DynamicMethod("Run", null, [typeof(TimelineWorld), typeof(PlaybackTable), typeof(KindStore), typeof(bool)], library.ManifestModule, true);
+        if (system == null || run == null) return null;
+        var fields = system.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(field => outputs.ContainsKey(field.FieldType)).ToArray();
+        var writers = fields.Select(field => outputs[field.FieldType].Writer).ToArray();
+        var made = new DynamicMethod("Run", null, [typeof(object[]), typeof(TimelineWorld), typeof(PlaybackTable), typeof(KindStore), typeof(bool)], library.ManifestModule, true);
         var il = made.GetILGenerator();
-        var one = il.DeclareLocal(system!);
+        var one = il.DeclareLocal(system);
         il.Emit(OpCodes.Ldloca, one);
-        il.Emit(OpCodes.Initobj, system!);
+        il.Emit(OpCodes.Initobj, system);
+        for (var i = 0; i < fields.Length; i++)
+        {
+            il.Emit(OpCodes.Ldloca, one);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldc_I4, i);
+            il.Emit(OpCodes.Ldelem_Ref);
+            il.Emit(OpCodes.Unbox_Any, fields[i].FieldType);
+            il.Emit(OpCodes.Stfld, fields[i]);
+        }
         il.Emit(OpCodes.Ldloca, one);
-        il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldarg_1);
-        il.Emit(OpCodes.Ldarg_3);
+        il.Emit(OpCodes.Ldarg_2);
+        il.Emit(OpCodes.Ldarg_S, (byte)4);
         il.Emit(OpCodes.Call, run);
         il.Emit(OpCodes.Ret);
-        return made.CreateDelegate<TickOfYours>();
+        return (TickOfYours)made.CreateDelegate(typeof(TickOfYours), writers);
+    }
+
+    abstract class EventOutput : IDisposable
+    {
+        public abstract object Writer { get; }
+        public abstract int Take(int player);
+        public abstract void Dispose();
+    }
+
+    sealed class EventOutput<T> : EventOutput where T : unmanaged
+    {
+        Events<T> events = new(0);
+
+        public override object Writer => events.Writer;
+        public override int Take(int player) => events.Drain().Of(player).Length;
+        public override void Dispose() => events.Dispose();
     }
 }

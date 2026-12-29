@@ -56,6 +56,22 @@ namespace GoesBackTests
             StringAssert.Contains("additional forward event", string.Join("\n", found));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ASeedOrANeighborCannotSupplyAPlayerEvent(bool neighbor)
+        {
+            var found = GoesBack.Check(stage =>
+            {
+                if (neighbor) stage.Spawn("Neighbor", typeof(BeepingNeighbor), typeof(TimelineEvent<Beep>));
+                else stage.Entities.AddBuffer<TimelineEvent<Beep>>(stage.Player).Add(new TimelineEvent<Beep>
+                {
+                    Record = new EventRecord<Beep>(default, 0, 0, new Beep { Code = 3 })
+                });
+                stage.Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent });
+            }, new GoesBackAttribute(typeof(BeepClip), typeof(TimelineEvent<Beep>)));
+            StringAssert.Contains("additional forward event", string.Join("\n", found));
+        }
+
         [Test]
         public void AnEventRaisedWhilePlayingBackwardFailsTheProof()
         {

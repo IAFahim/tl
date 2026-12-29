@@ -47,6 +47,16 @@ public sealed class GoesBackTests
     }
 
     [Fact]
+    public void ACustomTickIsNotSilentlyReplacedToProveAnEvent()
+    {
+        var found = GoesBack.Check(static stage => stage
+            .Play(new BeepClip { Code = 3 })
+            .EachTick(static (_, _, _, _) => { }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("cannot be observed through Stage.EachTick", string.Join("\n", found));
+    }
+
+    [Fact]
     public void AnEventRaisedWhilePlayingBackwardFailsTheProof()
     {
         var found = GoesBack.Check(static stage => stage.Play(new BeepClip { Code = 3, Behavior = BeepBehavior.BothDirections }),

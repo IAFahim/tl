@@ -239,4 +239,26 @@ namespace GoesBackSample
             Value = frame.Direction > 0 ? frame.Clip.Maximum : 0
         };
     }
+
+    public struct BeepingNeighbor : IComponentData
+    {
+    }
+
+    [BurstCompile]
+    [UpdateInGroup(typeof(TlSimulationGroup), OrderLast = true)]
+    public partial struct BeepingNeighborSystem : ISystem
+    {
+        [BurstCompile]
+        public void OnCreate(ref SystemState state) => state.RequireForUpdate<BeepingNeighbor>();
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            foreach (var beeps in SystemAPI.Query<DynamicBuffer<TimelineEvent<Beep>>>().WithAll<BeepingNeighbor>())
+            {
+                beeps.Clear();
+                beeps.Add(new TimelineEvent<Beep> { Record = new EventRecord<Beep>(default, 0, 0, new Beep { Code = 3 }) });
+            }
+        }
+    }
 }
