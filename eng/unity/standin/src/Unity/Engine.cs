@@ -181,6 +181,7 @@ namespace UnityEngine.Assertions
 namespace UnityEngine.Scripting
 {
     [AttributeUsage(AttributeTargets.All)] public class PreserveAttribute : Attribute { }
+    [AttributeUsage(AttributeTargets.Assembly)] public class AlwaysLinkAssemblyAttribute : Attribute { }
 }
 
 namespace UnityEngine.Internal
