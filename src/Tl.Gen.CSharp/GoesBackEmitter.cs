@@ -66,7 +66,7 @@ static class GoesBackEmitter
 
     static bool UsesTl(Compilation compilation) => compilation.SourceModule.ReferencedAssemblySymbols.Any(static one => one.Name == "Tl.Core");
 
-    static bool IsTlsOwn(Compilation compilation) => compilation.SourceModule.ReferencedAssemblySymbols.Any(one => one.Name is "Tl.Core" or "Tl.Unity" && one.GivesAccessTo(compilation.Assembly));
+    static bool IsTlsOwn(Compilation compilation) => compilation.SourceModule.ReferencedAssemblySymbols.Any(one => one.Name is "Tl.Core" or "Tl.Unity" or "Tl.OnDemand" && one.GivesAccessTo(compilation.Assembly));
 
     static bool IsUnity(Compilation compilation) => compilation.SourceModule.ReferencedAssemblySymbols.Any(static one => one.Name == "Tl.Unity");
 

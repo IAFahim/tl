@@ -147,7 +147,7 @@ Game.Tests uses tl, but nothing proves that its clips go back. Add a reference t
 
 Add the reference, and the real tests take its place. With tl from NuGet this also reaches a test project that gets tl only through your game project. With tl from a clone, the test project needs the line with `Tl.Gen.CSharp` from [above](#in-net), because project references don't pass it on.
 
-The test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core` or `Tl.Unity`. Their clips are odd on purpose.
+The test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core`, `Tl.OnDemand` or `Tl.Unity`. Their clips are odd on purpose.
 
 ## Check one clip yourself
 

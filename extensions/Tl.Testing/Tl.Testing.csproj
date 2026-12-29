@@ -16,7 +16,7 @@
   </ItemGroup>
   <Target Name="PackTheBaker">
     <ItemGroup>
-      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Tl.Gen.Tlb.dll'" />
+      <BuildOutputInPackage Include="$(OutDir)Tl.Gen.Tlb.dll" />
     </ItemGroup>
   </Target>
 </Project>
