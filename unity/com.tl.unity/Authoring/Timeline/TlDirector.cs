@@ -106,8 +106,9 @@ namespace Tl.Unity
 
         public void Stop()
         {
+            var revision = bindingRevision;
             Director.Stop();
-            End();
+            if (bindingRevision == revision) End();
         }
 
         void Evaluate()
@@ -212,16 +213,26 @@ namespace Tl.Unity
 #endif
             if (sequence == null)
             {
+                var token = generation;
                 try
                 {
                     var next = new TlSequence(asset, bindings, player);
-                    if (!next.Begin(this, generation)) return;
+                    var previous = releasing;
+                    releasing = next;
+                    try
+                    {
+                        if (!next.Begin(this, token)) return;
+                    }
+                    finally
+                    {
+                        releasing = previous;
+                    }
                     sequence = next;
                 }
                 catch (InvalidOperationException problem)
                 {
-                    bindingError = problem.Message;
-                    Debug.LogError(bindingError, this);
+                    if (Active(token)) bindingError = problem.Message;
+                    Debug.LogError(problem.Message, this);
                     return;
                 }
             }

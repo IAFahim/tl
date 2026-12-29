@@ -91,11 +91,40 @@ namespace Tl.Unity
         int epoch;
         int startCursor;
         int markerCursor;
-        int releaseCursor;
-        Exception releaseFailure;
+        int releaseCursor = int.MaxValue;
+        int rollbackCursor;
+        CallbackFailures releaseFailures;
         readonly List<Window> markers = new List<Window>();
         readonly TlBinding[] targets;
         readonly List<TickGroup> tickGroups;
+
+        struct CallbackFailures
+        {
+            Exception first;
+            List<Exception> failures;
+            Exception reported;
+
+            internal void Add(Exception failure)
+            {
+                if (ReferenceEquals(failure, reported)) return;
+                if (first == null)
+                    first = failure;
+                else
+                    (failures ??= new List<Exception> { first }).Add(failure);
+                reported = null;
+            }
+
+            internal Exception Error(Exception original = null)
+            {
+                if (first == null) return original;
+                if (original == null)
+                    return reported ??= failures == null ? first : new AggregateException(failures);
+                if (failures == null) return new AggregateException(original, first);
+                var combined = new List<Exception>(failures.Count + 1) { original };
+                combined.AddRange(failures);
+                return new AggregateException(combined);
+            }
+        }
 
         sealed class TickGroup
         {
@@ -294,6 +323,7 @@ namespace Tl.Unity
         {
             if (tickGroups == null) return true;
             var acquired = 0;
+            Exception original = null;
             try
             {
                 foreach (var group in tickGroups)
@@ -301,18 +331,28 @@ namespace Tl.Unity
                     if (!group.Alive || !group.Host.TryBeginTicks(owner, Rate))
                         throw new InvalidOperationException("Tl: tick receiver unavailable. Restore its host and release its previous director before binding.");
                     acquired++;
-                    if (!owner.Active(token)) return false;
+                    if (!owner.Active(token)) break;
                 }
-                return true;
+                if (acquired == tickGroups.Count && owner.Active(token)) return true;
+            }
+            catch (Exception failure)
+            {
+                original = failure;
+            }
+
+            rollbackCursor = acquired;
+            try
+            {
+                DrainRelease(owner);
+                var error = releaseFailures.Error(original);
+                if (original is InvalidOperationException && !ReferenceEquals(error, original))
+                    throw new InvalidOperationException(error.Message, error);
+                if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+                return false;
             }
             finally
             {
-                if (acquired != tickGroups.Count || !owner.Active(token))
-                    while (acquired > 0)
-                    {
-                        var group = tickGroups[--acquired];
-                        if (group.Alive) group.Host.ReleaseTicks(owner);
-                    }
+                releaseFailures = default;
             }
         }
 
@@ -322,20 +362,28 @@ namespace Tl.Unity
             {
                 visibility?.Restore();
                 Restart();
+                releaseCursor = 0;
                 ReleaseRemaining(owner);
             }
             finally
             {
-                releaseFailure = null;
+                releaseFailures = default;
             }
         }
 
         internal void ReleaseRemaining(TlDirector owner)
         {
+            DrainRelease(owner);
+            var error = releaseFailures.Error();
+            if (error != null) ExceptionDispatchInfo.Capture(error).Throw();
+        }
+
+        void DrainRelease(TlDirector owner)
+        {
             var releaseCount = targets.Length + (tickGroups?.Count ?? 0);
-            while (releaseCursor < releaseCount)
+            while (rollbackCursor > 0 || releaseCursor < releaseCount)
             {
-                var index = releaseCursor++;
+                var index = rollbackCursor > 0 ? targets.Length + --rollbackCursor : releaseCursor++;
                 try
                 {
                     if (index < targets.Length)
@@ -351,11 +399,9 @@ namespace Tl.Unity
                 }
                 catch (Exception failure)
                 {
-                    releaseFailure ??= failure;
+                    releaseFailures.Add(failure);
                 }
             }
-            if (releaseFailure != null)
-                ExceptionDispatchInfo.Capture(releaseFailure).Throw();
         }
 
         public void Settle(bool ended, double seconds = 0)
