@@ -246,6 +246,7 @@ var __has = false;
 var __sj = __batch.Substep;
 if (__sj >= 0)
 {
+{
 var __spans = (Index.SpanKinds >> __kid & 1) != 0;
 for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
 {
@@ -307,6 +308,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Lift.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -459,6 +461,7 @@ var __has = false;
 var __sj = __batch.Substep;
 if (__sj >= 0)
 {
+{
 var __spans = (Index.SpanKinds >> __kid & 1) != 0;
 for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
 {
@@ -510,6 +513,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Locomotion.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
