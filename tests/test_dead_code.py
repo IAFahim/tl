@@ -13,7 +13,7 @@ CORPUS_SUFFIXES = {
     ".targets", ".props", ".csproj", ".slnx", ".txt", ".html",
 }
 SKIPPED_DIRECTORIES = {".git", "bin", "obj", "node_modules"}
-GENERATED_COPIES = ("unity/com.tl.unity/Core/", "unity/com.tl.unity/Editor/Bake/Tlb/")
+GENERATED_COPIES = ("unity/com.tl.unity/Tl.Core/", "unity/com.tl.unity/Tl.Unity.Bake/Tlb/")
 OWNING_PROJECTS = ("src", "tools")
 CLASSIFIED = {
     "G0Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
