@@ -718,6 +718,96 @@ namespace DirectorExample
             }
         }
 
+        [UnityTest]
+        public IEnumerator NativeWrapRebindDefersReplacementAndKeepsItsReplayQuiet()
+        {
+            using var scene = new LiftScene();
+            var replacement = scene.Root.AddComponent<TlBellCounter>();
+            var outgoing = new TickTrace();
+            var incoming = new TickTrace();
+            scene.Bell.Clock = outgoing;
+            replacement.Clock = incoming;
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 2;
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 19 };
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(119 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 31 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            scene.Player.RebuildGraph();
+            scene.Host.Bind(scene.Lift, scene.Bell);
+
+            var tailFrame = -1;
+            var wrapFrame = -1;
+            var initialMarkers = 0;
+            var live = 0;
+            scene.Bell.ObserveApply = (tick, rings, _) =>
+            {
+                if (rings != 31) return;
+                Assert.AreEqual(-1, tailFrame);
+                Assert.AreEqual(119, tick);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                tailFrame = Time.frameCount;
+            };
+            replacement.ObserveApply = (tick, rings, _) =>
+            {
+                if (rings != 19) return;
+                Assert.AreEqual(0, tick);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                initialMarkers++;
+            };
+            incoming.Observe = tick =>
+            {
+                if (!scene.Host.IsLiveForwardPlayback) return;
+                Assert.Greater(tick, 0);
+                live++;
+            };
+
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                scene.Host.Play();
+                scene.Host.Seek(118 / 60.0);
+                Assert.AreEqual(60u, outgoing.Rate);
+                Assert.AreEqual(118, scene.Host.Tick);
+                Assert.AreSame(scene.Host, outgoing.Owner);
+                scene.Bell.Resetting = () =>
+                {
+                    if (wrapFrame >= 0) return;
+                    wrapFrame = Time.frameCount;
+                    Assert.AreEqual(tailFrame, wrapFrame);
+                    Assert.IsTrue(scene.Host.ResettingAtWrap);
+                    Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                    scene.Host.Bind(scene.Lift, replacement);
+                    Assert.Zero(incoming.Starts, "The nested bind must defer evaluation past the wrap callback.");
+                    Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                };
+
+                for (var frame = 0; frame < 12 && live == 0; frame++)
+                    yield return null;
+
+                Assert.GreaterOrEqual(wrapFrame, 0, "The native loop reset did not run.");
+                Assert.AreEqual(1, initialMarkers);
+                Assert.Greater(live, 0, "Forward playback on the replacement must resume.");
+                Assert.AreEqual(1, outgoing.Releases);
+                Assert.IsNull(outgoing.Owner);
+                Assert.AreEqual(1, incoming.Starts);
+                Assert.Zero(incoming.Releases);
+                Assert.AreSame(scene.Host, incoming.Owner);
+                Assert.Zero(outgoing.Errors + incoming.Errors);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                scene.Host.Stop();
+                Assert.AreEqual(1, incoming.Releases);
+                Assert.IsNull(incoming.Owner);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+            }
+            finally
+            {
+                scene.Bell.Resetting = null;
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
 #if UNITY_EDITOR
         [Test]
         public void PlaybackWorldTracksPreviewParentingAndGraphRebuild()
