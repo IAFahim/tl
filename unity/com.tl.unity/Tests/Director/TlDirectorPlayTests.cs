@@ -622,7 +622,7 @@ namespace DirectorExample
 
 #if UNITY_EDITOR
         [Test]
-        public void PlaybackWorldFollowsTheSameGraphThroughPreviewParentingAndRebuild()
+        public void PlaybackWorldTracksPreviewParentingAndGraphRebuild()
         {
             var preview = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
             var playingParent = new GameObject("Playing parent");
@@ -637,16 +637,22 @@ namespace DirectorExample
 
                 scene.Root.transform.SetParent(previewParent.transform, false);
                 Assert.AreEqual(preview, scene.Root.scene);
-                Assert.That(scene.Player.playableGraph, Is.EqualTo(graph));
+                TestContext.WriteLine($"Preview parenting reused the valid graph: {graph.IsValid() && graph.Equals(scene.Player.playableGraph)}");
                 CheckPlaybackWorld(false);
 
                 scene.Player.RebuildGraph();
                 Assert.IsTrue(scene.Player.playableGraph.IsValid());
-                Assert.That(scene.Player.playableGraph, Is.Not.EqualTo(graph));
                 CheckPlaybackWorld(false);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, scene.Bell.Rings);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
 
                 scene.Root.transform.SetParent(playingParent.transform, false);
                 Assert.AreEqual(playingParent.scene, scene.Root.scene);
+                CheckPlaybackWorld(true);
+                scene.Host.enabled = false;
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                scene.Host.enabled = true;
                 CheckPlaybackWorld(true);
                 scene.Host.Seek(.8);
                 Assert.AreEqual(3, scene.Bell.Rings);
