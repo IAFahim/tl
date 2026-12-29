@@ -13,6 +13,92 @@ public sealed class GoesBackTests
     [GoesBack(typeof(MaxClip), typeof(MaxLevel), Mode = GoesBackMode.Recorded)]
     static void RecordsMax(Stage stage) => Max(stage, 2);
 
+    [GoesBack(typeof(BeepClip), typeof(Events<Beep>))]
+    static void Beeps(Stage stage) => stage.Play(new BeepClip { Code = 3 });
+
+    [GoesBack(typeof(BeepWithMaximumClip), typeof(Events<Beep>))]
+    static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3, RequiresCue = true, SeededCue = 1 });
+
+    [Fact]
+    public void AnEventOnlyClipHasAProof()
+    {
+        var sample = Assert.Single(GoesBack.Samples(Here), static one => one.Name == nameof(Beeps));
+        Assert.Empty(GoesBack.Check(sample));
+    }
+
+    [Theory]
+    [InlineData(BeepBehavior.Silent)]
+    [InlineData(BeepBehavior.OtherEvent)]
+    public void TheDeclaredEventMustActuallyBeRaised(BeepBehavior behavior)
+    {
+        var found = GoesBack.Check(stage => stage.Play(new BeepClip { Code = 3, Behavior = behavior }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("additional forward event", string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AnOverlappingClipCannotSupplyTheNamedClipsEvent()
+    {
+        static void Play(Stage stage) => stage
+            .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.Silent })
+            .Play(new BeepWithMaximumClip { Code = 3, OnlyOnSecondTrack = true });
+        var found = GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("additional forward event", string.Join("\n", found));
+        Assert.Empty(GoesBack.Check(Play, new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(Events<Beep>))));
+    }
+
+    [Fact]
+    public void AnEventDependentOnTheNamedClipCannotSupplyItsProof()
+    {
+        static void Play(Stage stage) => stage
+            .Play(new BeepClip { Code = 3, Behavior = BeepBehavior.OtherEvent })
+            .Play(new BeepWithMaximumClip { Code = 3, OnlyOnSecondTrack = true, RequiresCue = true });
+        var proof = new GoesBackAttribute(typeof(BeepClip), typeof(Events<OtherBeep>), typeof(Events<Beep>))
+        {
+            Mode = GoesBackMode.Recorded
+        };
+        var found = GoesBack.Check(Play, proof);
+        var expected = new[]
+        {
+            "BeepClip with recorded rewind at 60 ticks a second:\n  Beep was raised only alongside other timeline types",
+            "BeepClip with recorded rewind at 30 ticks a second:\n  Beep was raised only alongside other timeline types"
+        };
+        Assert.Equal(expected, found);
+    }
+
+    [Fact]
+    public void ACustomTickIsNotSilentlyReplacedToProveAnEvent()
+    {
+        var found = GoesBack.Check(static stage => stage
+            .Play(new BeepClip { Code = 3 })
+            .EachTick(static (_, _, _, _) => { }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        Assert.Contains("cannot be observed through Stage.EachTick", string.Join("\n", found));
+    }
+
+    [Fact]
+    public void AnEventRaisedWhilePlayingBackwardFailsTheProof()
+    {
+        var found = GoesBack.Check(static stage => stage.Play(new BeepClip { Code = 3, Behavior = BeepBehavior.BothDirections }),
+            new GoesBackAttribute(typeof(BeepClip), typeof(Events<Beep>)));
+        var reported = string.Join("\n", found);
+        Assert.Contains("raised while playing backward", reported);
+        Assert.DoesNotContain("additional forward event", reported);
+    }
+
+    [Fact]
+    public void AnEventProofStillDetectsAnUndeclaredValueLeftBehind()
+    {
+        var found = GoesBack.Check(static stage => stage
+            .Give(new MaxLevel { Value = 2 })
+            .Play(new BeepWithMaximumClip { Code = 3, Maximum = 5 }),
+            new GoesBackAttribute(typeof(BeepWithMaximumClip), typeof(Events<Beep>)));
+        var reported = string.Join("\n", found);
+        Assert.Contains("MaxLevel.Value", reported);
+        Assert.Contains("back from tick", reported);
+        Assert.DoesNotContain("additional forward event", reported);
+    }
+
     static void Max(Stage stage, int initial)
         => stage.Give(new MaxLevel { Value = initial })
             .Play(new MaxClip { Value = 5 })
@@ -151,10 +237,12 @@ public sealed class GoesBackTests
     {
         Assert.Empty(GoesBack.Missing([Here], GoesBack.Samples(Here)));
         var missing = GoesBack.Missing([Here], []);
-        Assert.Equal(3, missing.Count);
+        Assert.Equal(5, missing.Count);
         Assert.Contains(missing, static one => one.Contains("SummonClip", StringComparison.Ordinal));
         Assert.Contains(missing, static one => one.Contains("GlowClip", StringComparison.Ordinal));
         Assert.Contains(missing, static one => one.Contains("MaxClip", StringComparison.Ordinal));
+        Assert.Contains(missing, static one => one.Contains("BeepClip", StringComparison.Ordinal));
+        Assert.Contains(missing, static one => one.Contains("BeepWithMaximumClip", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -163,10 +251,12 @@ public sealed class GoesBackTests
         var added = Here.GetType("Tl.Generated.Tl_Testing_Tests.EveryClipGoesBack")!;
         var cases = (IEnumerable<object[]>)added.GetMethod("Cases")!.Invoke(null, null)!;
         var names = cases.Select(static one => (string)one[0]).ToList();
-        Assert.Equal(11, names.Count);
+        Assert.Equal(13, names.Count);
         Assert.Contains("every clip has a proof", names);
         Assert.Contains("SummonClip in GoesBackTests.Summons", names);
         Assert.Contains("GlowClip in GoesBackTests.Glows", names);
         Assert.Contains("MaxClip in GoesBackTests.RecordsMax [recorded]", names);
+        Assert.Contains("BeepClip in GoesBackTests.Beeps", names);
+        Assert.Contains("BeepWithMaximumClip in GoesBackTests.BeepsWithMaximum", names);
     }
 }
