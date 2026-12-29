@@ -3337,9 +3337,18 @@ namespace Tl.Unity.Tracks.Tests
         [TestCase(true, false)]
         [TestCase(false, true)]
         [TestCase(true, true)]
-        public void ExportKeepsRoutesThroughAMarkerOnlyTimeline(bool muted, bool fixedLength)
+        public void ExportKeepsRoutesThroughAMarkerOnlyTimeline(bool muted, bool fixedLength) =>
+            VerifyMarkerOnlyExport(muted, fixedLength, null);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExportKeepsMutedMarkerOnlyLengthBesideAnEmptyOrMutedTrack(bool addMutedClip) =>
+            VerifyMarkerOnlyExport(true, false, addMutedClip);
+
+        void VerifyMarkerOnlyExport(bool muted, bool fixedLength, bool? addMutedClip)
         {
             var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            AddInertTimelineTrack(bells, addMutedClip);
             var before = Timeline("Before");
             Clip(ForceTrack(before), 0, 1, 4f);
             before.CreateMarkerTrack();
@@ -3383,14 +3392,22 @@ namespace Tl.Unity.Tracks.Tests
         [TestCase(true, false)]
         [TestCase(false, true)]
         [TestCase(true, true)]
-        public void BakedPlayOnAwakeKeepsAMarkerOnlyTimelineAndItsNext(bool muted, bool fixedLength)
+        public void BakedPlayOnAwakeKeepsAMarkerOnlyTimelineAndItsNext(bool muted, bool fixedLength) =>
+            VerifyMarkerOnlyBake(muted, fixedLength, null);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BakedPlayOnAwakeKeepsMutedMarkerOnlyLengthBesideAnEmptyOrMutedTrack(bool addMutedClip) =>
+            VerifyMarkerOnlyBake(true, false, addMutedClip);
+
+        void VerifyMarkerOnlyBake(bool muted, bool fixedLength, bool? addMutedClip)
         {
             var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            AddInertTimelineTrack(bells, addMutedClip);
             var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
             try
             {
-                var director = Director("Marker-only start", bells);
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(director.gameObject, stage);
+                var director = MarkerPreviewDirector(bells, stage);
                 using var baked = new Baked(director.gameObject);
                 var entities = baked.World.EntityManager;
                 var actor = baked.Single<TlTimelineSet>();
@@ -3430,6 +3447,71 @@ namespace Tl.Unity.Tracks.Tests
             {
                 Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
             }
+        }
+
+        [Test]
+        public void MovingAMutedStructuralMarkerRefreshesAnExistingPreview()
+        {
+            FixtureKinds.Require();
+            var (bells, _) = MarkerOnlyChain(true, false);
+            var marker = bells.markerTrack.GetMarkers().OfType<TlMarker>().Single();
+            uint rate = TlProjectSettings.instance.TicksPerSecond;
+            marker.time = 12d / rate;
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = MarkerPreviewDirector(bells, stage);
+                CheckMarkerPreview(RecordMarkerPreview(director), 13);
+                marker.time = 36d / rate;
+                EditorUtility.SetDirty(marker);
+                var warm = RecordMarkerPreview(director);
+                TlPreview.Clear();
+                var fresh = RecordMarkerPreview(director);
+                CheckMarkerPreview(fresh, 37);
+                CollectionAssert.AreEqual(fresh.OrderBy(sample => sample.Key), warm.OrderBy(sample => sample.Key));
+            }
+            finally
+            {
+                TlPreview.Clear();
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        static void CheckMarkerPreview(Dictionary<uint, int> ticks, uint transition)
+        {
+            Assert.AreEqual((int)transition + 1, ticks.Count);
+            for (uint tick = 0; tick < transition; tick++)
+                Assert.AreEqual(0, ticks[tick], "Muted marker route at tick " + tick);
+            Assert.AreEqual(11, ticks[transition], "The next route starts at its structural boundary.");
+        }
+
+        static PlayableDirector MarkerPreviewDirector(TimelineAsset timeline, UnityEngine.SceneManagement.Scene stage)
+        {
+            var holder = new GameObject("Marker-only start");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(holder, stage);
+            Assert.AreEqual(stage, holder.scene);
+            var director = holder.AddComponent<PlayableDirector>();
+            director.playableAsset = timeline;
+            director.playOnAwake = true;
+            return director;
+        }
+
+        void AddInertTimelineTrack(TimelineAsset timeline, bool? addMutedClip)
+        {
+            if (!addMutedClip.HasValue)
+                return;
+            var track = timeline.CreateTrack<TlTrack>(null, "Inert Tl track");
+            _made.Add(track);
+            if (!addMutedClip.Value)
+                return;
+            track.muted = true;
+            var data = new AutoKinds_ChimeClip_TlData { Rings = 19 };
+            track.Template = data.CreateDefault();
+            var clip = track.CreateClip<TlClip>();
+            _made.Add(clip.asset);
+            clip.start = 0;
+            clip.duration = .125;
+            ((TlClip)clip.asset).Data = data;
         }
 
         (TimelineAsset bells, TimelineAsset after) MarkerOnlyChain(bool muted, bool fixedLength)
