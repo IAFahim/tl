@@ -98,7 +98,7 @@ xUnit, NUnit and MSTest work.
 
 ## In Unity
 
-Reference the assembly `Tl.Unity.Testing` in the assembly definition of your EditMode tests. The library needs Entities.
+Reference the assembly `Tl.Unity.Testing` in the assembly definition of your EditMode tests. The library needs Entities. It exists only in the Editor, so keep the samples in an EditMode test assembly. A sample in a PlayMode test assembly breaks the build when you run those tests in a player, such as on a phone.
 
 ```csharp
 using Tl.Testing;
