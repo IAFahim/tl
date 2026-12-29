@@ -3333,6 +3333,138 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void ExportKeepsRoutesThroughAMarkerOnlyTimeline(bool muted, bool fixedLength)
+        {
+            var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            var before = Timeline("Before");
+            Clip(ForceTrack(before), 0, 1, 4f);
+            before.CreateMarkerTrack();
+            _made.Add(before.markerTrack);
+            var beforeSettings = before.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            _made.Add(beforeSettings);
+            beforeSettings.End = TlEnd.Next;
+            beforeSettings.Next = bells;
+
+            var directory = Path.Combine(Path.GetTempPath(), "tl-export-muted-marker-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var names = new[] { before.name, bells.name, after.name };
+                CollectionAssert.AreEquivalent(names, TlExport.ExportJson(new[] { before }, directory));
+                using var beforeJson = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, before.name + ".json")));
+                Assert.AreEqual(bells.name, beforeJson.RootElement.GetProperty("next").GetString());
+                using var bellsJson = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, bells.name + ".json")));
+                var exported = bellsJson.RootElement;
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                uint markerTick = TlTimelinePacker.Ticks(.25, rate);
+                Assert.AreEqual(after.name, exported.GetProperty("next").GetString());
+                Assert.AreEqual(TlProjectSettings.instance.ChannelName(2), exported.GetProperty("channel").GetString());
+                Assert.AreEqual(fixedLength ? TlTimelinePacker.Ticks(.75, rate) : markerTick + 1, exported.GetProperty("duration").GetUInt32());
+                Assert.AreEqual(0, exported.GetProperty("tracks").GetArrayLength());
+                Assert.AreEqual(!muted, exported.TryGetProperty("markers", out var markers));
+                if (!muted)
+                {
+                    Assert.AreEqual(1, markers.GetArrayLength());
+                    Assert.AreEqual(markerTick, markers[0].GetProperty("tick").GetUInt32());
+                }
+                CollectionAssert.AreEquivalent(names, TlExport.Export(new[] { before }, Path.Combine(directory, "chain.tlib")));
+            }
+            finally
+            {
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void BakedPlayOnAwakeKeepsAMarkerOnlyTimelineAndItsNext(bool muted, bool fixedLength)
+        {
+            var (bells, after) = MarkerOnlyChain(muted, fixedLength);
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var director = Director("Marker-only start", bells);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(director.gameObject, stage);
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var set = entities.GetBuffer<TlTimelineSet>(actor, true);
+                Assert.AreEqual(2, set.Length);
+                var bellsBlob = set[0].Blob;
+                var afterBlob = set[1].Blob;
+                Assert.AreEqual(bells.name, TlTimelineBlobs.NameOf(ref bellsBlob.Value));
+                Assert.AreEqual(after.name, TlTimelineBlobs.NameOf(ref afterBlob.Value));
+                Assert.AreEqual(1, bellsBlob.Value.NextAssets.Length);
+                Assert.AreEqual(afterBlob.Value.Asset, bellsBlob.Value.NextAssets[0]);
+                Assert.IsTrue(entities.IsComponentEnabled<TlPlayOnAwake>(actor));
+                Assert.AreEqual(0, entities.GetComponentData<TlPlayOnAwake>(actor).Slot);
+
+                var apply = typeof(TlKindSystem<>).MakeGenericType(
+                    Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+                var live = new LiveWorld(baked.World, false, apply);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                Assert.AreEqual(rate, bellsBlob.Value.TickRate);
+                int markerTick = (int)TlTimelinePacker.Ticks(.25, rate);
+                int duration = fixedLength ? (int)TlTimelinePacker.Ticks(.75, rate) : markerTick + 1;
+                int rings = muted ? 0 : 3;
+                live.Step(markerTick);
+                Assert.AreEqual(markerTick - 1, TickOf(entities, actor));
+                Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+                live.Step(1);
+                Assert.AreEqual(markerTick, TickOf(entities, actor));
+                Assert.AreEqual(rings, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+                live.Step(duration - markerTick);
+                var playback = entities.GetBuffer<Playback>(actor, true);
+                Assert.AreEqual(1, playback.Length);
+                Assert.AreEqual(entities.GetBuffer<TlTimelineSet>(actor, true)[1].Id, playback[0].Timeline);
+                Assert.AreEqual(0, playback[0].Tick);
+                Assert.AreEqual(rings + 11, entities.GetComponentData<AutoKinds.Chime>(actor).Count);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        (TimelineAsset bells, TimelineAsset after) MarkerOnlyChain(bool muted, bool fixedLength)
+        {
+            var after = Timeline("After");
+            var track = after.CreateTrack<TlTrack>(null, "Chime");
+            _made.Add(track);
+            var data = new AutoKinds_ChimeClip_TlData { Rings = 11 };
+            track.Template = data.CreateDefault();
+            var clip = track.CreateClip<TlClip>();
+            _made.Add(clip.asset);
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = data;
+
+            var bells = Timeline("Bells");
+            if (fixedLength)
+            {
+                bells.durationMode = TimelineAsset.DurationMode.FixedLength;
+                bells.fixedDuration = .75;
+            }
+            bells.CreateMarkerTrack();
+            _made.Add(bells.markerTrack);
+            var settings = bells.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            _made.Add(settings);
+            settings.End = TlEnd.Next;
+            settings.Next = after;
+            settings.Channel = 2;
+            var marker = bells.markerTrack.CreateMarker<TlMarker>(.25);
+            _made.Add(marker);
+            marker.Data = new AutoKinds_Bell_TlMarkerData { Rings = 3 };
+            bells.markerTrack.muted = muted;
+            return (bells, after);
+        }
+
         [TestCase("Push", "edited Push")]
         [TestCase("tl.project", null)]
         [TestCase("export.ui", null)]
