@@ -5,6 +5,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 ## Unreleased
 
 - **Breaking for your tests.** Every test assembly that references tl now gets a test that fails when a clip it can use has no sample in the project. You can't leave it out. IAFahim/tl#847.
+- **Object > Visible** goes back exactly when the world runs backward. It was one tick late at both ends of the clip.
 - A test assembly that references `Tl.Unity.Testing` gets a test from tl that plays every clip forward and back and compares every component of every entity after each tick. A clip that leaves something behind fails, and so does a clip without a sample. [Prove that your clips go back](https://github.com/IAFahim/tl/blob/main/docs/going-back-tests.md). IAFahim/tl#847.
 - A game with packed rows no longer stops on an ARM64 phone, or on another processor without AVX2, when more than one in eight entities of a chunk are hit in one tick, but not all. IAFahim/tl#864.
 - A Tl track can act on an object that is picked while the game runs. Select the track and change **Acts On**. The choices come from packages that derive from `TlTrackPick`, such as [IAFahim/tl.target](https://github.com/IAFahim/tl.target). Without one, the field stays hidden and tracks work as before. [How to write one](README.md#pick-a-tracks-object-while-the-game-runs).

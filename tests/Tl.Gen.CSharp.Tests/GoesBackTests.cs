@@ -46,6 +46,7 @@ public sealed class GoesBackTests
         var added = Added(Built("Tl.Testing", Rules), Built("Quiet.Clips", Library), Built("Plain", "public class Nothing;"));
 
         Assert.Contains("[global::Xunit.Theory", added);
+        Assert.Contains("namespace Tl.Generated.Game_Tests\n", added!.ReplaceLineEndings("\n"));
         Assert.Contains("\"Quiet.Clips\"", added);
         Assert.DoesNotContain("\"Plain\"", added);
     }
@@ -57,7 +58,7 @@ public sealed class GoesBackTests
 
         Assert.Contains("\"Tl.Testing.GoesBack, Tl.Unity.Testing\"", added);
         Assert.Contains("\"Tl.Unity\"", added);
-        Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated", added!.ReplaceLineEndings("\n"));
+        Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated.Game_Tests\n", added!.ReplaceLineEndings("\n"));
         Assert.EndsWith("#endif", added.TrimEnd());
     }
 
