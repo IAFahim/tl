@@ -693,6 +693,7 @@ namespace KindPure
         public short B;
     }
 
+    [UnityEngine.Scripting.Preserve]
     public sealed partial class ManyKinds : IKindModule
     {
         [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
