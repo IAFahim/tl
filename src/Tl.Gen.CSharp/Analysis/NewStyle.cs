@@ -93,7 +93,7 @@ internal static class NewStyle
         return Identifier(bare.ToString());
     }
 
-    static string Identifier(string type)
+    internal static string Identifier(string type)
     {
         var builder = new StringBuilder();
         foreach (var c in type.Replace("global::", "").Replace("@", ""))

@@ -64,7 +64,7 @@ namespace Tl.Testing
         {
             var proven = new HashSet<Type>(samples.Select(sample => sample.GetCustomAttribute<GoesBackAttribute>()!.Clip));
             return libraries.SelectMany(NeedsProof).Where(type => !proven.Contains(type))
-                .Select(type => $"Nothing proves that {type.Name} goes back. Add this to a test class and name what the clip changes:\n  [GoesBack(typeof({type.Name}), typeof(...))]\n  static void {type.Name}GoesBack(Stage stage) => stage.Play(new {type.Name} {{ ... }});").ToList();
+                .Select(type => $"Nothing proves that {type.Name} goes back. Add this to a test class that can see {typeof(GoesBack).Assembly.GetName().Name}, and name what the clip changes:\n  [GoesBack(typeof({type.Name}), typeof(...))]\n  static void {type.Name}GoesBack(Stage stage) => stage.Play(new {type.Name} {{ ... }});").ToList();
         }
 
         static string NameOf(MethodInfo sample) => $"{sample.GetCustomAttribute<GoesBackAttribute>()!.Clip.Name} in {sample.DeclaringType!.Name}.{sample.Name}";

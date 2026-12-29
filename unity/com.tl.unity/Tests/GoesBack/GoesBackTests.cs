@@ -5,6 +5,7 @@ using System.Reflection;
 using GoesBackSample;
 using NUnit.Framework;
 using Tl.Testing;
+using Tl.Unity;
 using Unity.Entities;
 
 namespace GoesBackTests
@@ -15,6 +16,9 @@ namespace GoesBackTests
 
         [GoesBack(typeof(SummonClip), typeof(Health), typeof(Wolf))]
         static void Summons(Stage stage) => Summon(stage, Fault.None);
+
+        [GoesBack(typeof(Visible), typeof(VisibleSurfaces))]
+        static void Shows(Stage stage) => stage.Play(new Visible());
 
         static void Summon(Stage stage, Fault fault)
         {
@@ -29,9 +33,8 @@ namespace GoesBackTests
         [Test]
         public void AClipThatUndoesItselfPasses()
         {
-            var samples = GoesBack.Samples(Here);
-            Assert.AreEqual(1, samples.Count);
-            Assert.IsEmpty(GoesBack.Check(samples[0]));
+            var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(Summons));
+            Assert.IsEmpty(GoesBack.Check(sample));
         }
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]

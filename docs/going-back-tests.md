@@ -2,7 +2,7 @@
 
 A timeline that plays backward has to undo what it did. A clip that forgets to do so looks fine until a player rewinds. The test library plays every clip forward and back and compares the whole game after every tick.
 
-Once a test project uses it, tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
+In Unity every test assembly that uses tl gets that test, also when nobody asked for it. In .NET a test project gets it when it references the test library. tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
 
 It works in .NET and in [Unity](#in-unity).
 
@@ -44,7 +44,7 @@ HitClip played backward:
 When nobody wrote a sample for a clip:
 
 ```
-Nothing proves that HealClip goes back. Add this to a test class and name what the clip changes:
+Nothing proves that HealClip goes back. Add this to a test class that can see Tl.Testing, and name what the clip changes:
   [GoesBack(typeof(HealClip), typeof(...))]
   static void HealClipGoesBack(Stage stage) => stage.Play(new HealClip { ... });
 ```
@@ -133,7 +133,15 @@ A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS 
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.
 
-A project that doesn't use the test library isn't checked.
+In .NET, a test project that doesn't reference the test library isn't checked.
+
+## In Unity you can't leave it out
+
+The editor always has the test library. So each test assembly that references `Tl.Unity` asks it whether every clip it can use has a sample, and you don't need to set anything up.
+
+The samples can be in any test assembly of the project. Write them once, in an EditMode assembly that references `Tl.Unity.Testing`. A clip without a sample fails every test assembly that can use it.
+
+Without the package `com.unity.entities` there is no test library, and the test is reported as ignored. The tests of tl's own engine are left alone, the ones that may see inside `Tl.Unity`. Their clips are odd on purpose.
 
 ## Check one clip yourself
 
