@@ -10,6 +10,40 @@ platform=""
 if [ "$(uname -s)" = Linux ]; then
   platform=$',\n    "com.unity.sdk.linux-x86_64": "1.1.1",\n    "com.unity.toolchain.linux-x86_64-linux": "1.1.1"'
 fi
+package_root() {
+  local checkout="$1"
+  if [ -d "$checkout/unity/com.tl.unity" ] && [ ! -d "$checkout/com.tl.unity" ]; then
+    printf '%s\n' "$checkout/unity/com.tl.unity"
+  elif [ -d "$checkout/com.tl.unity" ] && [ ! -d "$checkout/unity/com.tl.unity" ]; then
+    printf '%s\n' "$checkout/com.tl.unity"
+  else
+    printf 'Expected exactly one com.tl.unity package in %s\n' "$checkout" >&2
+    return 1
+  fi
+}
+benchmark_folder() {
+  local package="$1" legacy="$1/Tests/KindsPure" flat="$1/Tl.Unity.KindsPure" flat_bench="$1/Tl.Unity.KindsPure.Bench"
+  local kinds benchmark source
+  if [ -e "$legacy" ]; then
+    if [ -e "$flat" ] || [ -e "$flat_bench" ]; then
+      printf 'Ambiguous KindsPure layout in %s\n' "$package" >&2
+      return 1
+    fi
+    kinds="$legacy"
+    benchmark="$legacy/Bench"
+  else
+    kinds="$flat"
+    benchmark="$flat_bench"
+  fi
+  for source in "$kinds/Tl.Unity.KindsPure.asmdef" "$benchmark/Tl.Unity.KindsPure.Bench.asmdef" \
+    "$kinds/Game/PureGame.cs" "$kinds/Harness/PureWorld.cs" "$benchmark/PureShapeBench.cs"; do
+    if [ ! -f "$source" ]; then
+      printf 'Missing benchmark source or assembly definition: %s\n' "$source" >&2
+      return 1
+    fi
+  done
+  printf '%s\n' "$benchmark"
+}
 prepare() {
   local probe="$1" package="$2"
   if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
@@ -54,14 +88,33 @@ CS
   "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
 }
 player() {
-  local probe="$1" package="$2" game="$1/Assets/Game"
+  local probe="$1" package="$2" benchmark="$3" game="$1/Assets/Game" embedded="$1/Packages/com.tl.unity"
+  local kinds="$package/Tl.Unity.KindsPure"
+  if [ "$benchmark" = "$package/Tests/KindsPure/Bench" ]; then
+    kinds="$package/Tests/KindsPure"
+  fi
   if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
     rm -rf "$probe"
     "$unity" -batchmode -nographics -quit -createProject "$probe" -logFile "$probe.create.log" || { echo "project creation failed: $probe" >&2; return 1; }
   fi
-  rm -rf "$probe/Packages/com.tl.unity" "$probe/Player" "$game" "$probe/Assets/Editor"
+  rm -rf "$embedded" "$probe/Player" "$game" "$probe/Assets/Editor"
   mkdir -p "$probe/Packages" "$game" "$probe/Assets/Editor"
-  cp -r "$package" "$probe/Packages/com.tl.unity" && rm -rf "$probe/Packages/com.tl.unity/Tests" "$probe/Packages/com.tl.unity/Tests.meta" || return 1
+  cp -r "$package" "$embedded" || return 1
+  if [ "$kinds" = "$package/Tests/KindsPure" ]; then
+    rm -rf "$embedded/Tests" "$embedded/Tests.meta" || return 1
+  else
+    python3 - "$embedded" <<'PY' || return 1
+import json, pathlib, shutil, sys
+
+pkg = pathlib.Path(sys.argv[1])
+for asm in list(pkg.glob("*/*.asmdef")):
+    data = json.loads(asm.read_text(encoding="utf-8-sig"))
+    if "UNITY_INCLUDE_TESTS" in data.get("defineConstraints", []):
+        shutil.rmtree(asm.parent, ignore_errors=True)
+        meta = pkg / (asm.parent.name + ".meta")
+        if meta.exists(): meta.unlink()
+PY
+  fi
   cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
@@ -72,7 +125,7 @@ player() {
 }
 JSON
   rm -f "$probe/Packages/packages-lock.json"
-  cp "$package/Tests/KindsPure/Game/PureGame.cs" "$package/Tests/KindsPure/Harness/PureWorld.cs" "$package/Tests/KindsPure/Bench/PureShapeBench.cs" "$game/" || return 1
+  cp "$kinds/Game/PureGame.cs" "$kinds/Harness/PureWorld.cs" "$benchmark/PureShapeBench.cs" "$game/" || return 1
   echo "-define:TL_BENCH_PLAYER" > "$game/csc.rsp"
   cat > "$game/Tl.Unity.KindsPure.Bench.asmdef" <<'JSON'
 {
@@ -134,16 +187,24 @@ CS
   grep -h '^PURE' "$probe.build.log" | sort -u
 }
 player="${TL_COMPARE_PLAYER:-0}"
-package() { if [ -d "$1/unity/com.tl.unity" ]; then echo "$1/unity/com.tl.unity"; else echo "$1/com.tl.unity"; fi; }
+head_package="$(package_root "$root")" || exit 1
+head_benchmark="$(benchmark_folder "$head_package")" || exit 1
 for arm in base head; do
-  from="$root"
+  package="$head_package"
+  benchmark="$head_benchmark"
   if [ "$arm" = base ]; then
     from="$out/base-src"
     rm -rf "$from"; git -C "$root" worktree prune
     git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
-    cp "$root/unity/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$(package "$from")/Tests/KindsPure/Bench/" || exit 1
+    package="$(package_root "$from")" || exit 1
+    benchmark="$(benchmark_folder "$package")" || exit 1
+    cp "$head_benchmark/PureShapeBench.cs" "$benchmark/" || exit 1
   fi
-  if [ "$player" = 1 ]; then player "$out/player-$arm" "$(package "$from")" || exit 1; else prepare "$out/probe-$arm" "$(package "$from")" || exit 1; fi
+  if [ "$player" = 1 ]; then
+    player "$out/player-$arm" "$package" "$benchmark" || exit 1
+  else
+    prepare "$out/probe-$arm" "$package" || exit 1
+  fi
   echo "ready: $arm after $SECONDS s"
 done
 bench="$out/bench.log"
