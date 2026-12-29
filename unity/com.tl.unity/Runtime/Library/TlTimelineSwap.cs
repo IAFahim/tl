@@ -13,6 +13,7 @@ using Unity.Entities.LowLevel.Unsafe;
 [assembly: InternalsVisibleTo("Tl.Unity.KindsPure.Tests")]
 [assembly: InternalsVisibleTo("Tl.Unity.Library.Tests")]
 [assembly: InternalsVisibleTo("Tl.Unity.Tracks.Tests")]
+[assembly: InternalsVisibleTo("Tl.Unity.Testing")]
 
 namespace Tl.Unity
 {

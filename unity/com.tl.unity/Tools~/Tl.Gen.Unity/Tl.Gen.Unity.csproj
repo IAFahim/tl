@@ -24,6 +24,7 @@
     <Compile Include="$(TlGenSource)/Analysis/Connections.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/KindText.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/DerivedKindsEmitter.cs" LinkBase="Linked" />
+    <Compile Include="$(TlGenSource)/GoesBackEmitter.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/Symbols.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/TypeAnalyzer.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/LaneBody.cs" LinkBase="Linked" />

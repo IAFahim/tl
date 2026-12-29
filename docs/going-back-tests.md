@@ -1,0 +1,140 @@
+# Prove that your clips go back
+
+A timeline that plays backward has to undo what it did. A clip that forgets to do so looks fine until a player rewinds. The test library plays every clip forward and back and compares the whole game after every tick.
+
+Once a test project uses it, tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
+
+It works in .NET and in [Unity](#in-unity).
+
+## Write a sample
+
+A sample puts the player where the clip has something to do, and plays the clip:
+
+```csharp
+using Tl.Testing;
+
+static class Samples
+{
+    [GoesBack(typeof(HitClip), typeof(Health))]
+    static void Hit(Stage stage) => stage
+        .Give(new Health { Value = 100 })
+        .Play(new HitClip { Amount = 10 });
+}
+```
+
+`[GoesBack]` names the clip and then what it changes. If `Health` never changes, the test fails, because a clip that did nothing proves nothing. Name more types when the clip changes more.
+
+That is all. There is no test method to write. Run your tests, and you see:
+
+```
+EveryClipGoesBack.Forward_and_back("every clip has a proof")
+EveryClipGoesBack.Forward_and_back("HitClip in Samples.Hit")
+```
+
+When `HitTrack` forgets `frame.Direction`, it says so:
+
+```
+HitClip played backward:
+  back from tick 24 to 3: Health.Value is 80 instead of 100 on Player
+  back from tick 24 to 2: Health.Value is 80 instead of 100 on Player
+  back from tick 24 to 1: Health.Value is 80 instead of 100 on Player
+  and 601 more
+```
+
+When nobody wrote a sample for a clip:
+
+```
+Nothing proves that HealClip goes back. Add this to a test class and name what the clip changes:
+  [GoesBack(typeof(HealClip), typeof(...))]
+  static void HealClipGoesBack(Stage stage) => stage.Play(new HealClip { ... });
+```
+
+## Clips that set a value
+
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+
+## What it plays
+
+For each sample:
+
+1. Forward to the end and back to the start, tick by tick.
+2. Forward again and back again. The second time has to look like the first.
+3. Forward to every tick and back from there, so also a turn in the middle of the clip and on its first and last tick.
+4. The same at 30 ticks a second, in a loop, at half speed, at 2.5 times the speed, and with the clip twice, two ticks apart.
+5. With a [rewind buffer](rewind.md): to every tick, and playing on from the middle and from the start.
+
+After every tick it compares the game with what it was the first time. The comparison is exact: a fraction that differs in its last digit counts as different.
+
+## What it compares
+
+| | .NET | Unity |
+|---|---|---|
+| Values | every column your kinds write, and every array you name with `Keep` | every component and buffer of every entity, also whether it is switched on |
+| Things that appear and disappear | rows of the arrays you name | entities: one that is gone, one that stays behind, one that is different |
+| Not compared | what tl keeps for itself, and `Events<T>` | what tl keeps for itself, `LocalToWorld`, `Child` and `PreviousParent` (Unity works them out again), shared and managed components |
+
+In Unity an empty buffer counts as no buffer. So does a `LinkedEntityGroup` that holds only its own entity. An entity that is spawned again may be another `Entity`, so spawned ones are compared by what they hold.
+
+It can't see what isn't in the game's data: a file, a sound, a static field, a `GameObject`.
+
+## In .NET
+
+The library is `extensions/Tl.Testing` in this repository. It isn't on NuGet yet, so your clips and your tests have to use tl from a clone of this repository. Add both lines to the test project, with the path to your clone:
+
+```xml
+<ProjectReference Include="..\tl\extensions\Tl.Testing\Tl.Testing.csproj" />
+<ProjectReference Include="..\tl\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" AdditionalProperties="TargetFramework=netstandard2.0" />
+```
+
+xUnit, NUnit and MSTest work.
+
+| Call | What it does |
+|---|---|
+| `Play(clip, start = 3, length = 8)` | Puts a clip on a track of its own. `Play(settings, clip)` also takes the settings of a track. |
+| `Mark(marker, tick = 3)` | Puts a marker on the timeline. |
+| `Give(value, entity = 0)` | The value a column starts with. The player is entity 0. |
+| `Keep(array)` | Also compares this array, and gives it to the rewind buffer. |
+| `EachTick(run)` | What your game runs after `world.Tick`. Without it, the `TlAuto_` systems of your projects run. |
+
+## In Unity
+
+Reference the assembly `Tl.Unity.Testing` in the assembly definition of your EditMode tests. The library needs Entities. It exists only in the Editor, so keep the samples in an EditMode test assembly. A sample in a PlayMode test assembly breaks the build when you run those tests in a player, such as on a phone.
+
+```csharp
+using Tl.Testing;
+using Unity.Entities;
+
+static class Samples
+{
+    [GoesBack(typeof(HitClip), typeof(Health))]
+    static void Hit(Stage stage)
+    {
+        stage.Entities.AddComponentData(stage.Player, new Health { Value = 100 });
+        stage.Play(new HitClip { Amount = 10 });
+    }
+}
+```
+
+The sample plays in a world of its own with all the systems of your project, except those that draw.
+
+| Call | What it does |
+|---|---|
+| `Player` | The entity the timeline plays on. |
+| `Entities` | The `EntityManager` of the world, to put things in place. |
+| `Spawn(name, components)` | Makes another entity. The name appears in the messages. |
+| `Play`, `Mark` | As in .NET. |
+| `Keep(buffer => buffer.Keep<Wolf>())` | Tells the rewind buffer about components that your own systems change. |
+
+Destroy with `TlDestroy`, so that the rewind buffer can bring an entity back.
+
+A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS side is.
+
+## Which clips need a sample
+
+Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what comes from a package: a NuGet package, or in Unity a package from a Git address or a registry. Those have their own tests.
+
+A project that doesn't use the test library isn't checked.
+
+## Check one clip yourself
+
+`GoesBack.Check(sample, new GoesBackAttribute(typeof(HitClip), typeof(Health)))` returns what went wrong as a list of texts, which is empty when the clip goes back. Use it to test that a faulty clip is caught.
