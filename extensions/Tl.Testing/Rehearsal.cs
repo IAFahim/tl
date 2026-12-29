@@ -38,6 +38,7 @@ sealed class Rehearsal : IDisposable
                 outputs.Add(type, (EventOutput)Activator.CreateInstance(typeof(EventOutput<>).MakeGenericType(type.GenericTypeArguments), nonPublic: true)!);
             systems = UsesCustomTick ? stage.Ticks : used.Select(MadeFor).OfType<TickOfYours>().ToList();
             Step();
+            Array.Clear(Delivered);
             foreach (var give in stage.Given) give(kinds);
             players.Start(stage.Player, sample);
         }

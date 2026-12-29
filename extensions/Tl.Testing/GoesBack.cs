@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -89,7 +91,7 @@ namespace Tl.Testing
 
         static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
 
-        internal static void Fill(TypedTimeline timeline, Stage stage, Type omit)
+        internal static void Fill(TypedTimeline timeline, Stage stage, Type? omit)
         {
             foreach (var track in stage.Tracks)
             {

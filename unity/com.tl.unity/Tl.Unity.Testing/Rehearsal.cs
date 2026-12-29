@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +31,7 @@ namespace Tl.Testing
         TlRewindBuffer buffer;
         long recorded;
 
-        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Type omit = null)
+        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Type? omit = null)
         {
             step = 1f / rate;
             world = new World("Tl goes back");
@@ -53,6 +55,7 @@ namespace Tl.Testing
                 AddWhatTheTimelineNeeds();
                 AddEventBuffers(events);
                 Step();
+                Array.Clear(Delivered, 0, Delivered.Length);
                 foreach (var entity in Everything())
                     if (!cast.Names.ContainsKey(entity)) cast.Background.Add(entity);
                 manager.GetBuffer<TimelineRequest>(stage.Player).Add(TimelineRequest.Start(0, Sample, 0));
@@ -157,7 +160,7 @@ namespace Tl.Testing
             return all.ToArray();
         }
 
-        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Type omit)
+        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Type? omit)
         {
             var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
             GoesBack.Fill(timeline, stage, omit);
