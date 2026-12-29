@@ -6,7 +6,7 @@ using Tl.Gen.Unity;
 
 var repository = Path.GetFullPath(args[0]);
 var check = args.Length == 2 && args[1] == "--check";
-var fixture = Path.Combine(repository, "com.tl.unity", "Tests", "Kinds");
+var fixture = Path.Combine(repository, "com.tl.unity", "Tl.Unity.Kinds");
 using var definition = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture, "Tl.Unity.Kinds.asmdef")));
 var name = definition.RootElement.GetProperty("name").GetString();
 var parse = CSharpParseOptions.Default.WithPreprocessorSymbols("UNITY_INCLUDE_TESTS", "UNITY_EDITOR", "UNITY_7000_0_OR_NEWER");

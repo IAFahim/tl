@@ -62,20 +62,19 @@ cat >"$core/Tl.Core.asmdef" <<'JSON'
 }
 JSON
 printf '%s\n' '-langversion:latest' '-nullable:enable' '-define:TL_SIMD' '-nowarn:UAL0010,UAL0013,UAC0005' >"$core/csc.rsp"
-mirror "$core" "$package/Core"
+mirror "$core" "$package/Tl.Core"
 
 shared tools/Tl.Gen.Tlb "$stage/bake" "BakeCacheKey.cs TlbInspection.cs TlbReport.cs"
-mirror "$stage/bake" "$package/Editor/Bake/Tlb"
+mirror "$stage/bake" "$package/Tl.Unity.Bake/Tlb"
 
-for name in DoesNotGoBackException GoesBack GoesBackAttribute; do place "$root/extensions/Tl.Testing/$name.cs" "$package/Testing/Rules/$name.cs"; done
+for name in DoesNotGoBackException GoesBack GoesBackAttribute; do place "$root/extensions/Tl.Testing/$name.cs" "$package/Tl.Unity.Testing/Rules/$name.cs"; done
 
 fixtures="$root/tests/Tl.Systems.Tests"
-tests="$package/Tests"
-place "$fixtures/Parity/ParityPack.cs" "$tests/Parity/Pack/ParityPack.cs"
-place "$fixtures/Parity/ParityGame.cs" "$tests/Parity/Game/ParityGame.cs"
-place "$fixtures/PureControls/PureControls.cs" "$tests/KindsPure/Bench/PureControls.cs"
-place "$fixtures/TwoAssembly/PushPack.cs" "$tests/TwoAssembly/Pack/PushPack.cs"
-place "$fixtures/TwoAssembly/PushGame.cs" "$tests/TwoAssembly/Game/PushGame.cs"
+place "$fixtures/Parity/ParityPack.cs" "$package/Tl.Unity.ParityPack/ParityPack.cs"
+place "$fixtures/Parity/ParityGame.cs" "$package/Tl.Unity.ParityGame/ParityGame.cs"
+place "$fixtures/PureControls/PureControls.cs" "$package/Tl.Unity.KindsPure.Bench/PureControls.cs"
+place "$fixtures/TwoAssembly/PushPack.cs" "$package/Tl.Unity.PushPack/PushPack.cs"
+place "$fixtures/TwoAssembly/PushGame.cs" "$package/Tl.Unity.PushGame/PushGame.cs"
 
 lines() { tr -d '\r' <"$1" | sed ':a;N;$!ba;s/\n/\\n/g'; }
 encoded() { base64 <"$1" | tr -d '\r\n'; }
@@ -90,7 +89,7 @@ namespace ParityTests
     }
 }
 CS
-place "$stage/ParityFixtureData.cs" "$tests/Parity/Tests/ParityFixtureData.cs"
+place "$stage/ParityFixtureData.cs" "$package/Tl.Unity.ParityTests/ParityFixtureData.cs"
 cat >"$stage/PushLibraryBytes.cs" <<CS
 namespace PushTests
 {
@@ -103,9 +102,9 @@ namespace PushTests
     }
 }
 CS
-place "$stage/PushLibraryBytes.cs" "$tests/TwoAssembly/Tests/PushLibraryBytes.cs"
+place "$stage/PushLibraryBytes.cs" "$package/Tl.Unity.PushTests/PushLibraryBytes.cs"
 
-generators=("Tl.Gen.Unity:Runtime" "Tl.Gen.Plain:Tests/Plain/Generator")
+generators=("Tl.Gen.Unity:Tl.Unity" "Tl.Gen.Plain:Tl.Unity.Generate.Plain")
 library() { printf '%s/%s/%s.dll' "$package" "${1##*:}" "${1%%:*}"; }
 stamp() {
   printf 'sources=%s\n' "$(cd "$root" && {

@@ -259,11 +259,11 @@ def collect_demo_data():
                                "--steps", str(steps), "--checkpoints", str(every), "--show", "--assembly", dll],
                               cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines()
 
-    for project in ("demos/shared/Stats", "demos/shared/Inventory", "demos/hello"):
+    for project in ("demos/shared/Stats.DotNet", "demos/shared/Inventory.DotNet", "demos/hello"):
         run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
 
     health, attack, step = {}, {}, None
-    for l in tl_run("demos/stats/stats.scene.json", 600, 25, "demos/shared/Stats/bin~/Release/net10.0/Tl.Pack.Stats.dll"):
+    for l in tl_run("demos/stats/stats.scene.json", 600, 25, "demos/shared/Stats.DotNet/bin~/Release/net10.0/Tl.Pack.Stats.dll"):
         m = re.match(r"step (\d+) hash=", l)
         if m: step = int(m.group(1))
         m = re.match(r"\s+hero Health: Value (-?\d+), Max (\d+)", l)
@@ -273,7 +273,7 @@ def collect_demo_data():
     stats = [{"step": s, "health": health[s][0], "max": health[s][1], "attack": attack[s][0] + attack[s][1]} for s in sorted(health)]
 
     bag, step = [], None
-    for l in tl_run("demos/inventory/inventory.scene.json", 1500, 25, "demos/shared/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll"):
+    for l in tl_run("demos/inventory/inventory.scene.json", 1500, 25, "demos/shared/Inventory.DotNet/bin~/Release/net10.0/Tl.Pack.Inventory.dll"):
         m = re.match(r"step (\d+) hash=", l)
         if m: step = int(m.group(1))
         m = re.match(r"\s+player Bag: (.*)", l)
