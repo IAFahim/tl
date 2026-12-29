@@ -153,6 +153,8 @@ public sealed class KindEmissionTests
         Rejects("[TimelineKind(Accepts = KindEntries.Pulses)] public struct K { " + body + " public static void Idle(ref M m) { } }", "TLGEN102", "declares Idle");
         Rejects("[TimelineKind(Group = \"G\")] public struct K { " + body + " public static void Idle(ref M m) { } }", "TLGEN102", "no Group");
         Rejects("[TimelineKind] public struct K { " + body + " public static void Idle(ref Events<int> e) { } }", "TLGEN102", "Idle takes Events");
+        Rejects("[TimelineKind(Accepts = KindEntries.Both, Sets = true)] public struct K { " + body + " }", "TLGEN118", "declares Sets");
+        Rejects("[TimelineKind(Group = \"G\", Sets = true)] public struct K { " + body + " }", "TLGEN118", "declares Sets");
         Rejects("public struct Unseen { public int Q; } [TimelineKind] public struct K { " + body + " public static void Idle(ref Unseen u) { } }", "TLGEN105", "fits no system");
     }
 

@@ -19,6 +19,7 @@ public sealed class TimelineKindAttribute : Attribute
     public bool Associative { get; set; }
     public KindCombine Combine { get; set; }
     public string? Priority { get; set; }
+    public bool Sets { get; set; }
 }
 
 public interface IPulseFold<T> where T : unmanaged

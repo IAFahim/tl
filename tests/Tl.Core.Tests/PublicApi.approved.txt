@@ -735,6 +735,7 @@ type Tl.TimelineKindAttribute
   Property Tl.KindMode Mode
   Property Int32 Order
   Property System.String Priority
+  Property Boolean Sets
 type Tl.TimelineRef
 type Tl.TimelineSlotKeysAttribute
 type Tl.TimelineSystemAttribute
@@ -802,6 +803,7 @@ type Tl.TlKindAttribute
   Property Tl.KindMode Mode
   Property Int32 Order
   Property System.String Priority
+  Property Boolean Sets
 type Tl.TlNoSettings`1
   Method Void Blend(TClip ByRef, TClip ByRef, Single, TClip ByRef)
 type Tl.TlPresentationAttribute

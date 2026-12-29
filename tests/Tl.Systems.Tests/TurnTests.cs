@@ -56,6 +56,7 @@ public sealed unsafe class TurnTests
         readonly Tally[] _tallies = new Tally[Rows];
         readonly Lit[] _lits = new Lit[Rows];
         readonly Glare[] _glares = new Glare[Rows];
+        readonly Beam[] _beams = new Beam[Rows];
         public (bool Lits, bool Glares) Packed { get; private set; }
         public readonly PlaybackTable Players = new(Rows, 2) { KeepHandovers = true };
         public readonly int[] Heard = new int[Rows];
@@ -69,7 +70,7 @@ public sealed unsafe class TurnTests
 
         public (Tally, int) this[int entity] => (_tallies[entity], Heard[entity]);
 
-        public (bool On, int Amount, int Tick, int Wide) LightOf(int entity) => (_lits[entity].On, _lits[entity].Amount, _lits[entity].Tick, _glares[entity].Wide);
+        public (bool On, int Amount, int Tick, int Wide, int Beam) LightOf(int entity) => (_lits[entity].On, _lits[entity].Amount, _lits[entity].Tick, _glares[entity].Wide, _beams[entity].Reach);
 
         public void Reload() => _world.Reload(Library);
 
@@ -84,7 +85,7 @@ public sealed unsafe class TurnTests
             new TallySystem { Tallies = _tallies, Tolls = _tolls.Writer }.Run(_world, Players, forward);
             if (_kinds != null)
             {
-                new LitSystem { Lits = _lits, Glares = _glares }.Run(_world, Players, forward);
+                new LitSystem { Lits = _lits, Glares = _glares, Beams = _beams }.Run(_world, Players, forward);
                 Packed = (Packed.Lits | _kinds.IsPacking(_kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Lit")), Packed.Glares | _kinds.HasLists(_kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Glare")));
             }
             foreach (var toll in _tolls.Drain()) Heard[toll.Entity.Index] += toll.Value.Amount;
@@ -268,11 +269,11 @@ public sealed unsafe class TurnTests
         }
     }
 
-    static (bool On, int Amount, int Tick, int Wide)[] Lights(Arm arm, ushort timeline)
+    static (bool On, int Amount, int Tick, int Wide, int Beam)[] Lights(Arm arm, ushort timeline)
     {
         using var game = new Game(arm);
         game.Players.Start(0, timeline);
-        var lights = new (bool On, int Amount, int Tick, int Wide)[Laps + 10];
+        var lights = new (bool On, int Amount, int Tick, int Wide, int Beam)[Laps + 10];
         for (var at = 1; at < lights.Length; at++)
         {
             game.Step(true);
@@ -813,6 +814,16 @@ public partial struct Lit { public bool On; public int Amount, Tick; }
 [TlState]
 public partial struct Glare { public int Wide; }
 
+[TlState]
+public partial struct Beam { public int Reach; }
+
+[TlKind(Mode = KindMode.Each, Sets = true)]
+public struct Beaming
+{
+    public static void Apply(in int reach, ref Beam beam) => beam.Reach = reach;
+    public static void Idle(ref Beam beam) => beam = default;
+}
+
 [TlClip("Turn/Lit")]
 public struct LitClip { public int Amount; }
 
@@ -824,6 +835,9 @@ public struct LitTrack : ITlTrack<LitClip>
 
     [Feeds(typeof(While<Glare>))]
     public static Glare Blind(in TlFrame<LitClip> frame) => new() { Wide = 100 * frame.Clip.Amount + frame.Tick };
+
+    [Feeds(typeof(Beaming))]
+    public static int Reach(in TlFrame<LitClip> frame) => 200 * frame.Clip.Amount + frame.Tick;
 }
 
 [TimelineSystem]
@@ -831,6 +845,7 @@ public ref partial struct LitSystem
 {
     public Span<Lit> Lits;
     public Span<Glare> Glares;
+    public Span<Beam> Beams;
 }
 
 [TimelineSystem]

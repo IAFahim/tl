@@ -51,9 +51,21 @@ Nothing proves that HealClip goes back. Add this to a test class that can see Tl
 
 ## Clips that set a value
 
-A clip that adds goes back when it multiplies by `frame.Direction`. A clip that feeds `While<T>` goes back by itself, because the value is the default when no clip is on.
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that feeds `While<T>` goes back by itself, because the value is the default when no clip is on. Your own kind does the same when it has `[TlKind(Sets = true)]` and an `Idle` that puts the default back:
 
-A clip that sets a value with `Set<T>` or your own kind forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+```csharp
+[TlKind(Sets = true)]
+public struct Shielding
+{
+    public static void Combine(ref float total, in float next) => total = Math.Max(total, next);
+    public static void Apply(in float total, ref Shield shield) => shield.Strength = total;
+    public static void Idle(ref Shield shield) => shield.Strength = 0;
+}
+```
+
+Use `Sets` only when `Apply` sets the value and never adds to it.
+
+A clip that sets a value with `Set<T>`, or with a kind without `Sets`, forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
@@ -140,7 +152,6 @@ In Unity the samples can be in any test assembly of the project. Write them once
 
 ## Clips that can't pass yet
 
-- **A clip that sets a value only while it is on, through a kind of your own.** Its value comes back one step late when the world runs backward. `While<T>` doesn't have this problem. A clip can't repair it by itself, unless it keeps its own memory of old values. See [issue 899](https://github.com/IAFahim/tl/issues/899).
 - **A clip that only raises an event.** The library doesn't look at events, so there is nothing to name. See [issue 900](https://github.com/IAFahim/tl/issues/900).
 
 ## Check one clip yourself
