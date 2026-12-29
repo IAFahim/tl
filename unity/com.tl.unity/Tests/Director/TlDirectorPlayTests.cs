@@ -295,6 +295,141 @@ namespace DirectorExample
         }
 
         [UnityTest]
+        public IEnumerator NativeReverseAndHoldOnlyMarkForwardTicksThroughTheEnd()
+        {
+            using var scene = new LiftScene();
+            var trace = new TickTrace();
+            scene.Bell.Clock = trace;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.Greater(trace.Rate, 0);
+            var lastTick = 2 * (int)trace.Rate - 1;
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(lastTick / (double)trace.Rate).Data =
+                new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 2;
+            scene.Player.extrapolationMode = DirectorWrapMode.Hold;
+            scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            scene.Player.RebuildGraph();
+            var live = new List<int>();
+            var finalMarker = new List<(int Tick, bool Live)>();
+            trace.Observe = tick =>
+            {
+                if (scene.Host.IsLiveForwardPlayback) live.Add(tick);
+            };
+            scene.Bell.ObserveApply = (tick, rings, rate) =>
+            {
+                if (rings == 11) finalMarker.Add((tick, scene.Host.IsLiveForwardPlayback));
+            };
+            scene.Host.Bind(scene.Lift, scene.Bell);
+
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                scene.Host.Play();
+                scene.Host.Seek(1.2);
+                var root = scene.Player.playableGraph.GetRootPlayable(0);
+                var beforeReverse = scene.Host.Tick;
+                var priorResets = trace.Resets;
+                var priorLive = live.Count;
+                root.SetSpeed(-1);
+                for (var frame = 0; frame < 8 && scene.Host.Tick >= beforeReverse; frame++)
+                    yield return null;
+                Assert.Less(scene.Host.Tick, beforeReverse, "The playing graph must genuinely move backward.");
+                Assert.Greater(trace.Resets, priorResets);
+                Assert.AreEqual(priorLive, live.Count);
+                Assert.IsEmpty(finalMarker);
+
+                root.SetSpeed(1);
+                scene.Host.Seek(1.8);
+                for (var frame = 0; frame < 12 && scene.Host.Tick != lastTick; frame++)
+                    yield return null;
+                Assert.AreEqual(lastTick, scene.Host.Tick);
+                Assert.AreEqual(new[] { (lastTick, true) }, finalMarker,
+                    "The final logical marker crossed by forward playback must run once before the held evaluations.");
+                Assert.AreEqual(lastTick, live.Last());
+                var heldEnds = trace.Ends;
+                for (var frame = 0; frame < 4; frame++)
+                {
+                    yield return null;
+                    Assert.AreEqual(lastTick, scene.Host.Tick);
+                    Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+                }
+                Assert.AreEqual(heldEnds, trace.Ends);
+                Assert.AreEqual(1, finalMarker.Count);
+                Assert.AreEqual(0, trace.Errors);
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator NativeClockAssignmentKeepsReplayedMarkersAndClipsQuietAt50And60()
+        {
+            var capture = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1f / 20f;
+                foreach (var rate in new[] { 50u, 60u })
+                {
+                    using var scene = new LiftScene();
+                    var receiver = scene.Root.AddComponent<PoseReceiver>();
+                    var track = scene.Timeline.CreateTrack<TlTrack>(null, "Logical pose");
+                    track.Template = new PoseData();
+                    var clip = track.CreateClip<TlClip>();
+                    clip.duration = 3;
+                    ((TlClip)clip.asset).Data = new PoseData();
+                    track.CreateMarker<TlMarker>(1.25).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+                    foreach (var output in scene.Timeline.GetOutputTracks().OfType<TlTrack>())
+                    {
+                        using var serialized = new UnityEditor.SerializedObject(output);
+                        serialized.FindProperty("bakedRate").intValue = (int)rate;
+                        serialized.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                    scene.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+                    scene.Player.RebuildGraph();
+                    var trace = new TickTrace();
+                    var clips = new List<(int Tick, uint Rate, bool Live)>();
+                    var ends = new List<(int Tick, uint Rate, bool Live)>();
+                    var markers = new List<(int Tick, int Rings, uint Rate, bool Live)>();
+                    scene.Bell.Clock = trace;
+                    receiver.ObserveApply = (tick, deliveredRate) => clips.Add((tick, deliveredRate, scene.Host.IsLiveForwardPlayback));
+                    scene.Bell.ObserveApply = (tick, rings, deliveredRate) => markers.Add((tick, rings, deliveredRate, scene.Host.IsLiveForwardPlayback));
+                    trace.Observe = tick => ends.Add((tick, trace.Rate, scene.Host.IsLiveForwardPlayback));
+                    scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+                    scene.Host.Play();
+                    for (var frame = 0; frame < 8 && scene.Host.Tick < At(.15); frame++)
+                        yield return null;
+                    var before = scene.Host.Tick;
+                    Assert.That(before, Is.InRange(At(.15), At(.75) - 1));
+
+                    scene.Player.time = 1.1;
+                    for (var frame = 0; frame < 8 && scene.Host.Tick < At(1.25); frame++)
+                        yield return null;
+                    Assert.GreaterOrEqual(scene.Host.Tick, At(1.25));
+                    Assert.AreEqual(Enumerable.Range(before + 1, At(1.1) - before).Select(tick => (tick, rate, false)),
+                        clips.Where(sample => sample.Tick > before && sample.Tick <= At(1.1)),
+                        "Writing the playing Director clock must keep traversed seek ticks quiet.");
+                    Assert.AreEqual(new[] { (At(.75), 3, rate, false), (At(1), 7, rate, false), (At(1.25), 11, rate, true) }, markers);
+                    Assert.AreEqual((At(1.25), rate, true), clips.Single(sample => sample.Tick == At(1.25)));
+                    Assert.AreEqual(clips, ends);
+                    Assert.AreEqual(0, trace.Errors);
+                    Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+
+                    int At(double seconds) => (int)Math.Round(seconds * rate);
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = capture;
+            }
+        }
+#endif
+
+        [UnityTest]
         public IEnumerator NativeWrapAndRebuildDeliverStateWithoutMarkingAnImpulse()
         {
             using var scene = new LiftScene();

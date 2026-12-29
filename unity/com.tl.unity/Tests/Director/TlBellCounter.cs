@@ -26,6 +26,7 @@ namespace DirectorExample
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
         [System.NonSerialized] public System.Action ObservePresentation;
+        [System.NonSerialized] public System.Action<int, uint> ObserveApply;
         public int Applies;
         public int Samples;
         [System.NonSerialized] public PresentationSample First;
@@ -40,6 +41,7 @@ namespace DirectorExample
             Applies++;
             AppliedRate = TickRate;
             AppliedSeconds = within / (double)TickRate;
+            ObserveApply?.Invoke(tick, TickRate);
         }
 
         public void SamplePresentation(in PresentationSample sample, System.ReadOnlySpan<byte> payload)
@@ -81,6 +83,7 @@ namespace DirectorExample
     public sealed class TlBellCounter : Tl.Unity.TlBinding<Bell>
     {
         [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
+        [System.NonSerialized] public System.Action<int, int, uint> ObserveApply;
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         public int Rings { get; private set; }
 
@@ -90,6 +93,7 @@ namespace DirectorExample
         {
             Rings += value.Rings;
             Delivered += value.Rings;
+            ObserveApply?.Invoke(tick, value.Rings, TickRate);
         }
 
         public override void ResetState() => Rings = 0;
