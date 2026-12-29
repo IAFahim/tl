@@ -66,7 +66,7 @@ public sealed class TlScene
                     {
                         writer.WriteStartObject();
                         writer.WriteString("namespace", type.Namespace ?? "");
-                        writer.WriteString("type", type.Name);
+                        writer.WriteString("type", TypeNames.JsonName(type));
                         writer.WritePropertyName("data");
                         var helper = TimelineBakerFast.HelperFor(type);
                         fixed (byte* start = bytes) ValueJson.Write(writer, type, helper.Read(start), manifest);
