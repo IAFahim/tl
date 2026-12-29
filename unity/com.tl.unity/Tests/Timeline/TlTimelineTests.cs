@@ -272,6 +272,17 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void CodeStrippingKeepsAPackThatNoCodeRefersTo()
+        {
+            var lost = TypeCache.GetTypesDerivedFrom<IKindModule>()
+                .Where(module => module.Name.StartsWith("TlUnityModule_", StringComparison.Ordinal))
+                .Where(module => !module.Assembly.IsDefined(typeof(UnityEngine.Scripting.AlwaysLinkAssemblyAttribute), false))
+                .Select(module => module.Assembly.GetName().Name);
+
+            Assert.IsEmpty(lost, "A built game leaves these assemblies out when no code refers to them, and their kinds with them.");
+        }
+
+        [Test]
         public void OnlyUnneededFixtureAssembliesLeaveWhenTimelineFixturesFit()
         {
             var registry = new KindRegistry();
