@@ -179,14 +179,15 @@ The buffer brings back every value it keeps. Backward play brings back what your
 
 ### Where `While` is not exact
 
-Going back, tick 0 of a timeline that doesn't loop still shows its own value for that one step, in two cases:
+In these cases going back shows another value than going forward did:
 
-- The timeline followed another one through `Next`, and the table remembers handovers. The step should show the last tick of the timeline before it. The step after that is right again.
-- The playback was started with an instance key. The step should show the default value.
+- **The start of a loop.** A loop that is taken back to where it started shows the value of its last tick, not the default. The playback can't tell a loop that has just started from one that has come round.
+- **Tick 0 after a handover.** The timeline followed another one through `Next`, and the table remembers handovers. The step should show the last tick of the timeline before it, and shows tick 0 once more. The step after that is right again.
+- **Tick 0 of a playback with an instance key.** The step should show the default value, and shows tick 0 once more.
+- **Two playbacks of one entity that don't play the same number of ticks in each step,** such as 0.5x next to 1x, or 1x next to 2x. The value shows only the playbacks that took part in the last tick of the step. So when both set the same value, it can change while both clips are on, forward too, and going back it changes on other steps. It is exact when both have the same whole-number speed, such as 1x, or the same speed and started on the same step. One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
+- **A method that reads other values of the entity.** The result is exact when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it.
 
-[Issue 906](https://github.com/IAFahim/tl/issues/906) is about both.
-
-The clip's method can also read other values of the entity. The result goes back exactly when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it, so the result is a different one.
+[Issue 906](https://github.com/IAFahim/tl/issues/906) is about the first three, and [issue 908](https://github.com/IAFahim/tl/issues/908) about the speeds.
 
 ### Going back through a handover
 
