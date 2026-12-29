@@ -336,6 +336,47 @@ public sealed unsafe class OnDemandTests
         Assert.Equal((keeps ? 0 : 4, keeps), (table.Read<Heat>(0).Value, table.IsPlaying(0, 1)));
     }
 
+    static (int Strength, int GlowBits, bool Up) ShieldOf(OnDemandTable<ArenaView> table)
+    {
+        var shield = table.Read<Shield>(0);
+        return (shield.Strength, BitConverter.SingleToInt32Bits(shield.Glow), shield.Up);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASetterLooksBackOnlyThroughARememberedHandover(bool keeps)
+    {
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(3, false, "line2", (0, 3, new ShieldClip { Strength = 2, Glow = 0.25f })),
+            Libraries.Line(4, false, null, (0, 4, new ShieldClip { Strength = 7, Glow = 0.5f }))));
+        using var table = new OnDemandTable<ArenaView>(world, 1, keepHandovers: keeps);
+        table[0].Start(1);
+        for (var step = 0; step < 3; step++) table.Tick();
+        var predecessor = (2, BitConverter.SingleToInt32Bits(0.25f), true);
+        Assert.Equal(predecessor, ShieldOf(table));
+        table.Tick();
+        Assert.Equal((7, BitConverter.SingleToInt32Bits(0.5f), true), ShieldOf(table));
+        table[0].Reverse(2, true);
+        table.Tick();
+        Assert.Equal(keeps ? predecessor : default, ShieldOf(table));
+    }
+
+    [Theory]
+    [InlineData(0u)]
+    [InlineData(71u)]
+    public void ASetterAtTheStartCannotUseAnInstanceKeyAsHistory(uint key)
+    {
+        using var world = new TimelineWorld(Libraries.Single(4, false, (0, 4, new ShieldClip { Strength = 5, Glow = 0.25f })));
+        using var table = new OnDemandTable<ArenaView>(world, 1);
+        table[0].Start(1, 0, key);
+        table.Tick();
+        Assert.Equal((5, BitConverter.SingleToInt32Bits(0.25f), true), ShieldOf(table));
+        table[0].Reverse(1, true);
+        table.Tick();
+        Assert.Equal(default, ShieldOf(table));
+    }
+
     [Fact]
     public void AStartBeyondTheLibraryIsRefusedAndTheTableCarriesOn()
     {

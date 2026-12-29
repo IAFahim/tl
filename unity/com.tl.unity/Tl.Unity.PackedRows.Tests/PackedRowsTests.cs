@@ -803,7 +803,55 @@ namespace PackedRows
             }
         }
 
-        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 3) => -1, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
+        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
+
+        static void StepWithPackedTables(Game game, bool forward)
+        {
+            var waited = KindPackHook.Waits;
+            try
+            {
+                KindPackHook.Waits = true;
+                game.Step(forward);
+            }
+            finally
+            {
+                KindPackHook.Waits = waited;
+            }
+        }
+
+        [Test]
+        public void ASetterLooksBackToTheRememberedPredecessor([Values] bool dense)
+        {
+            var bytes = Rings(("first", 3, false, "second", new[] { (0, 3, 2) }), ("second", 4, false, null, new[] { (0, 4, 7) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1));
+            var packed = false;
+            for (var step = 0; step < 3; step++)
+            {
+                StepWithPackedTables(game, true);
+                packed |= game.Packed() != 0;
+            }
+            Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+            StepWithPackedTables(game, true);
+            Assert.AreEqual((1792, true, 1, 0, 384), game.Shown(0));
+            Assert.AreEqual(dense, packed || game.Packed() != 0);
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+        }
+
+        [Test]
+        public void ASetterAtTheStartCannotUseAnInstanceKeyAsHistory([Values] bool dense)
+        {
+            var bytes = Rings(("first", 4, false, null, new[] { (0, 4, 5) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1, 0, row == 1 ? 0u : 71u));
+            StepWithPackedTables(game, true);
+            Assert.AreEqual((1280, true, 1, 0, 384), game.Shown(0));
+            Assert.AreEqual(game.Shown(0), game.Shown(1));
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((0, false, 0, 0, 0), game.Shown(1));
+            Assert.AreEqual((0, false, 0, 0, 0), game.Shown(0));
+        }
 
         [Test]
         public void AValueThatIsSetWhileAClipIsOnDependsOnlyOnTheTicksThatAreDone([Values] bool dense, [Values(1, 2, 3, 4, 5)] int timeline)
@@ -860,7 +908,7 @@ namespace PackedRows
                     for (var e = 0; e < Walkers; e++)
                     {
                         var by = ShownBy(timeline, walkers[e].Count, walkers[e].CameBack);
-                        if (by >= 0 && !expected[by].Equals(game.Shown(e)))
+                        if (!expected[by].Equals(game.Shown(e)))
                             Assert.Fail("timeline " + timeline + " seed " + seed + " step " + step + " row " + e + (walkers[e].CameBack ? " back" : " on") + " to " + walkers[e].Count + " ticks, world " + (world ? "forward" : "backward") + ": " + expected[by] + " but was " + game.Shown(e) + " " + game.Text(e, true));
                     }
                 }
