@@ -332,7 +332,7 @@ namespace Tl.Unity
                 Add(manager, in index, grow[i].Entity, grow[i].Kinds);
         }
 
-        static void Add(EntityManager manager, in KindIndex index, Entity entity, ulong kinds)
+        internal static void Add(EntityManager manager, in KindIndex index, Entity entity, ulong kinds)
         {
             if (!manager.Exists(entity))
                 return;

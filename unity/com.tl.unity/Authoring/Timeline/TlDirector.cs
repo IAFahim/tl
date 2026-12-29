@@ -16,6 +16,7 @@ namespace Tl.Unity
         ulong frame;
         double lastTime;
         TlSequence sequence;
+        TlSequence releasing;
         TlSequence released;
         TimelineAsset releasedAsset;
 #if UNITY_EDITOR
@@ -28,8 +29,10 @@ namespace Tl.Unity
         static uint playbackWorldVersion = 1;
 #endif
         int generation;
+        int bindingRevision;
         internal bool SamplingPresentation;
         internal bool LiveForwardPlayback;
+        internal bool ResettingAtWrap;
         bool pauseObserved;
         volatile bool bindingsChanged;
         string bindingError;
@@ -76,10 +79,16 @@ namespace Tl.Unity
 
         public void Bind(params TlBinding[] targets)
         {
+            var revision = bindingRevision;
             bindingsChanged = false;
             Release();
+            releasing?.ReleaseRemaining(this);
+            if (bindingRevision != revision)
+                return;
+            bindingRevision++;
             bindings = targets ?? Array.Empty<TlBinding>();
-            Evaluate();
+            if (!ResettingAtWrap)
+                Evaluate();
         }
 
         public void Play() => Director.Play();
@@ -129,8 +138,9 @@ namespace Tl.Unity
 
         public void Stop()
         {
+            var revision = bindingRevision;
             Director.Stop();
-            End();
+            if (bindingRevision == revision) End();
         }
 
         void Evaluate()
@@ -208,7 +218,21 @@ namespace Tl.Unity
             root = default;
             asset = null;
             bindingError = null;
-            old?.Reset(this);
+            if (old != null) ResetSequence(old);
+        }
+
+        void ResetSequence(TlSequence outgoing)
+        {
+            var previous = releasing;
+            releasing = outgoing;
+            try
+            {
+                outgoing.Reset(this);
+            }
+            finally
+            {
+                releasing = previous;
+            }
         }
 
         internal void Drop(Playable source)
@@ -247,22 +271,32 @@ namespace Tl.Unity
                 var token = ++generation;
                 var previous = sequence;
                 sequence = null;
-                previous.Reset(this);
+                ResetSequence(previous);
                 if (!Active(token)) return;
             }
 #endif
             if (sequence == null)
             {
+                var token = generation;
                 try
                 {
                     var next = new TlSequence(asset, bindings, player);
-                    if (!next.Begin(this, generation)) return;
+                    var previous = releasing;
+                    releasing = next;
+                    try
+                    {
+                        if (!next.Begin(this, token)) return;
+                    }
+                    finally
+                    {
+                        releasing = previous;
+                    }
                     sequence = next;
                 }
                 catch (InvalidOperationException problem)
                 {
-                    bindingError = problem.Message;
-                    Debug.LogError(bindingError, this);
+                    if (Active(token)) bindingError = problem.Message;
+                    Debug.LogError(problem.Message, this);
                     return;
                 }
             }

@@ -19,6 +19,10 @@ namespace Tl.Gen.Unity
                 static (generatorContext, token) => UnitySystemReader.Read(generatorContext.SemanticModel, (StructDeclarationSyntax)generatorContext.TargetNode, token));
             var combined = systems.Collect().Combine(context.CompilationProvider);
             context.RegisterSourceOutput(combined, static (production, pair) => Generate(production, pair.Left, pair.Right));
+            context.RegisterSourceOutput(context.CompilationProvider.Select(static (compilation, _) => CSharp.GoesBackEmitter.Of(compilation)), static (production, source) =>
+            {
+                if (source != null) production.AddSource(CSharp.GoesBackEmitter.File, SourceText.From(source, System.Text.Encoding.UTF8));
+            });
         }
 
         internal const string AutoNamespace = "global::Tl.Generated";

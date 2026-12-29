@@ -99,6 +99,269 @@ namespace DirectorExample
             Assert.AreEqual(0, allocated);
         }
 
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        [TestCase(true, false)]
+        public void RebindingFromReleaseKeepsTheReplacementTickOwner(bool duringRelease, bool reuseReceiver)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var original = new TickTrace { AllowSameOwner = true };
+                var replacement = reuseReceiver ? original : new TickTrace();
+                var receiver = reuseReceiver ? scene.Bell : scene.Root.AddComponent<TlBellCounter>();
+                scene.Bell.Clock = original;
+                receiver.Clock = replacement;
+                scene.Host.Bind(scene.Lift, scene.Bell);
+                Assert.AreSame(scene.Host, original.Owner);
+
+                int callbacks = 0;
+                if (duringRelease)
+                    scene.Bell.Resetting = () =>
+                    {
+                        callbacks++;
+                        scene.Bell.Resetting = null;
+                        scene.Host.Bind(scene.Lift, receiver);
+                        Assert.AreSame(scene.Host, replacement.Owner);
+                        Assert.That(scene.Host.Tick, Is.GreaterThanOrEqualTo(0));
+                    };
+                scene.Host.Bind(scene.Lift, duringRelease ? scene.Bell : receiver);
+
+                Assert.AreEqual(duringRelease ? 1 : 0, callbacks);
+                Assert.AreEqual(1, original.Releases);
+                Assert.AreSame(scene.Host, replacement.Owner);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, receiver.Rings);
+                Assert.AreEqual(0, replacement.Errors);
+                if (!reuseReceiver)
+                    Assert.AreEqual(0, scene.Bell.Rings);
+
+                scene.Host.Seek(0);
+                scene.Player.RebuildGraph();
+                scene.Host.Seek(.8);
+                Assert.AreEqual(3, receiver.Rings);
+                Assert.AreSame(scene.Host, replacement.Owner);
+                if (!reuseReceiver)
+                    Assert.AreEqual(0, scene.Bell.Rings);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NestedReleasesFinishOutgoingHostsEvenWhenAReceiverThrows(bool throws)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+                track.Template = new PoseData();
+                var clip = track.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 1;
+                ((TlClip)clip.asset).Data = new PoseData();
+                scene.Player.RebuildGraph();
+
+                var pose = scene.Root.AddComponent<PoseReceiver>();
+                var poseClock = new TickTrace();
+                var bellClock = new TickTrace();
+                pose.Clock = poseClock;
+                scene.Bell.Clock = bellClock;
+                scene.Host.Bind(scene.Lift, scene.Bell, pose);
+                var replacementPose = scene.Root.AddComponent<PoseReceiver>();
+                var middle = scene.Root.AddComponent<TlBellCounter>();
+                var final = scene.Root.AddComponent<TlBellCounter>();
+                var middleClock = new TickTrace();
+                var finalClock = new TickTrace();
+                middle.Clock = middleClock;
+                final.Clock = finalClock;
+                var expected = new InvalidOperationException("Receiver reset failed");
+                int resets = 0;
+                pose.Resetting = () =>
+                {
+                    pose.Resetting = null;
+                    Assert.AreEqual(1, ++resets);
+                    if (throws)
+                        Assert.AreSame(expected, Assert.Throws<InvalidOperationException>(() => scene.Host.Bind(scene.Lift, middle, replacementPose)));
+                    else
+                        scene.Host.Bind(scene.Lift, middle, replacementPose);
+                };
+                scene.Bell.Resetting = () =>
+                {
+                    scene.Bell.Resetting = null;
+                    Assert.AreEqual(2, ++resets);
+                    Assert.AreEqual(0, poseClock.Releases);
+                    Assert.AreEqual(0, bellClock.Releases);
+                    if (throws) throw expected;
+                    scene.Host.Bind(scene.Lift, final, replacementPose);
+                    Assert.AreSame(scene.Host, finalClock.Owner);
+                };
+
+                if (throws)
+                {
+                    Assert.AreSame(expected, Assert.Throws<InvalidOperationException>(() => scene.Host.Bind(scene.Lift, scene.Bell, pose)));
+                    Assert.AreEqual(-1, scene.Host.Tick);
+                    Assert.AreEqual(0, finalClock.Starts);
+                    scene.Host.Bind(scene.Lift, final, replacementPose);
+                }
+                else
+                    scene.Host.Bind(scene.Lift, scene.Bell, pose);
+
+                Assert.AreEqual(2, resets);
+                Assert.AreEqual(1, poseClock.Releases);
+                Assert.AreEqual(1, bellClock.Releases);
+                Assert.IsNull(poseClock.Owner);
+                Assert.IsNull(bellClock.Owner);
+                Assert.AreEqual(0, middleClock.Starts);
+                Assert.AreEqual(1, finalClock.Starts);
+                Assert.AreSame(scene.Host, finalClock.Owner);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(0, scene.Bell.Rings);
+                Assert.AreEqual(3, final.Rings);
+                Assert.AreEqual(0, finalClock.Errors);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [Test]
+        public void TwoThrowingResetReceiversReleaseBothHostsAndReportBothFailures()
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var pose = scene.Root.AddComponent<PoseReceiver>();
+                var poseClock = new TickTrace();
+                var bellClock = new TickTrace();
+                pose.Clock = poseClock;
+                scene.Bell.Clock = bellClock;
+                AddReleasePoseTrack(scene, "Pose", null);
+                scene.Host.Bind(scene.Lift, scene.Bell, pose);
+                Assert.AreSame(scene.Host, poseClock.Owner);
+                Assert.AreSame(scene.Host, bellClock.Owner);
+
+                var poseFailure = new InvalidOperationException("Pose reset failed");
+                var bellFailure = new ApplicationException("Bell reset failed");
+                int poseResets = 0;
+                int bellResets = 0;
+                pose.Resetting = () =>
+                {
+                    pose.Resetting = null;
+                    poseResets++;
+                    throw poseFailure;
+                };
+                scene.Bell.Resetting = () =>
+                {
+                    scene.Bell.Resetting = null;
+                    bellResets++;
+                    throw bellFailure;
+                };
+
+                var error = Assert.Catch(() => scene.Host.Bind(scene.Lift, scene.Bell, pose));
+                Assert.AreEqual(1, poseResets);
+                Assert.AreEqual(1, bellResets);
+                Assert.AreEqual(1, poseClock.Releases);
+                Assert.AreEqual(1, bellClock.Releases);
+                Assert.IsNull(poseClock.Owner);
+                Assert.IsNull(bellClock.Owner);
+                Assert.AreEqual(-1, scene.Host.Tick);
+                Assert.That(error, Is.TypeOf<AggregateException>());
+                CollectionAssert.AreEqual(new Exception[] { poseFailure, bellFailure }, ((AggregateException)error).InnerExceptions);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [Test]
+        public void FailedBeginReleasesEarlierHostsWhenTheLaterRollbackThrows()
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var owner = new LiftScene();
+                using var contender = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(owner.Root, stage);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(contender.Root, stage);
+                var shared = new TickTrace();
+                owner.Bell.Clock = shared;
+                owner.Host.Bind(owner.Lift, owner.Bell);
+
+                var firstActor = new GameObject("First");
+                firstActor.transform.SetParent(contender.Root.transform, false);
+                var first = new TickTrace();
+                firstActor.AddComponent<PoseReceiver>().Clock = first;
+                AddReleasePoseTrack(contender, "First", firstActor);
+
+                var secondActor = new GameObject("Second");
+                secondActor.transform.SetParent(contender.Root.transform, false);
+                var second = new TickTrace();
+                secondActor.AddComponent<PoseReceiver>().Clock = second;
+                AddReleasePoseTrack(contender, "Second", secondActor);
+                contender.Bell.Clock = shared;
+
+                var rollback = new System.Collections.Generic.List<int>();
+                first.ObserveRelease = () => rollback.Add(1);
+                second.ObserveRelease = () =>
+                {
+                    second.ObserveRelease = null;
+                    rollback.Add(2);
+                    throw new InvalidOperationException("Second host rollback failed");
+                };
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tl: tick receiver unavailable|Second host rollback failed"));
+                contender.Host.Bind(contender.Lift, contender.Bell);
+
+                Assert.AreEqual(1, first.Starts);
+                Assert.AreEqual(1, second.Starts);
+                CollectionAssert.AreEqual(new[] { 2, 1 }, rollback);
+                Assert.AreEqual(1, first.Releases);
+                Assert.AreEqual(1, second.Releases);
+                Assert.IsNull(first.Owner);
+                Assert.IsNull(second.Owner);
+                Assert.AreEqual(0, first.Ends + second.Ends);
+                StringAssert.Contains("tick receiver unavailable", contender.Host.BindingError);
+                StringAssert.Contains("Second host rollback failed", contender.Host.BindingError);
+                Assert.AreSame(owner.Host, shared.Owner);
+                Assert.AreEqual(0, shared.Releases);
+                owner.Host.Seek(.8);
+                Assert.AreEqual(3, owner.Bell.Rings);
+
+                owner.Host.Stop();
+                contender.Host.Bind(contender.Lift, contender.Bell);
+                Assert.IsNull(contender.Host.BindingError);
+                Assert.AreEqual(2, first.Starts);
+                Assert.AreEqual(2, second.Starts);
+                Assert.AreSame(contender.Host, shared.Owner);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        static void AddReleasePoseTrack(LiftScene scene, string name, GameObject actor)
+        {
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, name);
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = new PoseData();
+            if (actor != null) scene.Player.SetGenericBinding(track, actor);
+        }
+
         [Test]
         public void ATrackNamesTheComponentThatReceivesItsClips()
         {
@@ -844,6 +1107,148 @@ namespace DirectorExample
             Assert.That(scene.Host.Tick, Is.InRange(0, 3));
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void TimelineResetKeepsTheReceiverChosenByANestedBind(bool loop, bool rebind)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                AddReleasePoseTrack(scene, "Pose on reset", null);
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single(item => item.Template is PoseData);
+                if (loop)
+                {
+                    scene.Timeline.markerTrack.CreateMarker<TlMarker>(74 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+                    scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+                }
+                scene.Player.RebuildGraph();
+
+                var original = scene.Root.AddComponent<PoseReceiver>();
+                var replacement = scene.Root.AddComponent<PoseReceiver>();
+                var outgoingClock = new TickTrace();
+                var replacementClock = new TickTrace();
+                var bellClock = new TickTrace();
+                original.Clock = outgoingClock;
+                replacement.Clock = replacementClock;
+                scene.Bell.Clock = bellClock;
+                scene.Host.Bind(scene.Lift, scene.Bell, original);
+
+                var graph = scene.Player.playableGraph;
+                Assert.IsTrue(graph.IsValid());
+                if (loop)
+                {
+                    scene.Host.Play();
+                    scene.At(72);
+                    graph = scene.Player.playableGraph;
+                    graph.Play();
+                    graph.Evaluate(1f / 60f);
+                }
+                else scene.At(65);
+                Assert.AreEqual(loop ? 73 : 65, scene.Host.Tick);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                Assert.AreSame(scene.Host, outgoingClock.Owner);
+                Assert.AreSame(scene.Host, bellClock.Owner);
+
+                var beforeReturnedTo = scene.Bell.ReturnedTo;
+                var beforeDelivered = scene.Bell.Delivered;
+                int binds = 0;
+                int firstResets = 0;
+                int bellResets = 0;
+                original.Resetting = () =>
+                {
+                    firstResets++;
+                    if (!rebind || binds != 0) return;
+                    binds++;
+                    scene.Host.Bind(scene.Lift, scene.Bell, replacement);
+                };
+                scene.Bell.Resetting = () => bellResets++;
+
+                if (loop) graph.Evaluate(4f / 60f);
+                else scene.At(50);
+                original.Resetting = null;
+                scene.Bell.Resetting = null;
+
+                var selected = rebind ? replacement : original;
+                var selectedClock = rebind ? replacementClock : outgoingClock;
+                int boundaryStarts = replacementClock.Starts;
+                int boundaryTick = scene.Host.Tick;
+                int boundaryRings = scene.Bell.Rings;
+                int boundaryReturnedTo = scene.Bell.ReturnedTo;
+                int boundaryBellReleases = bellClock.Releases;
+                int boundaryBellClockResets = bellClock.Resets;
+                int boundaryOutgoingReleases = outgoingClock.Releases;
+                string Outcome() => $"loop={loop}, rebind={rebind}, binds={binds}, first resets={firstResets}, bell resets={bellResets}, boundary tick={boundaryTick}, bells={boundaryRings}, ReturnTo={boundaryReturnedTo}, bell host releases={boundaryBellReleases}, bell host resets={boundaryBellClockResets}, replacement starts={boundaryStarts}";
+
+                Assert.AreEqual(rebind ? 1 : 0, binds, Outcome());
+                Assert.IsNull(scene.Host.BindingError, Outcome());
+                Assert.AreSame(selected, scene.Host.ReceiverOf(track), Outcome());
+                if (rebind)
+                {
+                    Assert.IsNull(outgoingClock.Owner, Outcome());
+                    Assert.AreEqual(0, replacementClock.Releases, Outcome());
+                    if (boundaryStarts != 0)
+                    {
+                        Assert.AreEqual(1, boundaryStarts, Outcome());
+                        Assert.AreSame(scene.Host, replacementClock.Owner, Outcome());
+                        Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    }
+                }
+                else
+                {
+                    Assert.AreSame(scene.Host, outgoingClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    if (loop) Assert.That(boundaryTick, Is.InRange(0, 3), Outcome());
+                    else Assert.AreEqual(50, boundaryTick, Outcome());
+                    Assert.AreEqual(loop ? 0 : 3, boundaryRings, Outcome());
+                }
+
+                if (loop && rebind)
+                {
+                    graph.Evaluate(1f / 60f);
+                    Assert.IsNull(scene.Host.BindingError, Outcome());
+                    Assert.AreEqual(1, replacementClock.Starts, Outcome());
+                    Assert.AreEqual(0, replacementClock.Releases, Outcome());
+                    Assert.AreSame(scene.Host, replacementClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    Assert.That(scene.Host.Tick, Is.InRange(1, 4), Outcome());
+                    Assert.AreEqual(0, scene.Bell.Rings, Outcome());
+                    Assert.AreEqual(beforeDelivered + 11, scene.Bell.Delivered, Outcome());
+                }
+
+                CheckStableSeek();
+                scene.Player.RebuildGraph();
+                CheckStableSeek();
+
+                Assert.AreEqual(rebind ? 1 : 0, boundaryOutgoingReleases, Outcome());
+                Assert.AreEqual(rebind ? 1 : 0, boundaryBellReleases, Outcome());
+                Assert.AreEqual(rebind ? 0 : 1, boundaryBellClockResets, Outcome());
+                Assert.AreEqual(1, bellResets, Outcome());
+                Assert.AreEqual(!loop && !rebind ? 50 : beforeReturnedTo, boundaryReturnedTo, Outcome());
+
+                void CheckStableSeek()
+                {
+                    scene.At(0);
+                    scene.At(50);
+                    Assert.IsNull(scene.Host.BindingError, Outcome());
+                    Assert.AreSame(selected, scene.Host.ReceiverOf(track), Outcome());
+                    Assert.AreSame(scene.Host, selectedClock.Owner, Outcome());
+                    Assert.AreSame(scene.Host, bellClock.Owner, Outcome());
+                    Assert.AreEqual(50, scene.Host.Tick, Outcome());
+                    Assert.AreEqual(3, scene.Bell.Rings, Outcome());
+                    Assert.That(selected.Applies, Is.Positive, Outcome());
+                    Assert.AreEqual(0, outgoingClock.Errors + replacementClock.Errors + bellClock.Errors, Outcome());
+                }
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         [Test]
         public void TickEndCompletesTheLoopTailBeforeReplayAndReleasesOnRebinding()
         {
@@ -1307,6 +1712,186 @@ namespace DirectorExample
                 Selection.objects = previous;
                 if (Directory.Exists(directory))
                     Directory.Delete(directory, true);
+            }
+        }
+
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void NativeDirectorAndForwardSeekRespectEachMarkersTrackMute(bool global, bool ordinary, bool parent)
+        {
+            WithMarkerMuteScene(global, ordinary, parent, scene =>
+            {
+                scene.Player.RebuildGraph();
+                scene.At(0);
+                scene.At(45);
+                Assert.AreEqual(global ? 0 : 3, scene.Bell.Rings, "Native Director evaluate crossed the global marker.");
+                scene.Host.Seek(0.9);
+                int middle = (global ? 0 : 3) + (parent ? 0 : 11);
+                Assert.AreEqual(middle, scene.Bell.Rings, "Forward seek crossed the nested track marker.");
+                scene.Host.Seek(1);
+                int all = middle + (ordinary ? 0 : 7);
+                Assert.AreEqual(all, scene.Bell.Rings, "Forward seek crossed the ordinary track marker.");
+                scene.Host.Seek(1);
+                Assert.AreEqual(all, scene.Bell.Rings, "A same-tick seek did not re-emit.");
+                scene.Host.Seek(0.5);
+                Assert.AreEqual(0, scene.Bell.Rings, "Rewind rebuilt the earlier position.");
+                scene.Host.Seek(1);
+                Assert.AreEqual(all, scene.Bell.Rings, "Forward seek replayed each enabled marker once.");
+            });
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void PortableJsonOmitsMutedMarkersAndRetainsTheEnabledTicks(bool global, bool ordinary, bool parent)
+        {
+            WithMarkerMuteScene(global, ordinary, parent, scene =>
+            {
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                var expected = new (uint Tick, int Rings)?[]
+                {
+                    global ? null : (TlTimelinePacker.Ticks(.75, rate), 3),
+                    parent ? null : (TlTimelinePacker.Ticks(.9, rate), 11),
+                    ordinary ? null : (rate, 7)
+                }.Where(item => item.HasValue).Select(item => item.Value).ToArray();
+                var directory = Path.Combine(Path.GetTempPath(), "tl-marker-mute-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    var assetDir = Path.Combine(directory, "asset");
+                    var actorDir = Path.Combine(directory, "actor");
+                    Check(TlExport.ExportJson(new[] { scene.Timeline }, assetDir).Single(), assetDir);
+                    Check(TlExport.ExportJson(new[] { scene.Player }, actorDir).Single(), actorDir);
+                }
+                finally
+                {
+                    if (Directory.Exists(directory)) Directory.Delete(directory, true);
+                }
+
+                void Check(string file, string folder)
+                {
+                    using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, file + ".json")));
+                    var rows = json.RootElement.TryGetProperty("markers", out var markers)
+                        ? markers.EnumerateArray().Select(marker => (
+                            marker.GetProperty("tick").GetUInt32(),
+                            marker.GetProperty("data").GetProperty("Rings").GetInt32())).ToArray()
+                        : Array.Empty<(uint, int)>();
+                    CollectionAssert.AreEqual(expected, rows);
+                }
+            });
+        }
+
+        [Test]
+        public void ExistingDirectorPreviewRebuildsWhenGlobalMarkerMuteChangesAtTheSameTick()
+        {
+            uint rate = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 120;
+                WithMarkerMuteScene(false, false, false, scene =>
+                {
+                    scene.Player.RebuildGraph();
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = true;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(18, scene.Bell.Rings);
+                    scene.Timeline.markerTrack.muted = false;
+                    scene.Host.Seek(1);
+                    Assert.AreEqual(120, scene.Host.Tick);
+                    Assert.AreEqual(21, scene.Bell.Rings);
+                });
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = rate;
+            }
+        }
+
+        [Test]
+        public void GlobalMarkerMutePreservesStoredRateAndTimelineSettings()
+        {
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            timeline.CreateMarkerTrack();
+            var track = timeline.markerTrack;
+            var bell = track.CreateMarker<TlMarker>(0.75);
+            bell.Data = new DirectorExample_Bell_TlMarkerData { Rings = 3 };
+            var settings = track.CreateMarker<TlTimelineSettings>(0);
+            settings.Channel = 2;
+            try
+            {
+                using var serialized = new SerializedObject(bell);
+                serialized.FindProperty("bakedRate").intValue = 120;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Check();
+                track.muted = true;
+                Check();
+                track.muted = false;
+                Check();
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+                Object.DestroyImmediate(bell);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate(timeline);
+            }
+
+            void Check()
+            {
+                Assert.AreEqual(120u, TlSequence.StoredRate(timeline));
+                Assert.AreSame(settings, TlDirectorTimelines.Settings(timeline));
+                Assert.AreEqual(2, settings.Channel);
+            }
+        }
+
+        static void WithMarkerMuteScene(bool global, bool ordinary, bool parent, Action<LiftScene> verify)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene(stage);
+                Assert.AreEqual(stage, scene.Root.scene);
+                scene.Timeline.name = "MarkerMuteLift";
+                var control = scene.Timeline.CreateTrack<TlTrack>(null, "Audible control");
+                control.Template = new Tl_Unity_Lift_TlData();
+                var clip = control.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 1.25;
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = 10 };
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single(item => item != control);
+                var group = scene.Timeline.CreateTrack<GroupTrack>(null, "Parent group");
+                var child = scene.Timeline.CreateTrack<TlTrack>(group, "Grouped markers");
+                child.Template = new Tl_Unity_Lift_TlData();
+                var groupedClip = child.CreateClip<TlClip>();
+                groupedClip.start = 0;
+                groupedClip.duration = 1.25;
+                ((TlClip)groupedClip.asset).Data = new Tl_Unity_Lift_TlData();
+                child.CreateMarker<TlMarker>(0.9).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+                try
+                {
+                    scene.Timeline.markerTrack.muted = global;
+                    track.muted = ordinary;
+                    group.muted = parent;
+                    Assert.AreEqual(parent, child.mutedInHierarchy);
+                    Assert.Contains(child, scene.Timeline.GetOutputTracks().ToArray());
+                    verify(scene);
+                }
+                finally
+                {
+                    scene.Timeline.DeleteTrack(group);
+                }
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
             }
         }
 

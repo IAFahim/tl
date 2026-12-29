@@ -157,6 +157,7 @@ Use `TlPreview.Bake` to bake the common hierarchy into an isolated Editor world.
 
 - [Glossary](Documentation~/GLOSSARY.md): the words Tl uses, in plain language.
 - [Go back in time](https://github.com/IAFahim/tl/blob/main/docs/rewind.md): the rewind buffer, rollback and backward play, for .NET and Unity.
+- [Prove that your clips go back](https://github.com/IAFahim/tl/blob/main/docs/going-back-tests.md): reference `Tl.Unity.Testing` in your EditMode tests, and tl adds a test that plays every clip forward and back.
 - [Rewind and speed](Documentation~/REWIND-AND-SPEED.md): playback speed.
 - [Frame recorder](Documentation~/FRAME-RECORDER.md): deterministic capture via **Tools > Tl > Record Frames** or `-executeMethod Tl.Unity.Editor.TlFrameRecorder.RecordFromCommandLine` (PNG pictures require a real graphics device; `-nographics` writes `ticks.csv` only).
 - [CHANGELOG](CHANGELOG.md).

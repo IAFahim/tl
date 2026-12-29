@@ -23,6 +23,7 @@ namespace DirectorExample
     public sealed class PoseReceiver : Tl.Unity.TlBinding<Pose>, Tl.Unity.ITlPresentationSampler
     {
         [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
+        [System.NonSerialized] public System.Action Resetting;
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
         [System.NonSerialized] public System.Action ObservePresentation;
@@ -68,6 +69,7 @@ namespace DirectorExample
             First = Second = default;
             AppliedRate = 0;
             AppliedSeconds = 0;
+            Resetting?.Invoke();
         }
     }
 
@@ -82,6 +84,7 @@ namespace DirectorExample
 
     public sealed class TlBellCounter : Tl.Unity.TlBinding<Bell>
     {
+        [System.NonSerialized] public System.Action Resetting;
         [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
         [System.NonSerialized] public System.Action<int, int, uint> ObserveApply;
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
@@ -112,7 +115,11 @@ namespace DirectorExample
             ObserveApply?.Invoke(tick, value.Rings, TickRate);
         }
 
-        public override void ResetState() => Rings = 0;
+        public override void ResetState()
+        {
+            Rings = 0;
+            Resetting?.Invoke();
+        }
     }
 
     public sealed class TickTrace : Tl.Unity.ITlTickEnd
@@ -120,12 +127,13 @@ namespace DirectorExample
         public Tl.Unity.TlDirector Owner;
         public int Starts, Ends, Resets, Releases, Next, Errors;
         public uint Rate;
+        public bool AllowSameOwner;
         public System.Action<int> Observe;
         public System.Action ObserveRelease;
 
         public bool TryBeginTicks(Tl.Unity.TlDirector director, uint rate)
         {
-            if (Owner != null) return false;
+            if (Owner != null && (!AllowSameOwner || Owner != director)) return false;
             Owner = director;
             Starts++;
             Next = 0;

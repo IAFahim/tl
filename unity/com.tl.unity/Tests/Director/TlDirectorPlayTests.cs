@@ -25,8 +25,11 @@ namespace DirectorExample
         public readonly TlLift Lift;
         public readonly TlBellCounter Bell;
 
-        public LiftScene()
+        public LiftScene() : this(default) { }
+
+        public LiftScene(Scene stage)
         {
+            if (stage.IsValid()) SceneManager.MoveGameObjectToScene(Root, stage);
             var track = Timeline.CreateTrack<TlTrack>(null, "Height");
             track.Template = new Tl_Unity_Lift_TlData();
             Add(30, 10);
@@ -181,6 +184,101 @@ namespace DirectorExample
             }
         }
 #endif
+
+        [UnityTest]
+        public IEnumerator ExplicitStopKeepsTheBindingChosenInItsResetCallback() => CheckStop(true, false);
+
+        [UnityTest]
+        public IEnumerator RawStopKeepsTheBindingChosenInItsResetCallback() => CheckStop(true, true);
+
+        [UnityTest]
+        public IEnumerator ExplicitStopReleasesTheRunningBindingOnce() => CheckStop(false, false);
+
+        static IEnumerator CheckStop(bool rebind, bool raw)
+        {
+            using var scene = new LiftScene();
+            var original = new TickTrace();
+            var replacement = scene.Root.AddComponent<TlBellCounter>();
+            var next = new TickTrace();
+            scene.Bell.Clock = original;
+            replacement.Clock = next;
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            scene.Host.Play();
+            yield return null;
+            scene.At(50);
+            Assert.AreEqual(PlayState.Playing, scene.Player.state);
+            Assert.AreEqual(50, scene.Host.Tick);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assert.AreSame(scene.Host, original.Owner);
+
+            var outgoingGraph = scene.Player.playableGraph;
+            Assert.IsTrue(outgoingGraph.IsValid());
+            var outgoingRoot = outgoingGraph.GetRootPlayable(0);
+            int nativeStops = 0;
+            int resets = 0;
+            int bindTick = -1;
+            int stopsAtReset = -1;
+            bool oldGraphAliveAtReset = false;
+            bool usedOutgoingRoot = false;
+            bool acquiredInsideReset = false;
+            scene.Player.stopped += _ => nativeStops++;
+            scene.Bell.Resetting = () =>
+            {
+                scene.Bell.Resetting = null;
+                resets++;
+                if (!rebind) return;
+                stopsAtReset = nativeStops;
+                oldGraphAliveAtReset = outgoingGraph.IsValid();
+                scene.Host.Bind(scene.Lift, replacement);
+                bindTick = scene.Host.Tick;
+                acquiredInsideReset = next.Owner == scene.Host;
+                var graph = scene.Player.playableGraph;
+                usedOutgoingRoot = graph.IsValid() && graph.GetRootPlayableCount() != 0 && graph.GetRootPlayable(0).Equals(outgoingRoot);
+            };
+
+            if (raw)
+                scene.Player.Stop();
+            else
+                scene.Host.Stop();
+
+            string State() => $"raw={raw}, native stops={nativeStops}, resets={resets}, stops at reset={stopsAtReset}, old graph at reset={oldGraphAliveAtReset}, old graph now={outgoingGraph.IsValid()}, reused root={usedOutgoingRoot}, acquired in reset={acquiredInsideReset}, bind tick={bindTick}, current tick={scene.Host.Tick}, replacement starts={next.Starts}, releases={next.Releases}";
+            Assert.AreEqual(1, nativeStops, State());
+            Assert.AreEqual(1, resets, State());
+            Assert.AreEqual(1, original.Releases, State());
+            Assert.IsNull(original.Owner, State());
+            Assert.AreEqual(0, original.Errors, State());
+            Assert.AreEqual(0, scene.Bell.Rings, State());
+            if (!rebind)
+            {
+                Assert.AreEqual(-1, scene.Host.Tick, State());
+                Assert.AreEqual(0, next.Starts, State());
+                Assert.AreEqual(0, scene.Root.transform.localPosition.y, State());
+            }
+            else
+            {
+                Assert.IsTrue(acquiredInsideReset, State());
+                Assert.That(bindTick, Is.GreaterThanOrEqualTo(0), State());
+                Assert.AreEqual(1, next.Starts, State());
+                Assert.AreEqual(0, next.Releases, State());
+                Assert.AreSame(scene.Host, next.Owner, State());
+            }
+
+            yield return null;
+            Assert.IsFalse(outgoingGraph.IsValid(), State());
+            if (!rebind)
+            {
+                Assert.AreEqual(-1, scene.Host.Tick, State());
+                Assert.AreEqual(1, original.Releases, State());
+                yield break;
+            }
+            Assert.AreEqual(0, next.Releases, State());
+            Assert.AreSame(scene.Host, next.Owner, State());
+            scene.Host.Seek(0);
+            scene.Host.Seek(.8);
+            Assert.AreEqual(0, scene.Bell.Rings, State());
+            Assert.AreEqual(3, replacement.Rings, State());
+            Assert.AreEqual(0, next.Errors, State());
+        }
 
         [UnityTest]
         public IEnumerator ABindingHearsWhichTickItGoesBackTo()

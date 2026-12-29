@@ -67,6 +67,8 @@ mirror "$core" "$package/Core"
 shared tools/Tl.Gen.Tlb "$stage/bake" "BakeCacheKey.cs TlbInspection.cs TlbReport.cs"
 mirror "$stage/bake" "$package/Editor/Bake/Tlb"
 
+for name in DoesNotGoBackException GoesBack GoesBackAttribute; do place "$root/extensions/Tl.Testing/$name.cs" "$package/Testing/Rules/$name.cs"; done
+
 fixtures="$root/tests/Tl.Systems.Tests"
 tests="$package/Tests"
 place "$fixtures/Parity/ParityPack.cs" "$tests/Parity/Pack/ParityPack.cs"
