@@ -115,7 +115,7 @@ requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
 if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
 ```
 
-**Motion.** When the Motion presentation pack is installed and the buffer tracks `Pose`, it also records `LocalTransform` and `SpinOnTopOfRest` on tracked entities. This keeps the displayed position and the Step anchor together across a rewind. An explicit `Keep<LocalTransform>()` also includes entities that only have a transform.
+**Motion.** When the Motion presentation pack is installed and the buffer tracks `Pose`, it also records `LocalTransform` and `SpinOnTopOfRest` on tracked entities. This keeps the displayed position and the Step anchor together across a rewind. It records the lists Motion keeps for backward play too. An explicit `Keep<LocalTransform>()` also includes entities that only have a transform.
 
 **Your own components.** Name the ones your systems change, once: `buffer.Keep<LocalTransform>().Keep<Ammo>();`. Buffers, tags and components that you switch on and off work too. `Leave<T>` takes a type out. A component that was added or removed since goes back with the rest.
 
@@ -173,7 +173,7 @@ The buffer brings back every value it keeps. Backward play brings back what your
 | Pulse sent by game code | no, it applies once |
 | `position += force * deltaTime` in your own system | close, not exact |
 | Clamp, min or max in `Apply` | no. Keep the raw sum and clamp when you draw |
-| Value set from the clip, such as a pose | follows the clip, and forgets what was there before it |
+| Value set from the clip, such as a pose | follows the clip, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
 
 ### Going back through a handover
 
