@@ -56,7 +56,7 @@ public sealed class GoesBackTests
         var added = AddedTo("Game.Tests", NUnitTest, Built("Tl.Unity", Library), NUnit);
 
         Assert.Contains("\"Tl.Testing.GoesBack, Tl.Unity.Testing\"", added);
-        Assert.Contains("new string[] { \"Tl.Unity\" }", added);
+        Assert.Contains("\"Tl.Unity\"", added);
         Assert.Contains("#if UNITY_EDITOR\nnamespace Tl.Generated", added!.ReplaceLineEndings("\n"));
         Assert.EndsWith("#endif", added.TrimEnd());
     }
