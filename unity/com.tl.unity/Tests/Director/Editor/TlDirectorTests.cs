@@ -215,6 +215,135 @@ namespace DirectorExample
         }
 
         [Test]
+        public void TwoThrowingResetReceiversReleaseBothHostsAndReportBothFailures()
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var pose = scene.Root.AddComponent<PoseReceiver>();
+                var poseClock = new TickTrace();
+                var bellClock = new TickTrace();
+                pose.Clock = poseClock;
+                scene.Bell.Clock = bellClock;
+                AddReleasePoseTrack(scene, "Pose", null);
+                scene.Host.Bind(scene.Lift, scene.Bell, pose);
+                Assert.AreSame(scene.Host, poseClock.Owner);
+                Assert.AreSame(scene.Host, bellClock.Owner);
+
+                var poseFailure = new InvalidOperationException("Pose reset failed");
+                var bellFailure = new ApplicationException("Bell reset failed");
+                int poseResets = 0;
+                int bellResets = 0;
+                pose.Resetting = () =>
+                {
+                    pose.Resetting = null;
+                    poseResets++;
+                    throw poseFailure;
+                };
+                scene.Bell.Resetting = () =>
+                {
+                    scene.Bell.Resetting = null;
+                    bellResets++;
+                    throw bellFailure;
+                };
+
+                var error = Assert.Catch(() => scene.Host.Bind(scene.Lift, scene.Bell, pose));
+                Assert.AreEqual(1, poseResets);
+                Assert.AreEqual(1, bellResets);
+                Assert.AreEqual(1, poseClock.Releases);
+                Assert.AreEqual(1, bellClock.Releases);
+                Assert.IsNull(poseClock.Owner);
+                Assert.IsNull(bellClock.Owner);
+                Assert.AreEqual(-1, scene.Host.Tick);
+                Assert.That(error, Is.TypeOf<AggregateException>());
+                CollectionAssert.AreEqual(new Exception[] { poseFailure, bellFailure }, ((AggregateException)error).InnerExceptions);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        [Test]
+        public void FailedBeginReleasesEarlierHostsWhenTheLaterRollbackThrows()
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var owner = new LiftScene();
+                using var contender = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(owner.Root, stage);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(contender.Root, stage);
+                var shared = new TickTrace();
+                owner.Bell.Clock = shared;
+                owner.Host.Bind(owner.Lift, owner.Bell);
+
+                var firstActor = new GameObject("First");
+                firstActor.transform.SetParent(contender.Root.transform, false);
+                var first = new TickTrace();
+                firstActor.AddComponent<PoseReceiver>().Clock = first;
+                AddReleasePoseTrack(contender, "First", firstActor);
+
+                var secondActor = new GameObject("Second");
+                secondActor.transform.SetParent(contender.Root.transform, false);
+                var second = new TickTrace();
+                secondActor.AddComponent<PoseReceiver>().Clock = second;
+                AddReleasePoseTrack(contender, "Second", secondActor);
+                contender.Bell.Clock = shared;
+
+                var rollback = new System.Collections.Generic.List<int>();
+                first.ObserveRelease = () => rollback.Add(1);
+                second.ObserveRelease = () =>
+                {
+                    second.ObserveRelease = null;
+                    rollback.Add(2);
+                    throw new InvalidOperationException("Second host rollback failed");
+                };
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Tl: tick receiver unavailable|Second host rollback failed"));
+                contender.Host.Bind(contender.Lift, contender.Bell);
+
+                Assert.AreEqual(1, first.Starts);
+                Assert.AreEqual(1, second.Starts);
+                CollectionAssert.AreEqual(new[] { 2, 1 }, rollback);
+                Assert.AreEqual(1, first.Releases);
+                Assert.AreEqual(1, second.Releases);
+                Assert.IsNull(first.Owner);
+                Assert.IsNull(second.Owner);
+                Assert.AreEqual(0, first.Ends + second.Ends);
+                StringAssert.Contains("tick receiver unavailable", contender.Host.BindingError);
+                StringAssert.Contains("Second host rollback failed", contender.Host.BindingError);
+                Assert.AreSame(owner.Host, shared.Owner);
+                Assert.AreEqual(0, shared.Releases);
+                owner.Host.Seek(.8);
+                Assert.AreEqual(3, owner.Bell.Rings);
+
+                owner.Host.Stop();
+                contender.Host.Bind(contender.Lift, contender.Bell);
+                Assert.IsNull(contender.Host.BindingError);
+                Assert.AreEqual(2, first.Starts);
+                Assert.AreEqual(2, second.Starts);
+                Assert.AreSame(contender.Host, shared.Owner);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
+        static void AddReleasePoseTrack(LiftScene scene, string name, GameObject actor)
+        {
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, name);
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((TlClip)clip.asset).Data = new PoseData();
+            if (actor != null) scene.Player.SetGenericBinding(track, actor);
+        }
+
+        [Test]
         public void ATrackNamesTheComponentThatReceivesItsClips()
         {
             using var scene = new LiftScene();

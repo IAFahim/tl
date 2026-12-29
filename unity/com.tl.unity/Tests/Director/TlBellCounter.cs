@@ -123,6 +123,7 @@ namespace DirectorExample
         public uint Rate;
         public bool AllowSameOwner;
         public System.Action<int> Observe;
+        public System.Action ObserveRelease;
 
         public bool TryBeginTicks(Tl.Unity.TlDirector director, uint rate)
         {
@@ -154,6 +155,7 @@ namespace DirectorExample
             if (director != Owner) Errors++;
             Releases++;
             Owner = null;
+            ObserveRelease?.Invoke();
         }
     }
 }
