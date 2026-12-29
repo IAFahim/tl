@@ -1187,6 +1187,7 @@ namespace Tl.Gen.Unity
 
         static void EmitSpans(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string tail, bool held)
         {
+            W(writer, "{");
             EmitSlotWalk(writer, kind, "__kid", true, held);
             if (!held) EmitStepFilter(writer, kind);
             EmitSpanHead(writer);
@@ -1201,6 +1202,7 @@ namespace Tl.Gen.Unity
                 W(writer, "if (__has) " + kind.TypeName + ".Combine(ref __total, in __v);");
                 W(writer, "else { __total = __v; __has = true; }");
             }
+            W(writer, "}");
             W(writer, "}");
             W(writer, "}");
         }
