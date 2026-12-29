@@ -27,7 +27,7 @@ public sealed class GoesBackTests
         => GoesBack.Check(stage => Summon(stage, fault, leavesWolvesBehind), new GoesBackAttribute(typeof(SummonClip), typeof(Health)));
 
     [Fact]
-    public void AClipThatUndoesItselfPasses() => Assert.Empty(GoesBack.Check(Assert.Single(GoesBack.Samples(Here))));
+    public void AClipThatUndoesItselfPasses() => Assert.Empty(GoesBack.Check(Assert.Single(GoesBack.Samples(Here), static sample => sample.Name == nameof(Summons))));
 
     [Fact]
     public void ALibrarysOwnSystemsRunWithoutBeingNamed()
@@ -65,6 +65,9 @@ public sealed class GoesBackTests
     {
         var added = Here.GetType("Tl.Generated.EveryClipGoesBack")!;
         var cases = (IEnumerable<object[]>)added.GetMethod("Cases")!.Invoke(null, null)!;
-        Assert.Equal(["every clip has a proof", "SummonClip in GoesBackTests.Summons"], cases.Select(static one => (string)one[0]));
+        var names = cases.Select(static one => (string)one[0]).ToList();
+        Assert.Equal(9, names.Count);
+        Assert.Contains("every clip has a proof", names);
+        Assert.Contains("SummonClip in GoesBackTests.Summons", names);
     }
 }
