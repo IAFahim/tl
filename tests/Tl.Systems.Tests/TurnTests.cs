@@ -39,6 +39,9 @@ public sealed unsafe class TurnTests
             var track = new TypedTrack { Type = typeof(TallyTrack) };
             track.Clips.Add(new TypedClip { Type = typeof(TallyClip), Start = start, End = end, Data = BitConverter.GetBytes(amount) });
             timeline.Tracks.Add(track);
+            var light = new TypedTrack { Type = typeof(TlNoSettings<LitClip>), Data = new byte[1] };
+            light.Clips.Add(new TypedClip { Type = typeof(LitClip), Start = start, End = end, Data = BitConverter.GetBytes(amount) });
+            timeline.Tracks.Add(light);
         }
         timeline.Markers.Add(new TypedMarker { Type = typeof(TallyMark), Tick = 0, Data = BitConverter.GetBytes(11) });
         if (duration > 1) timeline.Markers.Add(new TypedMarker { Type = typeof(TallyMark), Tick = duration - 1, Data = BitConverter.GetBytes(17) });
@@ -51,6 +54,9 @@ public sealed unsafe class TurnTests
         readonly KindStore? _kinds;
         readonly Events<Toll> _tolls = new(64);
         readonly Tally[] _tallies = new Tally[Rows];
+        readonly Lit[] _lits = new Lit[Rows];
+        readonly Glare[] _glares = new Glare[Rows];
+        public (bool Lits, bool Glares) Packed { get; private set; }
         public readonly PlaybackTable Players = new(Rows, 2) { KeepHandovers = true };
         public readonly int[] Heard = new int[Rows];
         int _steps;
@@ -63,6 +69,8 @@ public sealed unsafe class TurnTests
 
         public (Tally, int) this[int entity] => (_tallies[entity], Heard[entity]);
 
+        public (bool On, int Amount, int Tick, int Wide) LightOf(int entity) => (_lits[entity].On, _lits[entity].Amount, _lits[entity].Tick, _glares[entity].Wide);
+
         public void Reload() => _world.Reload(Library);
 
         public void Step(bool forward)
@@ -74,6 +82,11 @@ public sealed unsafe class TurnTests
                 if (_steps++ != 0) _world.Advance(Players, forward);
             }
             new TallySystem { Tallies = _tallies, Tolls = _tolls.Writer }.Run(_world, Players, forward);
+            if (_kinds != null)
+            {
+                new LitSystem { Lits = _lits, Glares = _glares }.Run(_world, Players, forward);
+                Packed = (Packed.Lits | _kinds.IsPacking(_kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Lit")), Packed.Glares | _kinds.HasLists(_kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Glare")));
+            }
             foreach (var toll in _tolls.Drain()) Heard[toll.Entity.Index] += toll.Value.Amount;
         }
 
@@ -107,6 +120,8 @@ public sealed unsafe class TurnTests
         public int Count, Phase, Rate = 16;
         public bool Back, Paused;
         bool _forward = true, _crossed = true;
+
+        public bool CameBack => !_crossed;
 
         public void Turn()
         {
@@ -251,6 +266,92 @@ public sealed unsafe class TurnTests
                 walkers[e].Speed(rate);
             }
         }
+    }
+
+    static (bool On, int Amount, int Tick, int Wide)[] Lights(Arm arm, ushort timeline)
+    {
+        using var game = new Game(arm);
+        game.Players.Start(0, timeline);
+        var lights = new (bool On, int Amount, int Tick, int Wide)[Laps + 10];
+        for (var at = 1; at < lights.Length; at++)
+        {
+            game.Step(true);
+            lights[at] = game.LightOf(0);
+        }
+        Assert.Contains(lights, static lit => lit.On);
+        return lights;
+    }
+
+    static int LitBy(ushort timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 3) => -1, (3, 4) or (4, 1) => done + 5, _ => done };
+
+    [Theory]
+    [InlineData(Arm.Packed, 1)]
+    [InlineData(Arm.Packed, 2)]
+    [InlineData(Arm.Packed, 3)]
+    [InlineData(Arm.Packed, 4)]
+    [InlineData(Arm.Packed, 5)]
+    [InlineData(Arm.Plain, 1)]
+    [InlineData(Arm.Plain, 2)]
+    [InlineData(Arm.Plain, 3)]
+    [InlineData(Arm.Plain, 4)]
+    [InlineData(Arm.Plain, 5)]
+    public void AValueThatIsSetWhileAClipIsOnDependsOnlyOnTheTicksThatAreDone(Arm arm, ushort timeline)
+    {
+        var lights = Lights(arm, timeline);
+        var packed = (Lits: false, Glares: false);
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed * 17 + timeline);
+            using var game = new Game(arm);
+            var walkers = new Walker[Rows];
+            for (var e = 0; e < Rows; e++)
+            {
+                walkers[e] = new Walker();
+                game.Players.Start(e, timeline);
+            }
+            var world = true;
+            for (var step = 0; step < 120; step++)
+            {
+                if (step > 0 && random.Next(seed % 4 == 1 ? 1000 : 6) == 0)
+                {
+                    world = !world;
+                    foreach (var walker in walkers) walker.Turn();
+                }
+                for (var e = 0; e < Rows; e++)
+                {
+                    var walker = walkers[e];
+                    if (step > 0 && seed % 4 != 0 && random.Next(9) == 0) Reverse(e);
+                    if (step > 0 && seed % 4 == 2 && random.Next(9) == 0)
+                    {
+                        if (walker.Paused = !walker.Paused) game.Players.Pause(e, Playing(game, e));
+                        else game.Players.Resume(e, Playing(game, e));
+                    }
+                    if (step > 0 && seed % 4 == 3 && random.Next(9) == 0) Speed(e, random.Next(4) switch { 0 => 16, 1 => 8, 2 => 48, _ => random.Next(1, 60) });
+                    if (walker.Next is < 0 or > Laps) Reverse(e);
+                    if (walker.Next is < 0 or > Laps) Speed(e, 16);
+                    if (walker.Next is < 0 or > Laps) Reverse(e);
+                    walker.Step();
+                }
+                game.Step(world);
+                for (var e = 0; e < Rows; e++)
+                    if (LitBy(timeline, walkers[e].Count, walkers[e].CameBack) is >= 0 and var by && lights[by] != game.LightOf(e))
+                        Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} {(walkers[e].CameBack ? "back" : "on")} to {walkers[e].Count} ticks, world {(world ? "forward" : "backward")}: {game.LightOf(e)}, expected {lights[by]}, slot {Show(game, e)}");
+            }
+            packed = (packed.Lits | game.Packed.Lits, packed.Glares | game.Packed.Glares);
+
+            void Reverse(int e)
+            {
+                game.Players.Reverse(e, Playing(game, e), walkers[e].Back = !walkers[e].Back);
+                walkers[e].Turn();
+            }
+
+            void Speed(int e, int rate)
+            {
+                game.Players.SetSpeed(e, Playing(game, e), (ushort)rate);
+                walkers[e].Speed(rate);
+            }
+        }
+        Assert.Equal((arm == Arm.Packed, arm == Arm.Packed), packed);
     }
 
     [Theory]
@@ -704,6 +805,32 @@ public struct TallyMarkTrack : IMarker<TallyMark>
 {
     [Pulse(typeof(TallyMarks), On = ClipEvent.Marker)]
     public static int Mark(in MarkerFrame<TallyMark> frame) => frame.Direction * frame.Marker.Amount;
+}
+
+[TlState]
+public partial struct Lit { public bool On; public int Amount, Tick; }
+
+[TlState]
+public partial struct Glare { public int Wide; }
+
+[TlClip("Turn/Lit")]
+public struct LitClip { public int Amount; }
+
+[TimelineSystemMember(typeof(LitSystem))]
+public struct LitTrack : ITlTrack<LitClip>
+{
+    [Feeds(typeof(While<Lit>))]
+    public static Lit Shine(in TlFrame<LitClip> frame) => new() { On = true, Amount = frame.Clip.Amount % 10, Tick = frame.Tick + 1 };
+
+    [Feeds(typeof(While<Glare>))]
+    public static Glare Blind(in TlFrame<LitClip> frame) => new() { Wide = 100 * frame.Clip.Amount + frame.Tick };
+}
+
+[TimelineSystem]
+public ref partial struct LitSystem
+{
+    public Span<Lit> Lits;
+    public Span<Glare> Glares;
 }
 
 [TimelineSystem]
