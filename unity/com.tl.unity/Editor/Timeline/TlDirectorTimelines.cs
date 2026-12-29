@@ -200,8 +200,15 @@ namespace Tl.Unity.Editor
                 if (timeline == null || !visited.Add(timeline))
                     continue;
                 dependsOn?.Invoke(timeline);
-                if (timeline.markerTrack != null)
-                    dependsOn?.Invoke(timeline.markerTrack);
+                var markerTrack = timeline.markerTrack;
+                if (dependsOn != null && markerTrack != null)
+                {
+                    dependsOn(markerTrack);
+                    if (markerTrack.mutedInHierarchy && timeline.durationMode == TimelineAsset.DurationMode.BasedOnClips)
+                        foreach (var marker in markerTrack.GetMarkers())
+                            if (marker is TlMarker tl)
+                                dependsOn(tl);
+                }
                 var settings = Settings(timeline);
                 if (settings != null)
                 {

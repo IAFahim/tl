@@ -446,7 +446,8 @@ namespace Tl.Unity.Editor
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
             version = version * 31 + (s_Sessions.TryGetValue(director, out var session) ? session.HierarchyVersion : s_HierarchyVersion);
             version = MixTopology(version, director.gameObject);
-            version = version * 31 + TlProjectSettings.instance.TicksPerSecond;
+            var rate = TlProjectSettings.instance.TicksPerSecond;
+            version = version * 31 + rate;
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)
                 version += EditorUtility.GetDirtyCount(also);
@@ -461,7 +462,10 @@ namespace Tl.Unity.Editor
                 {
                     version = version * 31 + markerTrack.GetHashCode();
                     version = version * 31 + EditorUtility.GetDirtyCount(markerTrack);
-                    version = version * 31 + (markerTrack.mutedInHierarchy ? 1 : 0);
+                    var muted = markerTrack.mutedInHierarchy;
+                    version = version * 31 + (muted ? 1 : 0);
+                    if (muted)
+                        version = version * 31 + TlTimelinePacker.MutedGlobalMarkerDuration(timeline, rate);
                 }
                 foreach (var track in timeline.GetOutputTracks())
                 {

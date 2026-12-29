@@ -374,12 +374,8 @@ namespace Tl.Unity.Editor
                 written.Add((typedMarker, data));
                 typed.Duration = Math.Max(typed.Duration, tick + 1);
             }
-            var markerTrack = timeline.markerTrack;
-            if (typed.Duration == 0 && timeline.durationMode == TimelineAsset.DurationMode.BasedOnClips &&
-                markerTrack != null && markerTrack.mutedInHierarchy && !timeline.GetOutputTracks().OfType<TlTrack>().Any())
-                foreach (var marker in markerTrack.GetMarkers().OfType<TlMarker>())
-                    if (marker.Data != null)
-                        typed.Duration = Math.Max(typed.Duration, Ticks(marker.time, tickRate) + 1);
+            if (typed.Duration == 0)
+                typed.Duration = MutedGlobalMarkerDuration(timeline, tickRate);
             if (timeline.durationMode == TimelineAsset.DurationMode.FixedLength && typed.Duration > authoredDuration)
                 Debug.LogWarning($"{name}: Fixed Length cuts Tl Director at tick {authoredDuration}. ECS and export include later content and use {typed.Duration} ticks. Extend Fixed Length to at least {typed.Duration} ticks or move clips and markers inside the cut.", timeline);
             return typed;
@@ -440,6 +436,19 @@ namespace Tl.Unity.Editor
 
         static TimelineHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
 #endif
+
+        internal static uint MutedGlobalMarkerDuration(TimelineAsset timeline, uint tickRate)
+        {
+            var track = timeline.markerTrack;
+            if (track == null || !track.mutedInHierarchy || timeline.durationMode != TimelineAsset.DurationMode.BasedOnClips)
+                return 0;
+            uint duration = 0;
+            var count = track.GetMarkerCount();
+            for (var i = 0; i < count; i++)
+                if (track.GetMarker(i) is TlMarker { Data: not null } marker)
+                    duration = Math.Max(duration, Ticks(marker.time, tickRate) + 1);
+            return duration;
+        }
 
         public static uint Ticks(double seconds, uint tickRate)
         {
