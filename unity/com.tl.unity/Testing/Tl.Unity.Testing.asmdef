@@ -1,0 +1,23 @@
+{
+  "name": "Tl.Unity.Testing",
+  "rootNamespace": "Tl.Testing",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Bake",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Transforms"
+  ],
+  "includePlatforms": ["Editor"],
+  "allowUnsafeCode": true,
+  "autoReferenced": false,
+  "defineConstraints": ["TL_ENTITIES"],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ]
+}

@@ -19,6 +19,8 @@
     <Project Path="extensions/Tl.Rewind/Tl.Rewind.csproj" />
     <Project Path="extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj" />
     <Project Path="extensions/Tl.Rewind.Bench/Tl.Rewind.Bench.csproj" />
+    <Project Path="extensions/Tl.Testing/Tl.Testing.csproj" />
+    <Project Path="extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Runner/Runner.csproj" />
