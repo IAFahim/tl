@@ -207,7 +207,7 @@ namespace Tl.Unity
             var time = source.GetTime();
             if (released != null)
             {
-                released.Settle(releasedAsset != asset || sequence.StartsAt(time));
+                released.Settle(releasedAsset != asset || sequence.StartsAt(time), time);
                 released = null;
             }
             var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
