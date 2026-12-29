@@ -1,8 +1,29 @@
+using System.Text;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
 namespace Tl.Gen.CSharp;
 
 static class GoesBackEmitter
 {
     public const string File = "Tl.EveryClipGoesBack.g.cs";
+
+    public static void Register(IncrementalGeneratorInitializationContext context)
+    {
+        var hasTests = context.SyntaxProvider.CreateSyntaxProvider(static (node, _) => node is AttributeSyntax attribute && IsTest(attribute.Name), static (_, _) => true).Collect().Select(static (tests, _) => tests.Length > 0);
+        context.RegisterSourceOutput(context.CompilationProvider.Combine(hasTests).Select(static (pair, _) => Of(pair.Left, pair.Right)), static (production, source) =>
+        {
+            if (source is not null) production.AddSource(File, SourceText.From(source, new UTF8Encoding(false)));
+        });
+    }
+
+    static bool IsTest(NameSyntax name) => name switch
+    {
+        QualifiedNameSyntax qualified => IsTest(qualified.Right),
+        AliasQualifiedNameSyntax alias => IsTest(alias.Name),
+        SimpleNameSyntax simple => simple.Identifier.ValueText is "Test" or "TestCase" or "TestCaseSource" or "UnityTest" or "Fact" or "Theory" or "TestMethod" or "DataTestMethod",
+        _ => false,
+    };
 
     static readonly (string Marker, string Class, string Method, string Cases)[] Frameworks =
     [
@@ -18,10 +39,10 @@ static class GoesBackEmitter
         ("Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute", "[global::Microsoft.VisualStudio.TestTools.UnitTesting.TestClass]", "[global::Microsoft.VisualStudio.TestTools.UnitTesting.TestMethod]"),
     ];
 
-    public static string? Of(Compilation compilation)
+    static string? Of(Compilation compilation, bool hasTests)
     {
         var rules = compilation.GetTypeByMetadataName("Tl.Testing.GoesBack");
-        if (rules is null) return UsesTl(compilation) && !IsTlsOwn(compilation) ? Refusal(compilation) : null;
+        if (rules is null) return hasTests && UsesTl(compilation) && !IsTlsOwn(compilation) ? Refusal(compilation) : null;
         if (SymbolEqualityComparer.Default.Equals(rules.ContainingAssembly, compilation.Assembly)) return null;
         var libraries = string.Concat(compilation.SourceModule.ReferencedAssemblySymbols.Where(static one => one.Modules.Any(static module => module.ReferencedAssemblies.Any(static name => name.Name == "Tl.Core"))).Select(static one => $", \"{one.Name}\""));
         foreach (var (marker, onClass, onMethod, cases) in Frameworks)

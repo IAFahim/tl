@@ -12,6 +12,8 @@ public sealed class GoesBackTests
         [TlClip("Push")] public struct PushClip { public float X; }
         """;
 
+    const string Test = "public class GameTests { [Xunit.Fact] public void Runs() { } }";
+
     const string Rules = "namespace Tl.Testing; public static class GoesBack;";
 
     static CSharpCompilation Compile(string name, string text, params MetadataReference[] others)
@@ -28,10 +30,10 @@ public sealed class GoesBackTests
         return MetadataReference.CreateFromImage(image.ToArray());
     }
 
-    static string? Added(params MetadataReference[] others) => AddedTo("Game.Tests", others);
+    static string? Added(params MetadataReference[] others) => AddedTo("Game.Tests", Test, others);
 
-    static string? AddedTo(string project, params MetadataReference[] others)
-        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile(project, "", others)).GetRunResult()
+    static string? AddedTo(string project, string text, params MetadataReference[] others)
+        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile(project, text, others)).GetRunResult()
             .GeneratedTrees.SingleOrDefault(static tree => tree.FilePath.EndsWith(GoesBackEmitter.File, StringComparison.Ordinal))?.ToString();
 
     [Fact]
@@ -54,5 +56,8 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void TlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Built("Quiet.Clips", Library)));
+    public void TlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Test, Built("Quiet.Clips", Library)));
+
+    [Fact]
+    public void ALibraryThatOnlySeesTheTestFrameworkIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Quiet.Clips", Library)));
 }

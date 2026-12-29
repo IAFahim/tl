@@ -55,10 +55,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Warnings");
         Register(context, warnings);
-        context.RegisterSourceOutput(context.CompilationProvider.Select(static (compilation, _) => GoesBackEmitter.Of(compilation)), static (production, source) =>
-        {
-            if (source is not null) production.AddSource(GoesBackEmitter.File, SourceText.From(source, new UTF8Encoding(false)));
-        });
+        GoesBackEmitter.Register(context);
     }
 
     static string Base(TypeSyntax type) => type switch
