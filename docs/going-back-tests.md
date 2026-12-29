@@ -51,7 +51,7 @@ Nothing proves that HealClip goes back. Add this to a test class that can see Tl
 
 ## Clips that set a value
 
-A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
+A clip that adds goes back when it multiplies by `frame.Direction`. A clip that sets a value on each tick forgets what was there before, and holds still for one step at a turn. [Backward play](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#backward-play) explains both. Such a clip fails here. The [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) brings its old values back, but backward play can't. To pass, let the clip remember the old value, or add the difference since the last tick.
 
 ## What it plays
 
@@ -61,7 +61,7 @@ For each sample:
 2. Forward again and back again. The second time has to look like the first.
 3. Forward to every tick and back from there, so also a turn in the middle of the clip and on its first and last tick.
 4. The same at 30 ticks a second, in a loop, at half speed, at 2.5 times the speed, and with the clip twice, two ticks apart.
-5. With a [rewind buffer](rewind.md): to every tick, and playing on from the middle and from the start.
+5. With a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md): to every tick, and playing on from the middle and from the start.
 
 After every tick it compares the game with what it was the first time. The comparison is exact: a fraction that differs in its last digit counts as different.
 
@@ -79,11 +79,10 @@ It can't see what isn't in the game's data: a file, a sound, a static field, a `
 
 ## In .NET
 
-The library is `extensions/Tl.Testing` in this repository. It isn't on NuGet yet, so your clips and your tests have to use tl from a clone of this repository. Add both lines to the test project, with the path to your clone:
+The library is the package `Tl.Testing`, from version 5.1.0 on. Add it to your test project, in the same version as your other tl packages:
 
-```xml
-<ProjectReference Include="..\tl\extensions\Tl.Testing\Tl.Testing.csproj" />
-<ProjectReference Include="..\tl\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" AdditionalProperties="TargetFramework=netstandard2.0" />
+```
+dotnet add package Tl.Testing
 ```
 
 xUnit, NUnit and MSTest work.
