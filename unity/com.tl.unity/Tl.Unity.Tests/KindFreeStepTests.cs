@@ -88,9 +88,16 @@ namespace Tl.Unity.Tests
         public void ResetPurgesEarlierClosureRecordsOfOnlyTheReusedKindFreeRow(bool stopBeforeReset, bool reset, bool closeNew)
         {
             _entities.AddBuffer<ClosedPlayback>(_library);
-            var first = _row;
-            var reused = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest));
-            var last = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest));
+            var rows = new[]
+            {
+                _row,
+                _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest)),
+                _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest)),
+            };
+            Array.Sort(rows, (left, right) => left.Index.CompareTo(right.Index));
+            var first = rows[0];
+            var reused = rows[1];
+            var last = rows[2];
             Assert.That(first.Index, Is.LessThan(reused.Index));
             Assert.That(reused.Index, Is.LessThan(last.Index));
 
