@@ -53,6 +53,15 @@ internal unsafe struct Motion
     [MethodImpl(AggressiveInlining)]
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
+    internal readonly Playback Seen(KindPlan* plan, in Playback s, out bool stays)
+    {
+        var seen = s;
+        var owes = PlaybackRules.Owing(in s);
+        stays = plan->Sets && !owes && (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && s.Tick == 0 && Facts[s.Timeline - 1].Loop == 0;
+        if (stays || plan->Sets && owes) seen.Flags ^= Reverse;
+        return seen;
+    }
+
     internal readonly bool Locate(in Playback s, long crossing, out Piece place)
     {
         fixed (Piece* at = &place)
@@ -192,11 +201,11 @@ internal unsafe struct Motion
         if (s.Rate != 0) s.Phase = (byte)(s.Phase & 64 | s.Phase + s.Rate * ticks & 15);
     }
 
-    internal static int Due(in Playback s, bool returns)
+    internal static int Due(in Playback s)
     {
         if (s.Timeline == 0) return 0;
         if ((s.Flags & (StartPending | Ended)) == StartPending || (s.Flags & (ReenterPending | Began)) == ReenterPending || PlaybackRules.Resumes(s.Flags, true)) return 1;
-        var owes = (s.Phase & PlaybackRules.Owes) != 0;
-        return Moves(s.Flags) && (owes || returns && (s.Flags & Reverse) != 0) ? (int)Math.Min(TickOf(in s, owes ? 1 : s.Tick + 1L), int.MaxValue) : 0;
+        var owes = PlaybackRules.Owing(in s);
+        return Moves(s.Flags) && (owes || (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState)) ? (int)Math.Min(TickOf(in s, owes ? 1 : Math.Max(1, (int)s.Tick)), int.MaxValue) : 0;
     }
 }
