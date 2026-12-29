@@ -158,6 +158,35 @@ public sealed class KindEmissionTests
         Rejects("public struct Unseen { public int Q; } [TimelineKind] public struct K { " + body + " public static void Idle(ref Unseen u) { } }", "TLGEN105", "fits no system");
     }
 
+    [Theory]
+    [InlineData("m.X += t;")]
+    [InlineData("m.X -= t;")]
+    [InlineData("m.X *= t;")]
+    [InlineData("m.X++;")]
+    [InlineData("--m.X;")]
+    [InlineData("m.X = m.X + t;")]
+    [InlineData("m.X = t - m.X;")]
+    [InlineData("m.X = m.X + t + 1;")]
+    [InlineData("if (t > 1) { m.X += t; }")]
+    [InlineData("m.X += t; m.X = 1;")]
+    [InlineData("m.X = 0; } public static void Idle(ref M m) { m.X -= 1;")]
+    public void AKindThatSetsMayNotKeepWhatItHeld(string apply)
+        => Rejects("[TimelineKind(Sets = true)] public struct K { public static void Combine(ref float t, in float n) => t = n; public static void Apply(in float t, ref M m) { " + apply + " } }", "TLGEN118", "'m.X' depends on the value it had before");
+
+    [Theory]
+    [InlineData("m.X = t;")]
+    [InlineData("m.X = t; m.X += 1; m.X *= 2;")]
+    [InlineData("m.X = 1 + t;")]
+    [InlineData("if (m.X != t) m.X = t;")]
+    [InlineData("var x = t; x += 1; m.X = x;")]
+    [InlineData("m = new M { X = t }; m.X++;")]
+    public void AKindThatSetsMayDoAnythingWithTheNewValue(string apply)
+    {
+        const string feeder = "public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K))] public static float E(in Frame<Tr, Cl> f) => 1; }";
+        var emitted = SystemGeneration.Emit(Compile(Prelude + "[TimelineKind(Sets = true)] public struct K { public static void Combine(ref float t, in float n) => t = n; public static void Apply(in float t, ref M m) { " + apply + " } }" + feeder + "\n}\n"), "Sets");
+        Assert.True(emitted.Diagnostics.Count == 0, string.Join("\n", emitted.Diagnostics.Select(static d => d.ToString())));
+    }
+
     [Fact]
     public void FeederDeclarationsFailWithTheConsumerMethodAndTheRepairNamed()
     {

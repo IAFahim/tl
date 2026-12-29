@@ -414,6 +414,11 @@ internal static partial class SystemReader
         }
         List<ConsumerParam>? idleParams = null;
         var idle = ApplyLike(type, "Idle");
+        if (sets && (Keeps(apply) ?? Keeps(idle)) is { } kept)
+        {
+            Error(diagnostics, site, "TLGEN118", $"Kind '{name}' declares Sets, but '{kept}' depends on the value it had before, so it can't go back. Set it from the total alone, or take Sets away and multiply by frame.Direction in the clip.");
+            return null;
+        }
         if (idle is not null)
         {
             if (group.Length > 0 || NamedInt(attribute, "Accepts") == 1)
@@ -425,6 +430,26 @@ internal static partial class SystemReader
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
         return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Sets = sets, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+    }
+
+    static string? Keeps(IMethodSymbol? method)
+    {
+        var set = new List<string>();
+        foreach (var node in method?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax().DescendantNodes() ?? [])
+        {
+            var (target, right) = node switch
+            {
+                AssignmentExpressionSyntax a => (a.Left, a.IsKind(SyntaxKind.SimpleAssignmentExpression) ? a.Right : null),
+                PrefixUnaryExpressionSyntax p when p.IsKind(SyntaxKind.PreIncrementExpression) || p.IsKind(SyntaxKind.PreDecrementExpression) => (p.Operand, null),
+                PostfixUnaryExpressionSyntax p when p.IsKind(SyntaxKind.PostIncrementExpression) || p.IsKind(SyntaxKind.PostDecrementExpression) => (p.Operand, null),
+                _ => default((ExpressionSyntax?, ExpressionSyntax?)),
+            };
+            var path = target?.ToString() ?? "";
+            if (!method!.Parameters.Any(p => p.RefKind == RefKind.Ref && (path == p.Name || path.StartsWith(p.Name + ".", StringComparison.Ordinal))) || set.Any(s => path == s || path.StartsWith(s + ".", StringComparison.Ordinal))) continue;
+            if (right is null || (right.IsKind(SyntaxKind.AddExpression) || right.IsKind(SyntaxKind.SubtractExpression)) && right.DescendantNodes().Any(n => n.ToString() == path)) return path;
+            set.Add(path);
+        }
+        return null;
     }
 
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
