@@ -149,7 +149,9 @@ static void Beeps(Stage stage) => stage.Play(new BeepClip { Code = 3 });
 
 In Unity, the same clip uses `typeof(TimelineEvent<Beep>)` in the sample.
 
-The proof needs an additional forward event of the named type on the player, compared with the same sample played without the named clip. An existing buffer entry or a matching event from a neighbor or another clip cannot supply that proof. The declared events must stay quiet during backward play and history seeks. They can be raised again when the timeline actually plays forward.
+The full sample must deliver more forward events of the declared type on the player than the sample without the named clip or marker. A second check plays only instances of the named type and requires a fresh player delivery there too. Seed any inputs the emitter needs in `Stage` so it runs in that check. Setup deliveries are discarded. The check isolates other timeline types. It observes player deliveries, so use a setup where automatic host systems leave the declared event to the code under test.
+
+The declared events must stay quiet during backward play and history seeks. They can be raised again when the timeline actually plays forward.
 
 Event output is observed separately from the world state. If the clip also changes values or spawns entities, the normal comparisons still cover those changes. The .NET rehearsal observes the generated automatic systems. A sample that replaces them with `EachTick` cannot use that observer.
 

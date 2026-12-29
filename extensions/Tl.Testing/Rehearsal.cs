@@ -21,12 +21,12 @@ sealed class Rehearsal : IDisposable
     RewindBuffer? buffer;
     long recorded;
 
-    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies, Type[] events, Type? omit = null)
+    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null)
     {
         play(stage);
         stage.Repeat(copies);
         var used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
-        world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, omit));
+        world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep));
         players = new PlaybackTable(stage.Capacity);
         kinds = new KindStore(world, players);
         sample = world.Find(Name);
@@ -105,10 +105,10 @@ sealed class Rehearsal : IDisposable
         world.Dispose();
     }
 
-    byte[] Bake(Assembly[] used, uint rate, uint duration, bool loops, Type? omit)
+    byte[] Bake(Assembly[] used, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
     {
         var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
-        GoesBack.Fill(timeline, stage, omit);
+        GoesBack.Fill(timeline, stage, keep);
         var tlb = LibraryBake.BakeTyped(timeline, LibraryBake.Manifest([Name], [], rate));
         var part = new LibraryPart { Name = Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(Name, tlb, LibraryBake.Kinds(used)) };
         return LibraryAssembler.Assemble([part], rate, LibrarySettings.Default);

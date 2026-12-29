@@ -31,7 +31,7 @@ namespace Tl.Testing
         TlRewindBuffer buffer;
         long recorded;
 
-        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Type? omit = null)
+        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null)
         {
             step = 1f / rate;
             world = new World("Tl goes back");
@@ -45,7 +45,7 @@ namespace Tl.Testing
                 sample(stage);
                 foreach (var entity in Everything()) cast.Names.Add(entity, manager.GetName(entity));
                 stage.Repeat(copies);
-                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, omit);
+                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
                 library.Publish(manager);
                 DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray());
                 simulation = world.GetExistingSystemManaged<SimulationSystemGroup>();
@@ -160,10 +160,10 @@ namespace Tl.Testing
             return all.ToArray();
         }
 
-        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Type? omit)
+        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
         {
             var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
-            GoesBack.Fill(timeline, stage, omit);
+            GoesBack.Fill(timeline, stage, keep);
             var manifest = LibraryBake.Manifest(new List<string> { Name }, new List<string>(), rate);
             var tlb = LibraryBake.BakeTyped(timeline, manifest);
             var kinds = LibraryBake.Kinds(Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly)));

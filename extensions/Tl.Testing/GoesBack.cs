@@ -12,6 +12,7 @@ namespace Tl.Testing
     {
         const string EveryClipHasAProof = "every clip has a proof";
         const int MostReported = 3;
+        const BindingFlags DeclaredStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         public static IReadOnlyList<string> Cases(Assembly tests)
             => new[] { EveryClipHasAProof }.Concat(Samples(tests).Select(NameOf)).ToList();
@@ -30,7 +31,7 @@ namespace Tl.Testing
         public static IReadOnlyList<string> Check(Action<Stage> sample, GoesBackAttribute proof)
         {
             var found = new List<string>();
-            if (proof.Mode != GoesBackMode.Directional && proof.Mode != GoesBackMode.Recorded)
+            if (proof.Mode is not (GoesBackMode.Directional or GoesBackMode.Recorded))
             {
                 found.Add($"{proof.Clip.Name}: unknown GoesBack mode {proof.Mode}");
                 return found;
@@ -53,7 +54,7 @@ namespace Tl.Testing
         }
 
         public static IReadOnlyList<MethodInfo> Samples(Assembly tests)
-            => tests.GetTypes().SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            => tests.GetTypes().SelectMany(type => type.GetMethods(DeclaredStatic))
                 .Where(method => method.IsDefined(typeof(GoesBackAttribute))).ToList();
 
         public static IReadOnlyList<Type> NeedsProof(Assembly library)
@@ -65,7 +66,7 @@ namespace Tl.Testing
             {
                 var plays = type.GetInterfaces().Where(IsPlayed).Select(one => one.GenericTypeArguments[one.GenericTypeArguments.Length - 1]).Where(one => !one.IsGenericParameter).ToList();
                 needed.UnionWith(plays);
-                foreach (var method in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                foreach (var method in type.GetMethods(DeclaredStatic))
                 {
                     foreach (var feeds in method.GetCustomAttributes<FeedsAttribute>()) fed.Add(feeds.Kind);
                     foreach (var pulse in method.GetCustomAttributes<PulseAttribute>()) fed.Add(pulse.Kind);
@@ -91,26 +92,19 @@ namespace Tl.Testing
 
         static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
 
-        internal static void Fill(TypedTimeline timeline, Stage stage, Type? omit)
+        internal static void Fill(TypedTimeline timeline, Stage stage, Func<Type, bool>? keep)
         {
             foreach (var track in stage.Tracks)
             {
-                if (!track.Clips.Any(clip => clip.Type == omit))
+                var clip = track.Clips[0];
+                if (keep == null || keep(clip.Type)) timeline.Tracks.Add(track);
+                else timeline.Tracks.Add(new TypedTrack
                 {
-                    timeline.Tracks.Add(track);
-                    continue;
-                }
-                var rest = new TypedTrack { Name = track.Name, Type = track.Type, Data = track.Data };
-                rest.Clips.AddRange(track.Clips.Where(clip => clip.Type != omit));
-                if (rest.Clips.Count == 0)
-                {
-                    rest.Type = typeof(TlNoSettings<Silent>);
-                    rest.Data = null;
-                    rest.Clips.AddRange(track.Clips.Select(clip => new TypedClip { Type = typeof(Silent), Start = clip.Start, End = clip.End }));
-                }
-                timeline.Tracks.Add(rest);
+                    Type = typeof(TlNoSettings<Silent>),
+                    Clips = { new() { Type = typeof(Silent), Start = clip.Start, End = clip.End } }
+                });
             }
-            timeline.Markers.AddRange(stage.Markers.Where(marker => marker.Type != omit));
+            timeline.Markers.AddRange(stage.Markers.Where(marker => keep == null || keep(marker.Type)));
         }
 
         struct Silent { }
@@ -129,15 +123,26 @@ namespace Tl.Testing
                 problems.Add("an additional forward event cannot be observed through Stage.EachTick");
                 return;
             }
-            using var omitted = new Rehearsal(sample, rate, false, copies, events, proof.Clip);
-            var other = new long[events.Length];
-            for (var step = 0; step < steps; step++)
-            {
-                omitted.Step();
-                Tally(other, omitted);
-            }
+            var other = Count(type => type != proof.Clip);
+            var alone = Count(type => type == proof.Clip);
             for (var i = 0; i < events.Length; i++)
-                if (raised[i] <= other[i]) problems.Add($"{events[i].GenericTypeArguments[0].Name} did not raise an additional forward event for the player");
+            {
+                var name = events[i].GenericTypeArguments[0].Name;
+                if (raised[i] <= other[i]) problems.Add($"{name} did not raise an additional forward event");
+                else if (alone[i] == 0) problems.Add($"{name} was raised only alongside other timeline types");
+            }
+
+            long[] Count(Func<Type, bool> keep)
+            {
+                using var run = new Rehearsal(sample, rate, false, copies, events, keep);
+                var counts = new long[events.Length];
+                for (var step = 0; step < steps; step++)
+                {
+                    run.Step();
+                    Tally(counts, run);
+                }
+                return counts;
+            }
         }
 
         static void NoEvents(Rehearsal play, Type[] events, string when, List<string> problems)
@@ -149,16 +154,9 @@ namespace Tl.Testing
         static void Backward(Action<Stage> sample, GoesBackAttribute proof, List<string> found, Type[] events, string how, uint rate = 60, bool loops = false, int copies = 1, int speed = 16, bool isFirst = false)
         {
             using var play = new Rehearsal(sample, rate, loops, copies, events);
-            var raised = isFirst && events.Length != 0 ? new long[events.Length] : Array.Empty<long>();
+            var raised = isFirst ? new long[events.Length] : Array.Empty<long>();
             var steps = loops ? (play.End + 2) * 5 / 2 : Math.Max(proof.Ticks, play.End + 3);
-            var seen = new List<WorldState> { play.Look() };
-            for (var i = 0; i < steps; i++)
-            {
-                play.Step();
-                Tally(raised, play);
-                seen.Add(play.Look());
-                if (i == 0 && speed != 16) play.SetSpeed(speed);
-            }
+            var seen = Capture(play, raised, steps, speed);
             var problems = new List<string>();
             if (isFirst)
             {
@@ -182,6 +180,19 @@ namespace Tl.Testing
             Report(proof, found, how, problems);
         }
 
+        static List<WorldState> Capture(Rehearsal play, long[] raised, int steps, int speed = 16)
+        {
+            var seen = new List<WorldState> { play.Look() };
+            for (var i = 0; i < steps; i++)
+            {
+                play.Step();
+                Tally(raised, play);
+                seen.Add(play.Look());
+                if (i == 0 && speed != 16) play.SetSpeed(speed);
+            }
+            return seen;
+        }
+
         static void Walk(Rehearsal play, List<WorldState> seen, Type[] events, int from, int to, List<string> problems)
         {
             var isForward = to > from;
@@ -197,8 +208,8 @@ namespace Tl.Testing
         static void Rewound(Action<Stage> sample, GoesBackAttribute proof, List<string> found, Type[] events, uint rate = 60, int copies = 1)
         {
             using var play = new Rehearsal(sample, rate, false, copies, events);
-            var raised = proof.Mode == GoesBackMode.Recorded && events.Length != 0 ? new long[events.Length] : Array.Empty<long>();
             var recorded = proof.Mode == GoesBackMode.Recorded;
+            var raised = recorded ? new long[events.Length] : Array.Empty<long>();
             var how = recorded ? $"with recorded rewind at {rate} ticks a second" : "with the rewind buffer";
             var problems = new List<string>();
             if (recorded && !play.PlaysClip(proof.Clip))
@@ -209,13 +220,7 @@ namespace Tl.Testing
             }
             var steps = Math.Max(proof.Ticks, play.End + 3);
             play.Record(steps + 10);
-            var seen = new List<WorldState> { play.Look() };
-            for (var i = 0; i < steps; i++)
-            {
-                play.Step();
-                Tally(raised, play);
-                seen.Add(play.Look());
-            }
+            var seen = Capture(play, raised, steps);
             if (recorded)
             {
                 ProveEvents(sample, proof, events, raised, play, rate, copies, steps, problems);
