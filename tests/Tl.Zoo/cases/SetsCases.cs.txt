@@ -1,0 +1,109 @@
+using Microsoft.CodeAnalysis;
+using Tl.Gen.CSharp;
+using Tl.Gen.CSharp.Analysis;
+using Xunit;
+using Xunit.Abstractions;
+namespace Tl.Systems.Tests;
+public sealed class ZCases(ITestOutputHelper o)
+{
+    const string Prelude = """
+        using System;
+        using Tl;
+        namespace T
+        {
+        public struct P { public float X, Y; public static P operator *(P a, float s) => new P { X = a.X * s, Y = a.Y * s }; public static P operator +(P a, P b) => new P { X = a.X + b.X, Y = a.Y + b.Y }; }
+        public unsafe struct M { public float X, Y; public P At; public int N; public byte B; public bool On; public fixed int Slots[4]; public void Add(float t) => X += t; public void Put(float t) => X = t;
+            public static M operator +(M a, M b) => new M { X = a.X + b.X }; }
+        public struct V { public float X; public P At; public M m; public int N; }
+        public struct Meter { public int Lit; }
+        public struct Cl { public float V; }
+        public struct Tr : IBlend<Cl> { public void Blend(in Cl a, in Cl b, float t, out Cl r) => r = a; }
+        [TimelineSystem] public ref partial struct S { public Span<M> M; public ref Meter Meter; }
+        """;
+    [Fact] public void All()
+    {
+        var right = new (string What, string Body, string? Extra)[]
+        {
+            ("plain", "m.X = t.X;", null),
+            ("tuple, then scale", "(m.X, m.Y) = (t.X, t.X); m.X *= 2;", null),
+            ("tuple alone", "(m.X, m.Y) = (t.X, t.X);", null),
+            ("parts set, then whole scaled", "m.At.X = t.X; m.At.Y = t.X; m.At *= 2;", null),
+            ("out argument, then scale", "Fill(t.X, out m.X); m.X *= 2;", "static void Fill(float a, out float b) => b = a;"),
+            ("SinCos, then scale", "Two(t.X, out m.X, out m.Y); m.X *= 2; m.Y *= 2;", "static void Two(float a, out float b, out float c) { b = a; c = a; }"),
+            ("reset by method, then add", "Clear(ref m); m.X += t.X;", "static void Clear(ref M m) => m = default;"),
+            ("member method sets, then add", "m.Put(0); m.X += t.X;", null),
+            ("ref local sets, then add by name", "ref var x = ref m.X; x = t.X; m.X += 1;", null),
+            ("array cleared with i, filled with j", "for (var i = 0; i < 4; i++) m.Slots[i] = 0; for (var j = 0; j < 4; j++) m.Slots[j] += t.N;", null),
+            ("array cleared and filled with i", "for (var i = 0; i < 4; i++) m.Slots[i] = 0; for (var i = 0; i < 4; i++) m.Slots[i] += t.N;", null),
+            ("same name in the total: m = t.m + other", "m = t.m + new M();", null),
+            ("same name in the total, one field deep", "m.At = t.At + new P();", null),
+            ("both branches set, then add", "if (t.X > 0) m.X = t.X; else m.X = 0; m.X += 1;", null),
+            ("only when it changes", "if (m.X != t.X) m.X = t.X;", null),
+            ("with, one field", "m = m with { X = t.X };", null),
+            ("new, other field kept", "m = new M { X = t.X, Y = m.Y };", null),
+            ("counts in a context", "m.X = t.X; meter.Lit++;", "METER"),
+            ("chained", "m.X = m.Y = t.X; m.Y += 1;", null),
+            ("sum over a loop from zero", "m.X = 0; for (var i = 0; i < 3; i++) m.X += t.X;", null),
+            ("LoadKind of studio", "m.X = t.X; m.At = t.At;", null),
+            ("cleared field by field with default", "m.X = default; m.At = default; m.At.X += t.X;", null),
+            ("own bits: x &= ~mask; x |= t", "m.N &= ~3; m.N |= t.N & 3;", null),
+            ("own bit: x &= ~bit; if (t) x |= bit", "m.N &= ~4; if (t.N > 0) m.N |= 4;", null),
+            ("own bits: x = (x & ~mask) | t", "m.N = (m.N & ~3) | (t.N & 3);", null),
+            ("own bits with a shift", "m.N = (m.N & ~(3 << 2)) | (t.N << 2);", null),
+            ("Idle clears its bits: x &= ~mask", "m.N = (m.N & ~3) | (t.N & 3);", "IDLE"),
+            ("OptionsKind of studio", "m.At = t.At;", null),
+            ("AbilityKind of studio", "m.At = t.At; if (t.N == 0) return; m.At.X = t.At.X * 2 + 1;", null),
+            ("sum of other columns' parts", "m.X = t.X + m.Y;", null),
+            ("clamped total", "m.X = Math.Clamp(t.X + 1, 0, 100);", null),
+            ("cast total", "m.B = (byte)(t.N + 1);", null),
+            ("with, plus another field kept", "m = m with { X = t.X + m.Y };", null),
+            ("new, plus another field kept", "m = new M { X = t.X + m.Y, Y = m.Y };", null),
+            ("vector from the total plus the other axis", "m.At = new P { X = t.X + m.At.Y, Y = m.At.Y };", null),
+            ("own bits, total plus one", "m.N = (m.N & ~3) | ((t.N + 1) & 3);", null),
+            ("clamp of the total between fields", "m.X = Math.Clamp(t.X + m.Y, m.At.X - 1, m.At.X + 1);", null),
+            ("discard read", "_ = m.X; m.X = t.X;", null),
+        };
+        var wrong = new (string What, string Body, string? Extra)[]
+        {
+            ("+=", "m.X += t.X;", null), ("++", "m.N++;", null), ("x = x + t", "m.X = m.X + t.X;", null), ("x = t + x", "m.X = t.X + m.X;", null),
+            ("x = (x + t)", "m.X = (m.X + t.X);", null),
+            ("cast: x = (byte)(x + t)", "m.B = (byte)(m.B + t.N);", null),
+            ("clamp: x = Math.Min(x + t, 100)", "m.X = Math.Min(m.X + t.X, 100);", null),
+            ("clamp: x = Math.Clamp(x - t, 0, 100)", "m.X = Math.Clamp(m.X - t.X, 0, 100);", null),
+            ("clamp after: x += t; x = min", "m.X += t.X; m.X = Math.Min(m.X, 100);", null),
+            ("choice: x = on ? x + t : x", "m.X = t.N > 0 ? m.X + t.X : m.X;", null),
+            ("x = x * t", "m.X = m.X * t.X;", null),
+            ("with { X = m.X + t }", "m = m with { X = m.X + t.X };", null),
+            ("new M { X = m.X + t }", "m = new M { X = m.X + t.X };", null),
+            ("tuple (x, y) = (x + t, y + t)", "(m.X, m.Y) = (m.X + t.X, m.Y + t.X);", null),
+            ("ref local x += t", "ref var x = ref m.X; x += t.X;", null),
+            ("ref local whole", "ref var s = ref m; s.X += t.X;", null),
+            ("by local copy", "var old = m.X; m.X = old + t.X;", null),
+            ("method of the struct m.Add(t)", "m.Add(t.X);", null),
+            ("helper Add(ref m.X, t)", "Add(ref m.X, t.X);", "static void Add(ref float a, float b) => a += b;"),
+            ("branch: if (reset) x = 0; x += t", "if (t.N > 0) m.X = 0; m.X += t.X;", null),
+            ("branch: if (a) x = t; else x += t", "if (t.N > 0) m.X = t.X; else m.X += t.X;", null),
+            ("ease: x += (t - x) * 0.5f", "m.X += (t.X - m.X) * 0.5f;", null),
+            ("ease: x = x + (t - x) * 0.5f", "m.X = m.X + (t.X - m.X) * 0.5f;", null),
+            ("ease: x = Lerp(x, t, 0.5f)", "m.X = float.Lerp(m.X, t.X, 0.5f);", null),
+            ("running maximum", "m.X = Math.Max(m.X, t.X);", null),
+            ("toggle: on = !on", "m.On = !m.On;", null),
+            ("x |= t", "m.N |= t.N;", null), ("x = x | t", "m.N = m.N | t.N;", null),
+        };
+        foreach (var (title, cases, good) in new[] { ("RIGHT KINDS", right, true), ("WRONG KINDS", wrong, false) })
+        {
+            o.WriteLine("## " + title);
+            foreach (var (what, body, extra) in cases)
+            {
+                var meter = extra == "METER";
+                string Kind(string sets) => $"[TimelineKind({sets})] public struct K {{ public static void Combine(ref V t, in V n) => t = n; public static unsafe void Apply(in V t, ref M m{(meter ? ", ref Meter meter" : "")}) {{ {body} }} {(meter || extra == "IDLE" ? "" : extra)} public static void Idle(ref M m) => {(extra == "IDLE" ? "m.N &= ~3" : "m = default")}; }} public struct C : ITrack<Tr, Cl> {{ [Feeds(typeof(K))] public static V E(in Frame<Tr, Cl> f) => default; }}";
+                var c = KindEmissionTests.Compile(Prelude + Kind("Sets = true") + "\n}\n");
+                var plain = SystemGeneration.Emit(KindEmissionTests.Compile(Prelude + Kind("Order = 0") + "\n}\n"), "Z").Diagnostics;
+                var broken = c.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error && d.Id is not ("CS0246" or "CS0103" or "CS0234")).Select(d => d.Id + " " + d.GetMessage()).Take(2).ToList();
+                var said = SystemGeneration.Emit(c, "Z").Diagnostics;
+                var refused = said.Any(d => d.Code == "TLGEN118");
+                o.WriteLine($"{(refused == good ? "!!" : "  ")} {(refused ? "refused" : "builds "),-8} {what}{(refused ? "   [" + said.First(d => d.Code == "TLGEN118").Message.Split("but ")[^1].Split(" depends")[0] + "]" : "")}{(broken.Count > 0 ? "   C# ERROR " + string.Join("; ", broken) : "")}{(plain.Count > 0 ? "   without Sets: " + plain[0].Code + " " + plain[0].Message : "")}{(said.Any(d => d.Code != "TLGEN118") ? "   also " + said.First(d => d.Code != "TLGEN118").Message : "")}");
+            }
+        }
+    }
+}

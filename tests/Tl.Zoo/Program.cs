@@ -21,6 +21,10 @@ namespace Zoo
     [TlState] public partial struct Shared { public int Now, Sum; }
     [TlState] public partial struct Wrong { public int V; }
     [TlState] public partial struct Mild { public int V; }
+    [TlState] public partial struct Lit { public int V; public float F; }
+    [TlState] public partial struct Stood { public int V; public float F; }
+    [TlState] public partial struct Bits { public int V; }
+    [TlKind(Sets = true)] public struct BitsKind { public static void Combine(ref int t, in int n) => t |= n; public static void Apply(in int t, ref Bits c) { ref var v = ref c.V; v &= ~255; v |= t & 255; } public static void Idle(ref Bits c) { ref var v = ref c.V; v &= ~255; } }
     public struct Pair { public int V; public float F; }
     public struct Ranked { public int V; public int Rank; }
     public struct Long { public long V; }
@@ -40,8 +44,8 @@ namespace Zoo
     [TlKind(Sets = true, Order = 1)] public struct EarKind { public static void Combine(ref int t, in int n) => t = System.Math.Max(t, n); public static void Apply(in int t, ref Ear c, in Total total) => c.V = t * 3 + total.V; public static void Idle(ref Ear c, in Total total) => c.V = -total.V; }
     [TlKind(Sets = true)] public struct NowKind { public static void Combine(ref int t, in int n) => t = System.Math.Min(t, n); public static void Apply(in int t, ref Shared c) => c.Now = t; public static void Idle(ref Shared c) => c.Now = 7; }
     [TlKind] public struct AddKind { public static void Combine(ref int t, in int n) => t += n; public static void Apply(in int t, ref Shared c) => c.Sum += t; }
-    [TlKind(Sets = true)] public struct WrongKind { public static void Combine(ref int t, in int n) => t += n; public static void Apply(in int t, ref Wrong c) => c.V += t; }
-    [TlKind(Sets = true)] public struct MildKind { public static void Combine(ref int t, in int n) => t += n; public static void Apply(in int t, ref Mild c) { if (t % 3 != 0) c.V = t; } public static void Idle(ref Mild c) => c.V /= 2; }
+    [TlKind(Sets = true)] public struct WrongKind { public static void Combine(ref int t, in int n) => t += n; public static void Apply(in int t, ref Wrong c) => c.V = System.Math.Min(c.V + t, 1 << 30); }
+    [TlKind(Sets = true)] public struct MildKind { public static void Combine(ref int t, in int n) => t += n; public static void Apply(in int t, ref Mild c) { if (t % 3 != 0) c.V = t; } public static void Idle(ref Mild c) => c.V = c.V / 2; }
 
     public struct ZClip : IBlend<ZClip>
     {
@@ -69,10 +73,13 @@ namespace Zoo
         [Feeds(typeof(NowKind))] public static int L(in TlFrame<ZClip> f) => f.Clip.N * 64 + f.Tick;
         [Feeds(typeof(AddKind))] public static int M(in TlFrame<ZClip> f) => f.Direction * (f.Clip.N + f.Tick);
         [Feeds(typeof(WrongKind))] public static int N(in TlFrame<ZClip> f) => f.Direction * (f.Clip.N + f.Tick);
+        [Feeds(typeof(While<Lit>))] public static Lit P(in TlFrame<ZClip> f) => new() { V = f.Clip.N * 4096 + f.Tick * 64 + f.WithinClip % 64, F = f.Clip.F + f.Progress };
+        [Feeds(typeof(Set<Stood>))] public static Stood Q(in TlFrame<ZClip> f) => new() { V = f.Clip.N * 4096 + f.Tick * 64 + f.WithinClip % 64, F = f.Clip.F + f.Progress };
+        [Feeds(typeof(BitsKind))] public static int R(in TlFrame<ZClip> f) => f.Clip.N + f.Tick;
         [Feeds(typeof(MildKind))] public static int O(in TlFrame<ZClip> f) => f.Clip.N + f.Tick;
     }
 
-    [OnDemand] public partial struct View { public MaxI MaxI; public MaxIPlain MaxIPlain; public MaxN MaxN; public EachI EachI; public EachN EachN; public Last Last; public Pick Pick; public Total Total; public Flagged Flagged; public Zoo.Sum Sum; public Shared Shared; }
+    [OnDemand] public partial struct View { public MaxI MaxI; public MaxIPlain MaxIPlain; public MaxN MaxN; public EachI EachI; public EachN EachN; public Last Last; public Pick Pick; public Total Total; public Flagged Flagged; public Zoo.Sum Sum; public Shared Shared; public Lit Lit; public Stood Stood; }
 #if WRONG
     [OnDemand] public partial struct WrongView { public Wrong Wrong; }
 #endif
@@ -82,8 +89,8 @@ unsafe static class Program
 {
     static byte[] Raw<T>(T v) where T : unmanaged => MemoryMarshal.AsBytes(new Span<T>(ref v)).ToArray();
     const int Rows = 130;
-    static readonly string[] Names = ["MaxI", "MaxIPlain", "MaxN", "EachI", "EachIPlain", "EachN", "Last", "LastPlain", "Pick", "Total", "Flagged", "Sum", "Ear", "Shared.Now", "Shared.Sum", "Wrong", "Mild"];
-    static readonly bool[] SetsLaw = [true, false, false, true, false, false, true, false, true, true, false, true, true, true, true, false, false];
+    static readonly string[] Names = ["MaxI", "MaxIPlain", "MaxN", "EachI", "EachIPlain", "EachN", "Last", "LastPlain", "Pick", "Total", "Flagged", "Sum", "Ear", "Shared.Now", "Shared.Sum", "Wrong", "Mild", "While<T>", "Set<T>", "Bits"];
+    static readonly bool[] SetsLaw = [true, false, false, true, false, false, true, false, true, true, false, true, true, true, true, false, false, true, false, true];
 
     static byte[] Bake(Random r, int count, bool lawful, out bool[] loops, out int[] durations)
     {
@@ -134,9 +141,9 @@ unsafe static class Program
         readonly TimelineWorld _w; readonly PlaybackTable _p; readonly KindStore _k; bool _on = true, _back; readonly bool _each;
         readonly MaxI[] a = new MaxI[Rows]; readonly MaxIPlain[] a1 = new MaxIPlain[Rows]; readonly MaxN[] b = new MaxN[Rows]; readonly EachI[] c = new EachI[Rows]; readonly EachIPlain[] c1 = new EachIPlain[Rows];
         readonly EachN[] d = new EachN[Rows]; readonly Last[] l = new Last[Rows]; readonly LastPlain[] l1 = new LastPlain[Rows]; readonly Pick[] g = new Pick[Rows]; readonly Total[] h = new Total[Rows];
-        readonly Flagged[] i = new Flagged[Rows]; readonly Zoo.Sum[] j = new Zoo.Sum[Rows]; readonly Ear[] k = new Ear[Rows]; readonly Shared[] m = new Shared[Rows]; readonly Wrong[] n = new Wrong[Rows]; readonly Mild[] o = new Mild[Rows];
-        public static readonly long[] Packs = new long[17]; public static long PackedSteps; public bool Packed;
-        static readonly string[] Kinds = ["MaxIKind", "MaxIPlainKind", "MaxNKind", "EachIKind", "EachIPlainKind", "EachNKind", "LastKind", "LastPlainKind", "PickKind", "TotalKind", "FlaggedKind", "SumKind", "EarKind", "NowKind", "AddKind", "WrongKind", "MildKind"];
+        readonly Flagged[] i = new Flagged[Rows]; readonly Zoo.Sum[] j = new Zoo.Sum[Rows]; readonly Ear[] k = new Ear[Rows]; readonly Shared[] m = new Shared[Rows]; readonly Wrong[] n = new Wrong[Rows]; readonly Mild[] o = new Mild[Rows]; readonly Lit[] li = new Lit[Rows]; readonly Stood[] st = new Stood[Rows]; readonly Bits[] bi = NewBits(); static Bits[] NewBits() { var b = new Bits[Rows]; for (var x = 0; x < Rows; x++) b[x].V = 5 << 8; return b; }
+        public static readonly long[] Packs = new long[20]; public static long PackedSteps; public bool Packed;
+        static readonly string[] Kinds = ["MaxIKind", "MaxIPlainKind", "MaxNKind", "EachIKind", "EachIPlainKind", "EachNKind", "LastKind", "LastPlainKind", "PickKind", "TotalKind", "FlaggedKind", "SumKind", "EarKind", "NowKind", "AddKind", "WrongKind", "MildKind", "BitsKind", "BitsKind", "BitsKind"];
         public Table(byte[] lib, bool dense, bool each, bool keep) { _w = new(lib); _p = new(Rows, 4) { KeepHandovers = keep }; _k = new(_w, _p) { DenseEnabled = dense }; _each = each; }
         public void Flip() => _on = !_on;
         public void Start(int e, ushort t) => _p.Start(e, t);
@@ -150,20 +157,20 @@ unsafe static class Program
         public void Step()
         {
             _w.Tick(_p, _on);
-            new Tl.Generated.TlAuto_Tl_Fuzz { MaxI = a, MaxIPlain = a1, MaxN = b, EachI = c, EachIPlain = c1, EachN = d, Last = l, LastPlain = l1, Pick = g, Total = h, Flagged = i, Sum = j, Ear = k, Shared = m, Wrong = n, Mild = o }.Run(_w, _p, _on);
+            new Tl.Generated.TlAuto_Tl_Fuzz { MaxI = a, MaxIPlain = a1, MaxN = b, EachI = c, EachIPlain = c1, EachN = d, Last = l, LastPlain = l1, Pick = g, Total = h, Flagged = i, Sum = j, Ear = k, Shared = m, Wrong = n, Mild = o, Lit = li, Stood = st, Bits = bi }.Run(_w, _p, _on);
             PackedSteps += _k.PackedEntities; Packed |= _k.PackedEntities != 0;
-            if (_k.PackedEntities != 0) for (var x = 0; x < 17; x++) { var at = _k.IndexOf("Zoo." + Kinds[x]); if (at >= 0 && (_k.IsPacking(at) || _k.HasLists(at))) Packs[x]++; }
+            if (_k.PackedEntities != 0) for (var x = 0; x < 20; x++) { var at = _k.IndexOf("Zoo." + Kinds[x]); if (at >= 0 && (_k.IsPacking(at) || _k.HasLists(at))) Packs[x]++; }
         }
         public void Read(int e, long[] v)
         {
             v[0] = a[e].V; v[1] = a1[e].V; v[2] = b[e].V; v[3] = P(c[e].V, c[e].F); v[4] = P(c1[e].V, c1[e].F); v[5] = d[e].V; v[6] = P(l[e].V, l[e].F); v[7] = P(l1[e].V, l1[e].F); v[8] = ((long)g[e].V << 32) + g[e].Rank; v[9] = h[e].V;
-            v[10] = i[e].V; v[11] = j[e].V; v[12] = k[e].V; v[13] = m[e].Now; v[14] = m[e].Sum; v[15] = n[e].V; v[16] = o[e].V;
+            v[10] = i[e].V; v[11] = j[e].V; v[12] = k[e].V; v[13] = m[e].Now; v[14] = m[e].Sum; v[15] = n[e].V; v[16] = o[e].V; v[17] = P(li[e].V, li[e].F); v[18] = P(st[e].V, st[e].F); v[19] = bi[e].V;
         }
         public string Slots(int e) { var v = _p.View; var s = ""; for (var x = 0; x < v.SlotCountOf(e); x++) { var y = v.RunOf(e)[x]; s += $"[tl {y.Timeline} tick {y.Tick} {y.Flags} rate {y.Rate} phase {y.Phase}] "; } return s; }
         public void Dispose() { _k.Dispose(); _p.Dispose(); _w.Dispose(); }
     }
 
-    static readonly bool[] OnDemandHas = [true, true, true, true, false, true, true, false, true, true, true, true, false, true, true, false, false];
+    static readonly bool[] OnDemandHas = [true, true, true, true, false, true, true, false, true, true, true, true, false, true, true, false, false, true, true, false];
     sealed class Demand : IGame
     {
         readonly TimelineWorld _w; readonly OnDemandTable<View> _t; bool _back;
@@ -181,7 +188,7 @@ unsafe static class Program
         {
             Array.Clear(v);
             v[0] = _t.Read<MaxI>(e).V; v[1] = _t.Read<MaxIPlain>(e).V; v[2] = _t.Read<MaxN>(e).V; var c = _t.Read<EachI>(e); v[3] = P(c.V, c.F); v[5] = _t.Read<EachN>(e).V; var l = _t.Read<Last>(e); v[6] = P(l.V, l.F);
-            var g = _t.Read<Pick>(e); v[8] = ((long)g.V << 32) + g.Rank; v[9] = _t.Read<Total>(e).V; v[10] = _t.Read<Flagged>(e).V; v[11] = _t.Read<Zoo.Sum>(e).V; var m = _t.Read<Shared>(e); v[13] = m.Now; v[14] = m.Sum;
+            var g = _t.Read<Pick>(e); v[8] = ((long)g.V << 32) + g.Rank; v[9] = _t.Read<Total>(e).V; v[10] = _t.Read<Flagged>(e).V; v[11] = _t.Read<Zoo.Sum>(e).V; var m = _t.Read<Shared>(e); v[13] = m.Now; v[14] = m.Sum; var li = _t.Read<Lit>(e); v[17] = P(li.V, li.F); var st = _t.Read<Stood>(e); v[18] = P(st.V, st.F);
         }
         public void Dispose() { _t.Dispose(); _w.Dispose(); }
     }
@@ -190,7 +197,7 @@ unsafe static class Program
     {
         foreach (var arm in new[] { "packed/world", "plain/world", "packed/each", "plain/each", "ondemand" })
         {
-            long compared = 0, atStart = 0; var wrong = new long[17]; var twins = new long[3]; string? first = null; var packed = 0;
+            long compared = 0, atStart = 0; var wrong = new long[20]; var twins = new long[3]; string? first = null; var packed = 0;
             for (var seed = 0; seed < seeds; seed++)
             {
                 var r = new Random(seed * 7919 + 13);
@@ -199,13 +206,13 @@ unsafe static class Program
                 var plays = new ushort[Rows][];
                 for (var e = 0; e < Rows; e++) { plays[e] = Enumerable.Range(1, 8).Select(i => (ushort)i).OrderBy(_ => r.Next()).Take(1 + r.Next(3)).ToArray(); foreach (var t in plays[e]) game.Start(e, t); }
                 var top = 15 + r.Next(4);
-                var forward = new long[80, Rows, 17]; var now = new long[17];
+                var forward = new long[80, Rows, 20]; var now = new long[20];
                 for (var s = 1; s <= top; s++)
                 {
                     game.Step();
                     for (var e = 0; e < Rows; e++)
                     {
-                        game.Read(e, now); for (var x = 0; x < 17; x++) forward[s, e, x] = now[x];
+                        game.Read(e, now); for (var x = 0; x < 20; x++) forward[s, e, x] = now[x];
                         if (now[0] != now[1]) twins[0]++; if (arm != "ondemand") { if (now[3] != now[4]) twins[1]++; if (now[6] != now[7]) twins[2]++; }
                     }
                 }
@@ -220,7 +227,7 @@ unsafe static class Program
                         for (var e = 0; e < Rows; e++)
                         {
                             game.Read(e, now); compared++;
-                            for (var x = 0; x < 17; x++)
+                            for (var x = 0; x < 20; x++)
                             {
                                 if (arm == "ondemand" && !OnDemandHas[x]) continue;
                                 if (now[x] == forward[at, e, x]) continue;
@@ -240,15 +247,15 @@ unsafe static class Program
     static void Duel(int from, int seconds)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        long compared = 0; int games = 0, packedGames = 0; var pf = new long[17]; var of = new long[17]; var shown = new HashSet<string>(); long twins = 0, twinSteps = 0;
-        var (p, q, o) = (new long[17], new long[17], new long[17]);
+        long compared = 0; int games = 0, packedGames = 0; var pf = new long[20]; var of = new long[20]; var shown = new HashSet<string>(); long twins = 0, twinSteps = 0;
+        var (p, q, o) = (new long[20], new long[20], new long[20]);
         for (var seed = from; watch.Elapsed.TotalSeconds < seconds; seed++, games++)
         {
             var r = new Random(seed);
             var lib = Bake(r, 10, false, out _, out var durations);
             var keep = r.Next(2) == 0; var worldTurns = r.Next(3) == 0; var never = r.Next(4) == 0;
             using var a = new Table(lib, true, false, keep); using var b = new Table(lib, false, false, keep); using var c = new Demand(lib, keep);
-            var most = r.Next(3) == 0 ? 40 : 8; var broken = new bool[17, Rows];
+            var most = r.Next(3) == 0 ? 40 : 8; var broken = new bool[20, Rows];
             for (var step = 0; step < 90; step++)
             {
                 if (worldTurns && !never && r.Next(10) == 0) { a.Flip(); b.Flip(); }
@@ -276,7 +283,7 @@ unsafe static class Program
                 {
                     a.Read(e, p); b.Read(e, q); compared++; if (!worldTurns) c.Read(e, o);
                     if (never) { twinSteps++; if (q[0] != q[1] || q[3] != q[4] || q[6] != q[7]) twins++; }
-                    for (var x = 0; x < 17; x++)
+                    for (var x = 0; x < 20; x++)
                     {
                         if (p[x] != q[x] && !broken[x, e]) { broken[x, e] = true; pf[x]++; if (shown.Add("P" + x)) Console.WriteLine($"PACKED {Names[x]} seed {seed} step {step} e {e}: packed {p[x]:x} exact {q[x]:x} {b.Slots(e)}"); }
                         if (!worldTurns && OnDemandHas[x] && o[x] != q[x] && !broken[x, e]) { broken[x, e] = true; of[x]++; if (shown.Add("O" + x)) Console.WriteLine($"ONDEMAND {Names[x]} seed {seed} step {step} e {e} keep {keep}: ondemand {o[x]:x} exact {q[x]:x} {b.Slots(e)}"); }
@@ -300,7 +307,7 @@ unsafe static class Program
                 var line = $"{one / 16.0}x + {two / 16.0}x {arm,-8}";
                 for (var gap = 0; gap < 4; gap++)
                 {
-                    long compared = 0; var wrong = new long[17]; string first = "";
+                    long compared = 0; var wrong = new long[20]; string first = "";
                     for (var seed = 0; seed < seeds; seed++)
                     {
                         var r = new Random(seed * 7919 + 13);
@@ -308,12 +315,12 @@ unsafe static class Program
                         using IGame game = arm == "ondemand" ? new Demand(lib, seed % 2 == 0) : new Table(lib, arm == "packed", true, seed % 2 == 0);
                         var plays = new ushort[Rows][];
                         for (var e = 0; e < Rows; e++) { plays[e] = Enumerable.Range(1, 8).Select(i => (ushort)i).OrderBy(_ => r.Next()).Take(2).ToArray(); game.Start(e, plays[e][0]); if (one != 16) game.Speed(e, plays[e][0], (ushort)one); }
-                        const int top = 12; var forward = new long[80, Rows, 17]; var now = new long[17];
+                        const int top = 12; var forward = new long[80, Rows, 20]; var now = new long[20];
                         for (var s = 1; s <= top; s++)
                         {
                             if (s == gap + 1) for (var e = 0; e < Rows; e++) { game.Start(e, plays[e][1]); if (two != 16) game.Speed(e, plays[e][1], (ushort)two); }
                             game.Step();
-                            for (var e = 0; e < Rows; e++) { game.Read(e, now); for (var x = 0; x < 17; x++) forward[s, e, x] = now[x]; }
+                            for (var e = 0; e < Rows; e++) { game.Read(e, now); for (var x = 0; x < 20; x++) forward[s, e, x] = now[x]; }
                         }
                         game.Turn(plays);
                         for (var at = top - 1; at >= 1; at--)
@@ -323,11 +330,11 @@ unsafe static class Program
                             {
                                 if (loops[plays[e][0]] && at * one / 16 <= 0 || loops[plays[e][1]] && (at - gap) * two / 16 <= 0) continue;
                                 game.Read(e, now); compared++;
-                                foreach (var x in new[] { 0, 3, 6, 8, 11, 13, 14 }) if (now[x] != forward[at, e, x]) { wrong[x]++; if (first == "" && x == 0) first = $" [seed {seed} at {at} e {e} {loops[plays[e][0]]}/{loops[plays[e][1]]} {durations[plays[e][0]]}/{durations[plays[e][1]]}]"; }
+                                foreach (var x in new[] { 0, 3, 6, 8, 11, 13, 14, 17 }) if (now[x] != forward[at, e, x]) { wrong[x]++; if (first == "" && x == 0) first = $" [seed {seed} at {at} e {e} {loops[plays[e][0]]}/{loops[plays[e][1]]} {durations[plays[e][0]]}/{durations[plays[e][1]]}]"; }
                             }
                         }
                     }
-                    line += $" | gap {gap}: {wrong[0]}/{wrong[3]}/{wrong[6]}/{wrong[8]}/{wrong[11]}/{wrong[13]} sums {wrong[14]} of {compared}{(Environment.GetEnvironmentVariable("WHERE") == "1" ? first : "")}";
+                    line += $" | gap {gap}: {wrong[0]}/{wrong[3]}/{wrong[6]}/{wrong[8]}/{wrong[11]}/{wrong[13]} While {wrong[17]} sums {wrong[14]} of {compared}{(Environment.GetEnvironmentVariable("WHERE") == "1" ? first : "")}";
                 }
                 Console.WriteLine(line);
             }
@@ -354,7 +361,7 @@ unsafe static class Program
         {
             using var g = new Table(Pair2(0, 60, b0, b1), false, false, false);
             g.Start(0, 1); g.Start(0, 2); if (one != 1) g.Speed(0, 1, (ushort)(one * 16)); if (two != 1) g.Speed(0, 2, (ushort)(two * 16));
-            var now = new long[17]; var on = new List<long>(); var back = new List<long>();
+            var now = new long[20]; var on = new List<long>(); var back = new List<long>();
             for (var i = 0; i < 9; i++) { g.Step(); g.Read(0, now); on.Add(now[11] / 4096); }
             g.Turn(new ushort[Rows][]);
             for (var i = 0; i < 8; i++) { g.Step(); g.Read(0, now); back.Add(now[11] / 4096); }
@@ -367,7 +374,7 @@ unsafe static class Program
     {
         foreach (var start in new[] { 0, 3 })
         {
-            var lib = Pair2(start, start + 10, 0, 1); var now = new long[17];
+            var lib = Pair2(start, start + 10, 0, 1); var now = new long[20];
             using var g = new Table(lib, false, false, false); g.Start(0, 1);
             var on = new List<long>(); for (var i = 0; i < 5; i++) { g.Step(); g.Read(0, now); on.Add(now[15]); }
             g.Turn(new ushort[Rows][]); var back = new List<long>(); for (var i = 0; i < 5; i++) { g.Step(); g.Read(0, now); back.Add(now[15]); }
