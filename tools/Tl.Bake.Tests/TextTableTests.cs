@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using System.Text.Json;
+using System.Runtime.InteropServices;
 using Tl;
 using Tl.Gen.Tlb;
 using Xunit;
@@ -18,6 +20,13 @@ public readonly struct CaptionTrack(float weight) : IBlend<CaptionClip>
 
     public void Blend(in CaptionClip first, in CaptionClip second, float factor, out CaptionClip result)
         => result = first;
+}
+
+public struct SavedCaption
+{
+    public TlText Line;
+    public TlText Repeated;
+    public TlText Empty;
 }
 
 public readonly struct SayMarker(TlText line)
@@ -109,6 +118,69 @@ public class TextTableTests
         Assert.Contains("carries no string", missing.Message);
         timeline.Texts.Add("Typed");
         Assert.Contains("\"Line\": \"Typed\"", TimelineJson.Export(timeline));
+    }
+
+    [Theory]
+    [InlineData("Hello, timeline")]
+    [InlineData("বাংলা ✨")]
+    [InlineData("Quote \"line\"\n🦋")]
+    [InlineData("")]
+    public void AReadSceneKeepsTheSpellingOfItsOwnTextState(string text)
+    {
+        var values = new[] { text, "Other: " + text };
+        var resolver = Resolver();
+        var timeline = new TypedTimeline { Duration = (uint)values.Length };
+        var track = new TypedTrack { Type = typeof(Txt.CaptionTrack), Data = Bytes(new Txt.CaptionTrack(1)) };
+        for (var i = 0; i < values.Length; i++)
+        {
+            timeline.Texts.Add(values[i]);
+            track.Clips.Add(new TypedClip { Type = typeof(Txt.CaptionClip), Start = (uint)i, End = (uint)i + 1, Data = Bytes(new Txt.CaptionClip(TlText.Of(values[i]), 12)) });
+        }
+        timeline.Tracks.Add(track);
+        var tlb = TimelineBaker.BakeTyped(timeline, resolver);
+        var library = LibraryAssembler.Assemble([new LibraryPart { Name = "speech", Tlb = tlb }], 60, LibrarySettings.Default);
+        var manifest = TlScene.ManifestOf(library, out _);
+        using var world = new TimelineWorld(library);
+        byte[] Scene(string value) => JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = 1,
+            entities = new[] { new { states = new[] { new { @namespace = "Txt", type = "SavedCaption", data = new { Line = value, Repeated = value, Empty = "" } } } } },
+        });
+        var scene = TlScene.Read(Scene(text), resolver, manifest);
+        var other = TlScene.Read(Scene(values[1]), resolver, manifest);
+        var original = Assert.Single(Assert.Single(scene.Entities).States).Bytes;
+        var caption = MemoryMarshal.Read<Txt.SavedCaption>(original);
+        Assert.Equal(text, world.Text(caption.Line));
+        Assert.Equal(caption.Line, caption.Repeated);
+        Assert.Equal(TlText.None, caption.Empty);
+        var exported = scene.ToJson(manifest);
+        using (var document = JsonDocument.Parse(exported))
+        {
+            var fields = document.RootElement.GetProperty("entities")[0].GetProperty("states")[0].GetProperty("data");
+            Assert.Equal(text, fields.GetProperty("Line").GetString());
+            Assert.Equal(text, fields.GetProperty("Repeated").GetString());
+            Assert.Equal("", fields.GetProperty("Empty").GetString());
+        }
+        var again = TlScene.Read(Encoding.UTF8.GetBytes(exported), resolver, manifest);
+        Assert.Equal(original, Assert.Single(Assert.Single(again.Entities).States).Bytes);
+        Assert.Equal(exported, again.ToJson(manifest));
+        if (text.Length != 0)
+        {
+            using var document = JsonDocument.Parse(other.ToJson(manifest));
+            Assert.Equal(values[1], document.RootElement.GetProperty("entities")[0].GetProperty("states")[0].GetProperty("data").GetProperty("Line").GetString());
+        }
+        Assert.Equal(exported, scene.ToJson(manifest));
+    }
+
+    [Fact]
+    public void ASceneWithOnlyAnUnresolvedTextKeyStillCannotExport()
+    {
+        var scene = new TlScene();
+        var entity = new TlScene.Entity();
+        entity.States.Add((typeof(Txt.SavedCaption), Bytes(new Txt.SavedCaption { Line = TlText.Of("unresolved") })));
+        scene.Entities.Add(entity);
+        var error = Assert.Throws<BakeDiagnosticException>(() => scene.ToJson(new LibraryManifest()));
+        Assert.Contains("carries no string", error.Message);
     }
 
     static unsafe byte[] Bytes<T>(T value) where T : unmanaged
