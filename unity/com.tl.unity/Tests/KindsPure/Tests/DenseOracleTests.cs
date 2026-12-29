@@ -1,5 +1,6 @@
 #pragma warning disable CS0618
 using System;
+using System.Linq;
 using NUnit.Framework;
 using Tl.Unity;
 using Unity.Collections;
@@ -763,6 +764,9 @@ namespace KindPure
             manager.AddComponentData(left, new RewindMeter { Value = 3 });
             manager.AddComponentData(right, new RewindMeter { Value = 5 });
             manager.SetComponentEnabled<RewindMeter>(left, false);
+            manager.AddBuffer<RewindTrail>(left).Add(new RewindTrail { A = 3 });
+            manager.AddBuffer<RewindTrail>(right);
+            int[] Trail(Entity entity) => manager.GetBuffer<RewindTrail>(entity).ToNativeArray(Allocator.Temp).ToArray().Select(static one => one.A).ToArray();
             var chosen = new[] { left, left };
             var owners = new TimelineCompanionOwners(manager, mode == 2 ? Array.Empty<Entity>() : chosen);
             chosen[0] = chosen[1] = right;
@@ -771,6 +775,7 @@ namespace KindPure
             Assert.IsFalse(owners.Contains(replacement));
             var registry = KindRegistry.Discover();
             registry.RewindCompanions.Add((typeof(KindPureDispatch.Health), typeof(RewindMeter)));
+            registry.RewindCompanions.Add((typeof(KindPureDispatch.Health), typeof(RewindTrail)));
             var reader = default(TimelineSnapshotter);
             var image = TimelineSnapshot.Create();
             try
@@ -780,11 +785,15 @@ namespace KindPure
                 manager.SetComponentData(right, new RewindMeter { Value = 50 });
                 manager.SetComponentEnabled<RewindMeter>(left, true);
                 manager.SetComponentEnabled<RewindMeter>(right, false);
+                manager.GetBuffer<RewindTrail>(left).Clear();
+                manager.GetBuffer<RewindTrail>(right).Add(new RewindTrail { A = 50 });
                 manager.SetComponentData(right, new KindPureDispatch.Health { Value = 22 });
                 manager.GetBuffer<TimelineRequest>(right).Add(TimelineRequest.Start(0, 1));
                 Assert.IsTrue(reader.Restore(manager, in image, registry, mode == 0 ? null : owners));
                 Assert.AreEqual(mode == 2 ? 30 : 3, manager.GetComponentData<RewindMeter>(left).Value);
                 Assert.AreEqual(mode == 0 ? 5 : 50, manager.GetComponentData<RewindMeter>(right).Value);
+                CollectionAssert.AreEqual(mode == 2 ? Array.Empty<int>() : new[] { 3 }, Trail(left));
+                CollectionAssert.AreEqual(mode == 0 ? Array.Empty<int>() : new[] { 50 }, Trail(right));
                 Assert.AreEqual(mode == 2, manager.IsComponentEnabled<RewindMeter>(left));
                 Assert.AreEqual(mode == 0, manager.IsComponentEnabled<RewindMeter>(right));
                 Assert.AreEqual(100, manager.GetComponentData<KindPureDispatch.Health>(right).Value);

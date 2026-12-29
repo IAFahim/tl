@@ -19,19 +19,19 @@ The Motion pack now writes each absolute clip's target on its last tick. Existin
 |---|---|
 | 150 | 5757853526201358503 |
 | 300 | 3102900473566384015 |
-| 450 | 13734267214361596210 |
-| 600 | 16020710923590891551 |
+| 450 | 10178584356569458510 |
+| 600 | 9040540141852746739 |
 
 ## What this shows, and what it does not
 
 Every dancer is one playback; the hash covers all 625 playbacks and their `Pose` and `Tint` after every step, so one wrong dancer anywhere
-changes it. The same JSON gives the same hashes in Unity (Burst jobs), where `packs/Motion/Tl.Pack.Motion.Tests/MotionSceneTests.cs` runs it against
-`crowd.tlib`, the library `tl bake demos/crowd/tl.project.json` writes (a test keeps the two equal).
+changes it. The same JSON gives the same hashes in Unity (Burst jobs) up to step 300, where the crowd turns around. `packs/Motion/Tl.Pack.Motion.Tests/MotionSceneTests.cs`
+runs it there against `crowd.tlib`, the library `tl bake demos/crowd/tl.project.json` writes (a test keeps the two equal).
 
-Motion sets values (a position, a yaw) instead of adding to them, so a rewind cannot restore a value from before a clip: after the
-backward run the crowd does not return to the hashes of the same ticks going forward. That is how the pack is written, not a Tl
-limit: the [rewind buffer](../../docs/rewind.md) brings back such values too. The Inventory test rewinds its scripted sequence to an
-empty bag. The scene keeps the rewind so both hosts are checked on the backward path too.
+Motion sets values (a position, a yaw) instead of adding to them. In .NET nothing remembers the value from before a clip, so there the
+backward run does not bring it back. In Unity the pack remembers it and the backward run does, so from step 300 on the two hosts have
+different hashes, and each has its own pinned ones. When both must agree after going back, use the [rewind buffer](../../docs/rewind.md), which
+brings back such values in both. The Inventory test rewinds its scripted sequence to an empty bag.
 
 For speed (ns per entity at 10,000 and 100,000 dancers) see the Unity Crowd demo.
 
@@ -45,7 +45,7 @@ dotnet run --project demos/crowd/Server -c Release -- demos/crowd/crowd.tlib
 ```
 
 ```
-crowd server steps=600 dancers=625 hash=16020710923590891551
+crowd server steps=600 dancers=625 hash=9040540141852746739
 ```
 
 `SceneRunTests.AServerThatUsesOnlyCoreTheLibraryAndThePackGivesTheCrowdHash` keeps it equal.

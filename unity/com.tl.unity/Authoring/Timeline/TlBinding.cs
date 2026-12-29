@@ -4,6 +4,7 @@ using UnityEngine;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.GameObject")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Parenting.Clips.GameObject")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Target.Clips.GameObject")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Director.Tests")]
 
 namespace Tl.Unity

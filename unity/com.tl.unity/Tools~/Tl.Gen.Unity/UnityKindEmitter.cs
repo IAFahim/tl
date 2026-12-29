@@ -176,6 +176,7 @@ namespace Tl.Gen.Unity
                 for (var c = 0; c < assignments[a].Consumers.Count; c++)
                     if (FoldOf(assignments[a].Consumers[c]) != null && !assignments[a].Consumers[c].IsMarker)
                         folds.Add((assignments[a].Consumers[c], a, c));
+            W(writer, "[global::UnityEngine.Scripting.Preserve]");
             W(writer, "public sealed unsafe partial class TlUnityModule_" + id + " : global::Tl.ITlModule, global::Tl.Unity.IKindModule");
             W(writer, "{");
             W(writer, "public int PairCount { get { return " + folds.Count + "; } }");
