@@ -104,3 +104,36 @@ public sealed class Wolves
         }
     }
 }
+
+[TlClip("Sample/Keep Maximum")]
+public struct MaxClip
+{
+    public int Value;
+}
+
+public struct MaxTrack : ITlTrack<MaxClip>
+{
+    [Pulse(typeof(MaxKind), On = ClipEvent.Start)]
+    public static MaxPulse Start(in TlFrame<MaxClip> frame) => new()
+    {
+        Value = frame.Direction > 0 ? frame.Clip.Value : 0
+    };
+}
+
+public struct MaxPulse
+{
+    public int Value;
+}
+
+[TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
+public struct MaxKind
+{
+    public static void Apply(in MaxPulse pulse, ref MaxLevel level)
+        => level.Value = Math.Max(level.Value, pulse.Value);
+}
+
+[TlState]
+public partial struct MaxLevel
+{
+    public int Value;
+}
