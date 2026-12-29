@@ -14,6 +14,10 @@ public sealed class GoesBackTests
 
     const string Test = "public class GameTests { [Xunit.Fact] public void Runs() { } }";
 
+    const string NUnitTest = "public class GameTests { [NUnit.Framework.Test] public void Runs() { } }";
+
+    static MetadataReference NUnit => Built("nunit.framework", "namespace NUnit.Framework; public sealed class TestAttribute : System.Attribute;");
+
     const string Rules = "namespace Tl.Testing; public static class GoesBack;";
 
     static CSharpCompilation Compile(string name, string text, params MetadataReference[] others)
@@ -47,18 +51,9 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void ATestProjectThatUsesTlWithoutTheTestLibraryGetsATestThatFails()
-    {
-        var added = Added(Built("Quiet.Clips", Library));
-
-        Assert.Contains("[global::Xunit.Fact]", added);
-        Assert.Contains("throw new global::System.InvalidOperationException(\"Game.Tests uses tl, but nothing proves that its clips go back. Add a reference to Tl.Testing to this project.", added);
-    }
-
-    [Fact]
     public void InUnityTheEditorIsAskedForTheTestLibraryBecauseItIsAlwaysThere()
     {
-        var added = AddedTo("Game.Tests", "public class GameTests { [NUnit.Framework.Test] public void Runs() { } }", Built("Tl.Unity", Library), Built("nunit.framework", "namespace NUnit.Framework; public sealed class TestAttribute : System.Attribute;"));
+        var added = AddedTo("Game.Tests", NUnitTest, Built("Tl.Unity", Library), NUnit);
 
         Assert.Contains("\"Tl.Testing.GoesBack, Tl.Unity.Testing\"", added);
         Assert.Contains("new string[] { \"Tl.Unity\" }", added);
@@ -67,8 +62,12 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void TlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Test, Built("Quiet.Clips", Library)));
+    public void InUnityTlsOwnEngineTestsAreLeftAlone()
+        => Assert.Null(AddedTo("Engine.Tests", NUnitTest, Built("Tl.Unity", "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Engine.Tests\")]\npublic class Engine;"), NUnit));
 
     [Fact]
-    public void ALibraryThatOnlySeesTheTestFrameworkIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Quiet.Clips", Library)));
+    public void InNetATestProjectWithoutTheTestLibraryGetsNoTest() => Assert.Null(Added(Built("Quiet.Clips", Library)));
+
+    [Fact]
+    public void InUnityAnAssemblyWithoutTestsIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Tl.Unity", Library), NUnit));
 }

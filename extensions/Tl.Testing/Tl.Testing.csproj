@@ -5,18 +5,10 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Description>The test library of tl: it plays every clip forward and back in your tests and compares the whole game after every tick.</Description>
-    <PackageReadmeFile>going-back-tests.md</PackageReadmeFile>
-    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackTheBaker</TargetsForTfmSpecificBuildOutput>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Tl.Rewind\Tl.Rewind.csproj" />
-    <ProjectReference Include="..\..\tools\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" PrivateAssets="all" />
-    <None Include="..\..\docs\going-back-tests.md" Pack="true" PackagePath="\" Visible="false" />
+    <ProjectReference Include="..\..\tools\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" />
   </ItemGroup>
-  <Target Name="PackTheBaker">
-    <ItemGroup>
-      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)%(Extension)' == 'Tl.Gen.Tlb.dll'" />
-    </ItemGroup>
-  </Target>
 </Project>

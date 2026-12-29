@@ -33,7 +33,6 @@ PACKAGE_FILES = {
         "lib/netstandard2.1/Tl.OnDemand.dll",
     },
     "Tl.Rewind": {"icon.png", "lib/net10.0/Tl.Rewind.dll"},
-    "Tl.Testing": {"icon.png", "lib/net10.0/Tl.Gen.Tlb.dll", "lib/net10.0/Tl.Testing.dll"},
     "Tl.Runtime": {"icon.png", "lib/net10.0/Tl.Core.dll", "lib/netstandard2.1/Tl.Core.dll"},
     "Tl.Bake": {
         "icon.png",
@@ -65,7 +64,7 @@ PACKAGE_FILES = {
     },
 }
 
-PACKAGE_READMES = {"Tl.OnDemand": "on-demand.md", "Tl.Rewind": "rewind.md", "Tl.Testing": "going-back-tests.md"}
+PACKAGE_READMES = {"Tl.OnDemand": "on-demand.md", "Tl.Rewind": "rewind.md"}
 
 RUNTIME_DEPENDENCY = {"id": "Tl.Runtime", "exclude": "Build,Analyzers"}
 
@@ -76,7 +75,6 @@ PACKAGE_DEPENDENCY_GROUPS = {
         {"attributes": {"targetFramework": ".NETStandard2.1"}, "dependencies": [RUNTIME_DEPENDENCY]},
     ],
     "Tl.Rewind": [{"attributes": {"targetFramework": "net10.0"}, "dependencies": [RUNTIME_DEPENDENCY]}],
-    "Tl.Testing": [{"attributes": {"targetFramework": "net10.0"}, "dependencies": [{"id": "Tl.Rewind", "exclude": "Build,Analyzers"}]}],
     "Tl.Gen.CSharp": [],
     "Tl.Runtime": [{"attributes": {"targetFramework": "net10.0"}, "dependencies": []}, {"attributes": {"targetFramework": ".NETStandard2.1"}, "dependencies": []}],
     "Tl.Bake": [],
@@ -88,7 +86,6 @@ PACKAGE_FORBIDDEN_FILES = {
     "Tl.Gen.CSharp": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Gen.C.dll"},
     "Tl.OnDemand": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Core.dll", "Tl.Gen.CSharp.dll"},
     "Tl.Rewind": {"Tl.Core.dll"},
-    "Tl.Testing": {"Tl.Core.dll", "Tl.Rewind.dll"},
     "Tl.Runtime": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Gen.C.dll", "Tl.Gen.CSharp.dll", "Tl.Gen.dll"},
     "Tl.Bake": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Gen.C.dll"},
     "Tl.Params": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Bake", "Tl.Bake.exe", "Tl.Gen.C.dll"},
@@ -97,7 +94,6 @@ PACKAGE_FORBIDDEN_FILES = {
 SYMBOL_FILES = {
     "Tl.OnDemand": {"lib/net10.0/Tl.OnDemand.pdb", "lib/netstandard2.1/Tl.OnDemand.pdb"},
     "Tl.Rewind": {"lib/net10.0/Tl.Rewind.pdb"},
-    "Tl.Testing": {"lib/net10.0/Tl.Testing.pdb"},
     "Tl.Runtime": {"lib/net10.0/Tl.Core.pdb", "lib/netstandard2.1/Tl.Core.pdb"},
 }
 

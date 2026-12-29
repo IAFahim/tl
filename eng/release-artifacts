@@ -58,7 +58,6 @@ projects=(
     tools/Tl.Params/Tl.Params.csproj
     extensions/Tl.OnDemand/Tl.OnDemand.csproj
     extensions/Tl.Rewind/Tl.Rewind.csproj
-    extensions/Tl.Testing/Tl.Testing.csproj
 )
 
 for package_pass in raw-a raw-b; do
