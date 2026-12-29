@@ -27,8 +27,8 @@ samples/Runner/game.tlib
 tl.db
 
 **/Library/
-!/unity/com.tl.unity/Runtime/Library/
-!/unity/com.tl.unity/Tests/Library/
+!/unity/com.tl.unity/Tl.Unity/Library/
+!/unity/com.tl.unity/Tl.Unity.Library.Tests/
 /unity/com.tl.unity/Samples~/*/Scenes/
 /unity/com.tl.unity/Samples~/*/Scenes.meta
 *.gen.csproj
