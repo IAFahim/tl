@@ -79,11 +79,10 @@ It can't see what isn't in the game's data: a file, a sound, a static field, a `
 
 ## In .NET
 
-The library is `extensions/Tl.Testing` in this repository. It isn't on NuGet yet, so your clips and your tests have to use tl from a clone of this repository. Add both lines to the test project, with the path to your clone:
+The library is the package `Tl.Testing`, from version 5.1.0 on. Add it to your test project, in the same version as your other tl packages:
 
-```xml
-<ProjectReference Include="..\tl\extensions\Tl.Testing\Tl.Testing.csproj" />
-<ProjectReference Include="..\tl\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" AdditionalProperties="TargetFramework=netstandard2.0" />
+```
+dotnet add package Tl.Testing
 ```
 
 xUnit, NUnit and MSTest work.

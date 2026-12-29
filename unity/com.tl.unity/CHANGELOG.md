@@ -4,6 +4,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- `TlDirector.IsLiveForwardPlayback` identifies logical ticks delivered during continuous forward playback for bindings that trigger one-shot effects. IAFahim/tl#867.
 - **Breaking for your tests.** Every test assembly that references tl now gets a test that fails when a clip it can use has no sample in the project. You can't leave it out. IAFahim/tl#847.
 - A built game keeps its kinds when **Managed Stripping Level** is Medium or High. Unity removed all of them, so no Tl clip did anything there. If you wrote an `IKindModule` by hand, put `[Preserve]` on it.
 - **Object > Visible** goes back exactly when the world runs backward. It was one tick late at both ends of the clip.
