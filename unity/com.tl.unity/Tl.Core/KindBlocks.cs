@@ -431,12 +431,22 @@ internal unsafe struct KindBlocks
             if (s.Rate == 0) crossed |= Still.Sec.Timelines[s.Timeline - 1].KindMask;
             else if (PlaybackPace.IsGap(in s)) held |= Still.Sec.Timelines[s.Timeline - 1].KindMask;
         }
-        held &= Pack->Setters;
-        if (held == 0) return false;
-        for (var i = 0; i < samples; i++)
-            if (copies[i].Timeline != 0 && KindScore.Listed(copies[i].Flags) && (copies[i].Flags & Paused) == 0)
-                crossed |= Still.Sec.Timelines[copies[i].Timeline - 1].KindMask;
-        return (crossed & held) != 0;
+        var depth = KindRules.Depth(copies, samples);
+        if (depth == 1 && (held & Pack->Setters) == 0) return false;
+        for (var step = 0; step < depth; step++)
+        {
+            var ready = step == 0 ? crossed : 0ul;
+            var standing = held | (step == 0 ? 0ul : crossed);
+            for (var i = 0; i < samples; i++)
+            {
+                ref var copy = ref copies[i];
+                if (copy.Timeline == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;
+                if (copy.Substep == step) ready |= Still.Sec.Timelines[copy.Timeline - 1].KindMask;
+                else if (PlaybackPace.HoldsSample(copies, samples, i, step)) standing |= Still.Sec.Timelines[copy.Timeline - 1].KindMask;
+            }
+            if ((ready & standing & Pack->Setters) != 0) return true;
+        }
+        return false;
     }
 
     [MethodImpl(Inline)]

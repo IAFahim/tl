@@ -566,7 +566,7 @@ internal sealed partial class SystemEmitter
         }
         if (!feed && !spanless) Open(lists ? "else if (__sj >= 0)" : "if (__sj >= 0)");
         var holds = HoldsMixedRates(kind);
-        if (holds) W("var __wantHeld = false;");
+        if (holds) W("var __wantHeld = __sj > 0 && __cnt > 1;");
         if (values)
         {
             if (kind.Ordered) W("var __mix = false;");
@@ -635,13 +635,13 @@ internal sealed partial class SystemEmitter
 
     void EmitPlaybackWalkOpen(KindDecl kind, bool held = false)
     {
-        Open(held ? "for (var __q = __smp; __q < __cnt + __smp; __q++)" : "for (var __q = 0; __q < __cnt + __smp; __q++)");
+        Open(held ? "for (var __q = __sj == 0 ? __smp : 0; __q < __cnt + __smp; __q++)" : "for (var __q = 0; __q < __cnt + __smp; __q++)");
         W("var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
         W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
         if (held)
         {
-            W($"if (!({SetterGap("__pb")})) continue;");
+            W($"if (!({SetterHold("__pb", "__copies")})) continue;");
             W(ClearSetterGap("__pb"));
         }
         if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward"));

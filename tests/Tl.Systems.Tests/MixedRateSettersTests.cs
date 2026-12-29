@@ -106,6 +106,34 @@ public sealed class MixedRateSettersTests
     }
 
     [Theory]
+    [InlineData(false, 24, 16, false)]
+    [InlineData(true, 24, 16, false)]
+    [InlineData(false, 40, 24, false)]
+    [InlineData(true, 40, 24, false)]
+    [InlineData(false, 24, 24, true)]
+    [InlineData(true, 24, 24, true)]
+    [InlineData(false, 4, 4, true)]
+    [InlineData(true, 8, 8, true)]
+    [InlineData(true, 12, 12, true)]
+    public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, ushort fastRate, ushort slowRate, bool stagger)
+    {
+        using var game = new Game(dense, changing: false);
+        game.Players.SetSpeed(0, Fast, fastRate);
+        if (stagger) game.Step();
+        game.Players.SetSpeed(0, Slow, slowRate);
+        for (var i = 0; i < 8; i++)
+        {
+            game.Step();
+            Assert.Equal(3, game.LightAt(0));
+        }
+        for (var i = 0; i < 7; i++)
+        {
+            game.Step(forward: false);
+            Assert.Equal(3, game.LightAt(0));
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges(bool dense)

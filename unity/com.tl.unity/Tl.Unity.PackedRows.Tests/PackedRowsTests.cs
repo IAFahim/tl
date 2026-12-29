@@ -571,6 +571,34 @@ namespace PackedRows
             Assert.AreEqual(dense, packed);
         }
 
+        [TestCase(false, 24, 16, false)]
+        [TestCase(true, 24, 16, false)]
+        [TestCase(false, 40, 24, false)]
+        [TestCase(true, 40, 24, false)]
+        [TestCase(false, 24, 24, true)]
+        [TestCase(true, 24, 24, true)]
+        [TestCase(false, 4, 4, true)]
+        [TestCase(true, 8, 8, true)]
+        [TestCase(true, 12, 12, true)]
+        public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, ushort fastRate, ushort slowRate, bool stagger)
+        {
+            using var game = new Game(MixedRateLibrary(false), 130, dense);
+            StartMixedRate(game);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, fastRate));
+            if (stagger) game.Step(true);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, slowRate));
+            for (var i = 0; i < 8; i++)
+            {
+                game.Step(true);
+                Assert.AreEqual(3, game.Shown(0).Item1);
+            }
+            for (var i = 0; i < 7; i++)
+            {
+                game.Step(false);
+                Assert.AreEqual(3, game.Shown(0).Item1);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges(bool dense)

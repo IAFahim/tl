@@ -72,20 +72,15 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
         if (!listed && (Code.Traits & Idle) != 0) Code.Idle(In.Row);
     }
 
-    [MethodImpl(AggressiveInlining)]
     bool Spans(int samples, int step, bool held, ref bool listed)
     {
-        var want = false;
-        for (var q = held ? samples : 0; q < samples + In.Count; q++)
+        var want = !held && step > 0 && Mine->Sets && In.Count > 1;
+        for (var q = held && step == 0 ? samples : 0; q < samples + In.Count; q++)
         {
             var sampled = q < samples;
             var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-            if (held)
-            {
-                if (!IsGap(in s)) continue;
-                s.Flags &= ~Began;
-            }
+            if (held && !TryHold(ref s, In.Tape->Crossings, samples, q, step)) continue;
             var seen = In.Plan.Motion.Seen(Mine, in s, out var stays);
             var row = In.Plan.Motion.RowOf(in seen);
             if (!Mine->Has(row)) continue;

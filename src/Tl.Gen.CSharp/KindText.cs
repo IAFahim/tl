@@ -41,6 +41,11 @@ internal static class KindText
     internal static string SetterGap(string slot)
         => $"{slot}.Rate != 0 && global::Tl.PlaybackRules.Crossed(in {slot}) == 0 && ({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) == 0";
 
+    internal static string SetterHold(string slot, string copies)
+        => $"({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) == 0"
+            + $" && (__sample ? {copies}[__q].Substep < __sj && (__q + 1 == __smp || {copies}[__q + 1].Slot != {copies}[__q].Slot)"
+            + $" : ({slot}.Rate == 0 ? __sj > 0 : global::Tl.PlaybackRules.Crossed(in {slot}) == 0))";
+
     internal static string ClearSetterGap(string slot)
         => $"{slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
 

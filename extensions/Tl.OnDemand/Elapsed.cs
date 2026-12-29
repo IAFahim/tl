@@ -106,11 +106,11 @@ internal unsafe struct Elapsed
         return crossing <= Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
     }
 
-    public readonly bool Held(int slot, int tick, KindPlan* plan, out Piece place)
+    public readonly bool Held(int slot, int tick, long step, KindPlan* plan, out Piece place)
     {
         place = default;
         ref readonly var s = ref Slots[slot];
-        if (!ProjectGap(in s, tick, out var crossed)) return false;
+        if (!ProjectHold(in s, tick, step, out var crossed)) return false;
         if (crossed != 0) return Motion.Locate(in s, crossed, out place);
         var seen = Motion.Seen(plan, in s, out _);
         (place.Row, place.To) = (Motion.RowOf(in seen), Motion.PlaceOf(in seen));
@@ -238,7 +238,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
                 if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
         if (has && Plan->Sets && In->Rated && In->Count > 1 && !Each)
             for (var i = 0; i < In->Count; i++)
-                if (In->Held(i, (int)tick, Plan, out var place)) Take(in place, true, ref total, ref has);
+                if (In->Held(i, (int)tick, step, Plan, out var place)) Take(in place, true, ref total, ref has);
         for (var i = 0; i < In->Count; i++)
             if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
         return has;

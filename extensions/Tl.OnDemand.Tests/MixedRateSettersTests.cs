@@ -70,6 +70,35 @@ public sealed class MixedRateSettersTests
         Assert.Equal(Enumerable.Repeat(3, 11), backBits);
     }
 
+    [Theory]
+    [InlineData(24, 16, false)]
+    [InlineData(40, 24, false)]
+    [InlineData(24, 24, true)]
+    [InlineData(4, 4, true)]
+    [InlineData(8, 8, true)]
+    [InlineData(12, 12, true)]
+    public void MixedRateSettersKeepBothBitsAcrossSubsteps(ushort fastRate, ushort slowRate, bool stagger)
+    {
+        using var world = new TimelineWorld(Library(changing: false));
+        using var table = new OnDemandTable<ArenaView>(world, 2, 2);
+        Start(table);
+        table[0].SetSpeed(Fast, fastRate);
+        if (stagger) table.Tick();
+        table[0].SetSpeed(Slow, slowRate);
+        for (var i = 0; i < 8; i++)
+        {
+            table.Tick();
+            Assert.Equal(3, table.Read<Shield>(0).Strength);
+        }
+        table[0].Reverse(Fast, true);
+        table[0].Reverse(Slow, true);
+        for (var i = 0; i < 7; i++)
+        {
+            table.Tick();
+            Assert.Equal(3, table.Read<Shield>(0).Strength);
+        }
+    }
+
     [Fact]
     public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges()
     {
