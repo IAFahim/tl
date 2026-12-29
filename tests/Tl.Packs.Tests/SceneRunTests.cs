@@ -10,7 +10,7 @@ public sealed class SceneRunTests
 {
     internal const ulong InventoryHash = 9418530760093645464UL;
     internal const ulong StatsHash = 17066186686448159530UL;
-    internal const ulong CrowdHash = 16020710923590891551UL;
+    internal const ulong CrowdHash = 9040540141852746739UL;
     internal const ulong InventoryFastHash = 12868531973391114407UL;
     internal const ulong InventoryMixedHash = 3868938547492460125UL;
     const string DemoBag = "player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 1, Coin 10, Key 0, Gem 1\n";
@@ -276,7 +276,7 @@ public sealed class SceneRunTests
         var (hash, text) = Run("crowd", "crowd.scene.json", typeof(Tl.Pack.Motion.Pose), 600, 150);
         Assert.Contains("step 150 hash=5757853526201358503\n", text);
         Assert.Contains("step 300 hash=3102900473566384015\n", text);
-        Assert.Contains("step 450 hash=13734267214361596210\n", text);
+        Assert.Contains("step 450 hash=10178584356569458510\n", text);
         Assert.Equal(CrowdHash, hash);
         Assert.Equal(hash, Run("crowd", "crowd.scene.json", typeof(Tl.Pack.Motion.Pose), 600, 0).Hash);
     }

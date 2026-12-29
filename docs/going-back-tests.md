@@ -131,7 +131,7 @@ A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS 
 
 ## Which clips need a sample
 
-Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what comes from a package: a NuGet package, or in Unity a package from a Git address or a registry. Those have their own tests.
+Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.
 
 A project that doesn't use the test library isn't checked.
 
