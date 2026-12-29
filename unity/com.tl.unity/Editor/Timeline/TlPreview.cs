@@ -446,7 +446,8 @@ namespace Tl.Unity.Editor
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
             version = version * 31 + (s_Sessions.TryGetValue(director, out var session) ? session.HierarchyVersion : s_HierarchyVersion);
             version = MixTopology(version, director.gameObject);
-            version = version * 31 + TlProjectSettings.instance.TicksPerSecond;
+            var rate = TlProjectSettings.instance.TicksPerSecond;
+            version = version * 31 + rate;
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)
                 version += EditorUtility.GetDirtyCount(also);
@@ -456,6 +457,16 @@ namespace Tl.Unity.Editor
                 var settings = TlDirectorTimelines.Settings(timeline);
                 if (settings != null)
                     version = version * 31 + EditorUtility.GetDirtyCount(settings);
+                var markerTrack = timeline.markerTrack;
+                if (markerTrack != null)
+                {
+                    version = version * 31 + markerTrack.GetHashCode();
+                    version = version * 31 + EditorUtility.GetDirtyCount(markerTrack);
+                    var muted = markerTrack.mutedInHierarchy;
+                    version = version * 31 + (muted ? 1 : 0);
+                    if (muted)
+                        version = version * 31 + MutedMarkerVersion(timeline, markerTrack, rate);
+                }
                 foreach (var track in timeline.GetOutputTracks())
                 {
                     if (!(track is TlTrack))
@@ -470,6 +481,17 @@ namespace Tl.Unity.Editor
                 }
             }
             return version;
+        }
+
+        static uint MutedMarkerVersion(TimelineAsset timeline, TrackAsset track, uint rate)
+        {
+            if (timeline.durationMode == TimelineAsset.DurationMode.BasedOnClips)
+                return TlTimelinePacker.MutedGlobalMarkerDuration(timeline, rate);
+            var count = track.GetMarkerCount();
+            for (var i = 0; i < count; i++)
+                if (track.GetMarker(i) is TlMarker { Data: not null })
+                    return 1;
+            return 0;
         }
 
         static Entity PlayerOf(EntityManager entities, NativeArray<Entity> players, GameObject actor)

@@ -107,7 +107,7 @@ namespace Tl.Unity
                 {
                     var before = Latest;
                     step();
-                    if (Latest == before) throw new InvalidOperationException("The step must record once: update TlRewindRecordSystem or call Record.");
+                    if (Latest != before + 1 || Looking) throw new InvalidOperationException("The step must record once: update TlRewindRecordSystem or call Record.");
                 }
             }
             finally { World->Repeating = false; }

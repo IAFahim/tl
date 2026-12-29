@@ -23,8 +23,11 @@ namespace DirectorExample
         public readonly TlLift Lift;
         public readonly TlBellCounter Bell;
 
-        public LiftScene()
+        public LiftScene() : this(default) { }
+
+        public LiftScene(Scene stage)
         {
+            if (stage.IsValid()) SceneManager.MoveGameObjectToScene(Root, stage);
             var track = Timeline.CreateTrack<TlTrack>(null, "Height");
             track.Template = new Tl_Unity_Lift_TlData();
             Add(30, 10);
