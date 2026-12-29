@@ -69,6 +69,7 @@ public static global::Tl.Unity.KindPulses<int> Pulses(global::Tl.Unity.KindPulse
 }
 namespace TlUnityGenerated
 {
+[global::UnityEngine.Scripting.Preserve]
 public sealed unsafe partial class TlUnityModule_Tl_Unity_Kinds : global::Tl.ITlModule, global::Tl.Unity.IKindModule
 {
 public int PairCount { get { return 1; } }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using UnityEditor.PackageManager;
@@ -12,7 +13,7 @@ namespace Tl.Testing
         const string Core = "Tl.Core";
 
         public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
-            => Loaded(References(tests).Concat(referenced).Append(tests.GetName().Name)).Where(library => library == tests || UsesTl(library) && IsYours(library));
+            => Loaded(References(tests).Concat(referenced).Append(tests.GetName().Name)).Where(library => library == tests || UsesTl(library) && IsProvenHere(library, tests));
 
         public static IEnumerable<Assembly> WithSamples(Assembly tests)
             => CurrentAssemblies.GetLoadedAssemblies().Where(one => one == tests || References(one).Contains(typeof(GoesBack).Assembly.GetName().Name));
@@ -40,10 +41,14 @@ namespace Tl.Testing
 
         static bool UsesTl(Assembly one) => References(one).Contains(Core) && !one.GetName().Name.StartsWith("Tl.Unity.Bake", StringComparison.Ordinal) && one != typeof(Tl.Unity.TlLibrary).Assembly && one != typeof(GoesBack).Assembly;
 
-        static bool IsYours(Assembly one)
+        static bool IsProvenHere(Assembly library, Assembly tests)
         {
-            var package = PackageInfo.FindForAssembly(one);
-            return package == null || package.source == PackageSource.Embedded || package.source == PackageSource.Local;
+            var package = PackageInfo.FindForAssembly(library);
+            if (package == null || package.name == PackageInfo.FindForAssembly(tests)?.name) return true;
+            return package.source is PackageSource.Embedded or PackageSource.Local && !ProvesItself(package);
         }
+
+        static bool ProvesItself(PackageInfo package)
+            => Directory.EnumerateFiles(package.resolvedPath, "*.asmdef", SearchOption.AllDirectories).Any(file => File.ReadAllText(file).Contains("\"Tl.Unity.Testing\"", StringComparison.Ordinal));
     }
 }

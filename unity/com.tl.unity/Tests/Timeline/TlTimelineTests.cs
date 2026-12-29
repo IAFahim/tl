@@ -261,6 +261,17 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void CodeStrippingKeepsEveryKindModule()
+        {
+            var lost = TypeCache.GetTypesDerivedFrom<IKindModule>()
+                .Where(module => !module.IsAbstract && module.GetConstructor(Type.EmptyTypes) != null)
+                .Where(module => !Attribute.IsDefined(module, typeof(UnityEngine.Scripting.PreserveAttribute)))
+                .Select(module => module.FullName);
+
+            Assert.IsEmpty(lost, "Tl finds these only by reflection, so a built game loses them. Add [Preserve].");
+        }
+
+        [Test]
         public void OnlyUnneededFixtureAssembliesLeaveWhenTimelineFixturesFit()
         {
             var registry = new KindRegistry();
