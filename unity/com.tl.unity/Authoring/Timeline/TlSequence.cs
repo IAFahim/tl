@@ -155,6 +155,8 @@ namespace Tl.Unity
         readonly TimelineAsset.DurationMode durationMode;
         readonly double fixedDuration;
         readonly double displayRate;
+        readonly TrackAsset previewMarkerTrack;
+        readonly bool previewMarkerMuted;
         readonly (TrackAsset Track, int Count)[] markerSources;
         readonly (TlMarker Marker, double Time)[] markerTimes;
 
@@ -165,6 +167,9 @@ namespace Tl.Unity
         internal bool NeedsRebuild(TimelineAsset timeline, bool graphChecked)
         {
             if (Rate != TlPreviewHook.AuthoringRate || !graphChecked && GraphChanged(timeline))
+                return true;
+            var markerTrack = timeline.markerTrack;
+            if (markerTrack != previewMarkerTrack || markerTrack != null && markerTrack.mutedInHierarchy != previewMarkerMuted)
                 return true;
             foreach (var source in markerSources)
                 if (source.Track == null || source.Track.GetMarkerCount() != source.Count)
@@ -196,6 +201,8 @@ namespace Tl.Unity
 
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
+            var markerTrack = timeline.markerTrack;
+            var markerMuted = markerTrack != null && markerTrack.mutedInHierarchy;
 #if UNITY_EDITOR
             Preview = !UnityEngine.Application.isPlaying;
             Rate = Preview ? TlPreviewHook.AuthoringRate : StoredRate(timeline);
@@ -204,16 +211,18 @@ namespace Tl.Unity
             durationMode = timeline.durationMode;
             fixedDuration = timeline.fixedDuration;
             displayRate = timeline.editorSettings.frameRate;
+            previewMarkerTrack = markerTrack;
+            previewMarkerMuted = markerMuted;
 #else
             Rate = StoredRate(timeline);
 #endif
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
-            if (timeline.markerTrack != null)
-                AddMarkers(timeline.markerTrack, bindings);
+            if (markerTrack != null)
+                AddMarkers(markerTrack, bindings, markerMuted);
             foreach (var output in timeline.GetOutputTracks())
             {
-                if (output.mutedInHierarchy || output == timeline.markerTrack)
+                if (output.mutedInHierarchy || output == markerTrack)
                     continue;
                 var actor = output is TlTrack bound ? TlTrack.TargetOf(director, bound) : director.gameObject;
                 if (actor == null)
@@ -292,7 +301,7 @@ namespace Tl.Unity
                 group.Inputs.Add(target);
             }
 
-            void AddMarkers(TrackAsset track, TlBinding[] receivers)
+            void AddMarkers(TrackAsset track, TlBinding[] receivers, bool muted = false)
             {
 #if UNITY_EDITOR
                 if (Preview) sources.Add((track, track.GetMarkerCount()));
@@ -304,7 +313,7 @@ namespace Tl.Unity
                         if (settings.Channel != 0 || settings.End != TlEnd.Stop || settings.Next != null)
                             throw new InvalidOperationException($"Tl: End={settings.End}, Channel={settings.Channel}. Use Stop and channel 0, clear Next and set Playable Director wrap mode. Tl transitions and channels require Entities.");
                     }
-                    if (item is TlMarker marker)
+                    if (!muted && item is TlMarker marker)
                     {
 #if UNITY_EDITOR
                         if (Preview) times.Add((marker, marker.time));
