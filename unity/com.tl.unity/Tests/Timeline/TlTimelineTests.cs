@@ -522,6 +522,134 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(1, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
         }
 
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void BakedEcsOnlyDispatchesMarkersFromEnabledTracks(bool global, bool ordinary, bool parent)
+        {
+            WithBakedMarkerMuteScene(global, ordinary, parent, director =>
+            {
+                using var baked = new Baked(director.gameObject);
+                var entities = baked.World.EntityManager;
+                var actor = baked.Single<TlTimelineSet>();
+                var apply = typeof(TlKindSystem<>).MakeGenericType(
+                    Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+                var live = new LiveWorld(baked.World, false, apply);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                int expected = 17;
+                int previous = 0;
+                foreach (var (time, muted, rings) in new[] { (.25, global, 3), (.5, ordinary, 7), (.75, parent, 11) })
+                {
+                    int tick = (int)TlTimelinePacker.Ticks(time, rate);
+                    live.Step(tick + 1 - previous);
+                    previous = tick + 1;
+                    if (!muted) expected += rings;
+                    Assert.AreEqual(tick, TickOf(entities, actor));
+                    Assert.AreEqual(expected, entities.GetComponentData<AutoKinds.Chime>(actor).Count, "Marker at tick " + tick);
+                }
+            });
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        [TestCase(false, false, true)]
+        [TestCase(true, true, true)]
+        public void BakedEditorPreviewRecordsOnlyMarkersFromEnabledTracks(bool global, bool ordinary, bool parent)
+        {
+            WithBakedMarkerMuteScene(global, ordinary, parent, director =>
+            {
+                var samples = RecordMarkerPreview(director);
+                uint rate = TlProjectSettings.instance.TicksPerSecond;
+                Assert.AreEqual(17, samples[0u]);
+                int expected = 17;
+                foreach (var (time, muted, rings) in new[] { (.25, global, 3), (.5, ordinary, 7), (.75, parent, 11) })
+                {
+                    if (!muted) expected += rings;
+                    Assert.AreEqual(expected, samples[TlTimelinePacker.Ticks(time, rate)], "Marker at " + time);
+                }
+            });
+        }
+
+        [Test]
+        public void ExistingBakedPreviewRebuildsWhenTheGlobalMarkerTrackIsMutedAndUnmuted()
+        {
+            WithBakedMarkerMuteScene(false, false, false, director =>
+            {
+                uint tick = TlTimelinePacker.Ticks(.25, TlProjectSettings.instance.TicksPerSecond);
+                Assert.AreEqual(20, RecordMarkerPreview(director)[tick]);
+                var markerTrack = ((TimelineAsset)director.playableAsset).markerTrack;
+                markerTrack.muted = true;
+                EditorUtility.SetDirty(markerTrack);
+                Assert.AreEqual(17, RecordMarkerPreview(director)[tick]);
+                markerTrack.muted = false;
+                EditorUtility.SetDirty(markerTrack);
+                Assert.AreEqual(20, RecordMarkerPreview(director)[tick]);
+            });
+        }
+
+        static Dictionary<uint, int> RecordMarkerPreview(PlayableDirector director)
+        {
+            var samples = new Dictionary<uint, int>();
+            Assert.IsTrue(TlPreview.Record(director, (entities, actor, tick) =>
+                samples.Add(tick, entities.GetComponentData<AutoKinds.Chime>(actor).Count)));
+            return samples;
+        }
+
+        void WithBakedMarkerMuteScene(bool global, bool ordinary, bool parent, Action<PlayableDirector> verify)
+        {
+            FixtureKinds.Require();
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            var root = new GameObject("Marker mute");
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, stage);
+                Assert.AreEqual(stage, root.scene);
+                var timeline = Timeline("Marker Mute");
+                timeline.CreateMarkerTrack();
+                _made.Add(timeline.markerTrack);
+                timeline.markerTrack.CreateMarker<TlMarker>(.25).Data = new AutoKinds_Bell_TlMarkerData { Rings = 3 };
+                Track(null, "Audible control", 17);
+                var normal = Track(null, "Normal marker", 0);
+                normal.CreateMarker<TlMarker>(.5).Data = new AutoKinds_Bell_TlMarkerData { Rings = 7 };
+                var group = timeline.CreateTrack<GroupTrack>(null, "Muted parent");
+                _made.Add(group);
+                var child = Track(group, "Grouped marker", 0);
+                child.CreateMarker<TlMarker>(.75).Data = new AutoKinds_Bell_TlMarkerData { Rings = 11 };
+                timeline.markerTrack.muted = global;
+                normal.muted = ordinary;
+                group.muted = parent;
+                Assert.AreEqual(parent, child.mutedInHierarchy);
+                var director = root.AddComponent<PlayableDirector>();
+                director.playableAsset = timeline;
+                director.playOnAwake = true;
+                verify(director);
+
+                TlTrack Track(GroupTrack owner, string name, int rings)
+                {
+                    var track = timeline.CreateTrack<TlTrack>(owner, name);
+                    _made.Add(track);
+                    var data = new AutoKinds_ChimeClip_TlData { Rings = rings };
+                    track.Template = data.CreateDefault();
+                    var clip = track.CreateClip<TlClip>();
+                    _made.Add(clip.asset);
+                    clip.start = 0;
+                    clip.duration = 1.25;
+                    ((TlClip)clip.asset).Data = data;
+                    return track;
+                }
+            }
+            finally
+            {
+                TlPreview.Clear();
+                if (root != null && root.scene != stage) UnityEngine.Object.DestroyImmediate(root);
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         static int TickOf(EntityManager entities, Entity entity)
             => TimelineTicks.Dense(entities).TickOf(entities.GetBuffer<Playback>(entity, true), entities.GetBuffer<TlTimelineSet>(entity, true)[0].Id);
 
