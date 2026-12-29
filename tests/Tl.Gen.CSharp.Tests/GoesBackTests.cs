@@ -66,7 +66,19 @@ public sealed class GoesBackTests
         => Assert.Null(AddedTo("Engine.Tests", NUnitTest, Built("Tl.Unity", "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"Engine.Tests\")]\npublic class Engine;"), NUnit));
 
     [Fact]
-    public void InNetATestProjectWithoutTheTestLibraryGetsNoTest() => Assert.Null(Added(Built("Quiet.Clips", Library)));
+    public void InNetATestProjectWithoutTheTestLibraryGetsATestThatFails()
+    {
+        var added = Added(Built("Quiet.Clips", Library));
+
+        Assert.Contains("[global::Xunit.Fact]", added);
+        Assert.Contains("throw new global::System.InvalidOperationException(\"Game.Tests uses tl, but nothing proves that its clips go back. Add a reference to Tl.Testing to this project.", added);
+    }
+
+    [Fact]
+    public void InNetTlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Test, Built("Quiet.Clips", Library)));
+
+    [Fact]
+    public void InNetAProjectWithoutTestsIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Quiet.Clips", Library)));
 
     [Fact]
     public void InUnityAnAssemblyWithoutTestsIsLeftAlone() => Assert.Null(AddedTo("Game", Library, Built("Tl.Unity", Library), NUnit));
