@@ -377,7 +377,7 @@ namespace Tl.Unity
                             group.Host.ResetTicks(owner);
                     }
             }
-            owner.LiveForwardPlayback = liveBatch;
+            owner.BeginLogicalBatch(liveBatch);
             try
             {
                 AdvanceTo(goal, owner, token);

@@ -34,6 +34,8 @@ namespace DirectorExample
             scene.Player.Evaluate();
             Assert.Greater(trace.Ends, 1);
             Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
+            scene.Host.BeginLogicalBatch(true);
+            Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
             scene.Host.Stop();
         }
 

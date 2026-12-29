@@ -285,6 +285,7 @@ namespace DirectorExample
             trace.Observe = tick =>
             {
                 if (!scene.Host.IsLiveForwardPlayback) return;
+                Assert.IsTrue(scene.Host.IsLiveForwardPlayback);
                 if (lastFrame == Time.frameCount) crossedTogether = true;
                 lastFrame = Time.frameCount;
                 liveTicks++;
@@ -390,6 +391,12 @@ namespace DirectorExample
                 Assert.Greater(scene.Host.Tick, paused);
                 Assert.That(ends.Any(sample => sample.Tick > paused && sample.Live));
                 Assert.AreEqual(0, trace.Errors);
+
+                var stoppedEnds = trace.Ends;
+                scene.Player.enabled = false;
+                yield return null;
+                Assert.AreEqual(stoppedEnds, trace.Ends);
+                Assert.IsFalse(scene.Host.IsLiveForwardPlayback);
             }
             finally
             {

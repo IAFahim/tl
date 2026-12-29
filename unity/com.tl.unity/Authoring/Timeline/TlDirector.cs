@@ -20,15 +20,30 @@ namespace Tl.Unity
         TimelineAsset releasedAsset;
 #if UNITY_EDITOR
         TlSequence checkedGraph;
+        bool checkedPlaybackWorld;
 #endif
         int generation;
         internal bool SamplingPresentation;
         internal bool LiveForwardPlayback;
+        bool pauseObserved;
         volatile bool bindingsChanged;
         string bindingError;
 
         public int Tick => sequence?.Tick ?? -1;
-        public bool IsLiveForwardPlayback => LiveForwardPlayback;
+        public bool IsLiveForwardPlayback
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (LiveForwardPlayback && !checkedPlaybackWorld)
+                {
+                    checkedPlaybackWorld = true;
+                    LiveForwardPlayback = Application.IsPlaying(this);
+                }
+#endif
+                return LiveForwardPlayback;
+            }
+        }
         public string BindingError
         {
             get
@@ -124,7 +139,11 @@ namespace Tl.Unity
                 player.RebuildGraph();
         }
 
-        void Paused(PlayableDirector source) => LiveForwardPlayback = false;
+        void Paused(PlayableDirector source)
+        {
+            LiveForwardPlayback = false;
+            pauseObserved = true;
+        }
 
         void Stopped(PlayableDirector source) => End();
 
@@ -229,7 +248,12 @@ namespace Tl.Unity
             var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
             var advancing = !wrapped && !manual && !info.seekOccurred && !info.timeLooped && !info.timeHeld
                 && sequence.Tick >= 0 && AdvancesForward(lastTime, time, info.deltaTime, info.effectiveSpeed)
-                && player.state == PlayState.Playing && Application.IsPlaying(gameObject);
+                && info.effectivePlayState == PlayState.Playing;
+            if (advancing && pauseObserved)
+            {
+                advancing = player.state == PlayState.Playing;
+                pauseObserved = !advancing;
+            }
             lastTime = time;
             if (!sequence.HasPresentation)
             {
@@ -242,6 +266,14 @@ namespace Tl.Unity
 
         internal static bool AdvancesForward(double previousTime, double time, float deltaTime, float effectiveSpeed) =>
             time > previousTime && deltaTime > 0 && effectiveSpeed > 0;
+
+        internal void BeginLogicalBatch(bool liveForward)
+        {
+            LiveForwardPlayback = liveForward;
+#if UNITY_EDITOR
+            checkedPlaybackWorld = false;
+#endif
+        }
 
         internal bool Active(int token) => generation == token;
 
