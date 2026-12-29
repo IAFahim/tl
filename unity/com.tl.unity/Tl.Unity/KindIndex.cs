@@ -195,6 +195,16 @@ namespace Tl.Unity
 
         public bool IsCreated => Timelines != null || KindCount == 0 && Closure != null;
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public readonly int SetterPredecessor(in ArchetypeChunk chunk, ref BufferTypeHandle<PlaybackSideState> handle,
+            EntityTypeHandle entities, int row, int slot)
+        {
+            if (!chunk.Has(ref handle)) return 0;
+            var side = new PlaybackSideRows { Buffer = chunk.GetBufferAccessor(ref handle)[row] };
+            return side.HistoryOf(slot, Publication, in chunk, entities, row).Predecessor;
+        }
+
         public global::Tl.LibraryKind* Kind(int kind) => Sec.Kinds + kind;
 
         public int ValueOffset(int kind) => Sec.Kinds[kind].GroupNameLength == 0 ? 8 : 12;

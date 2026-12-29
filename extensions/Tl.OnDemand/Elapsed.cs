@@ -67,7 +67,7 @@ internal unsafe struct Elapsed
     {
         for (var i = 0; i < Count && !plan->Adds; i++)
         {
-            var s = Motion.Seen(plan, in Slots[i], out _);
+            var s = KindRules.SetterDirection(Slots[i], plan->Sets);
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
             if (Motion.Moves(s.Flags))

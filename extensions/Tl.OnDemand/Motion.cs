@@ -53,15 +53,6 @@ internal unsafe struct Motion
     [MethodImpl(AggressiveInlining)]
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
-    internal readonly Playback Seen(KindPlan* plan, in Playback s, out bool stays)
-    {
-        var seen = s;
-        var owes = PlaybackRules.Owing(in s);
-        stays = plan->Sets && !owes && (s.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && s.Tick == 0 && Facts[s.Timeline - 1].Loop == 0;
-        if (stays || plan->Sets && owes) seen.Flags ^= Reverse;
-        return seen;
-    }
-
     internal readonly bool Locate(in Playback s, long crossing, out Piece place)
     {
         fixed (Piece* at = &place)

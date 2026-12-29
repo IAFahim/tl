@@ -395,7 +395,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
         fixed (Tape* tape = &_tape)
         {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Row = row };
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
             default(TRow).Kinds(ref live);
         }
     }
@@ -618,7 +618,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan.Dispose();
     }
 
-    struct Sink : IPlaybackSlots, IKindRows
+    internal struct Sink : IPlaybackSlots, IKindRows
     {
         public OnDemandTable<TRow> Table;
         public Head* Head;

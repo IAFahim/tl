@@ -19,9 +19,10 @@ namespace Tl.Gen.Unity
         {
             W(writer, "public global::Tl.Unity.KindPackView Pack;");
             W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk> DenseChunkHandle;");
+            if (kinds.Any(static k => k.Fires || k.Decl.Sets))
+                W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
             if (kinds.Any(static k => k.Fires))
             {
-                W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
                 W(writer, "[" + Unsafe + "NativeSetThreadIndex] public int ThreadIndex;");
             }
             W(writer, V128 + " Skip;");

@@ -290,6 +290,8 @@ namespace Tl.Gen.Unity
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;");
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;");
+            if (kinds.Any(static k => k.Decl.Sets))
+                W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackSideState> SetterSides;");
             W(writer, "[" + Unsafe + "NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
@@ -884,7 +886,9 @@ namespace Tl.Gen.Unity
             handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
             handles.Add(("DenseChunkHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", "GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", true));
-            if (pulseFast.Count > 0) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
+            var setters = kinds.Any(static k => k.Decl.Sets);
+            if (setters) handles.Add(("SetterSides", "BufferTypeHandle<global::Tl.Unity.PlaybackSideState>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackSideState>", true));
+            if (pulseFast.Count > 0 || setters) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
             foreach (var column in model.Columns)
             {
                 var component = PublicColumnType(model, column);
@@ -1069,7 +1073,8 @@ namespace Tl.Gen.Unity
             W(writer, "ushort __tick = __i >= __cnt ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);");
             if (!kind.Sets) return;
             W(writer, "__play.Tick = __tick;");
-            W(writer, StepBack("Index.Timelines", "Index.TimelineCount", "Forward", "__play"));
+            W(writer, StepBack("Index.Timelines", "Index.TimelineCount", "Forward", "__cross",
+                "Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __sample ? __cross[__q].Slot : __i)", "__play"));
             W(writer, "__tick = __play.Tick;");
         }
 
@@ -1081,7 +1086,8 @@ namespace Tl.Gen.Unity
             W(writer, "var __i = __q < __smp ? __cnt + __q : __q - __smp;");
             W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
-            W(writer, "if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> " + kindIdVar + " & 1) == 0) continue;");
+            var side = kind.Sets ? " && (__pb->Flags & global::Tl.PlaybackFlags.HasSideState) == 0" : "";
+            W(writer, "if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> " + kindIdVar + " & 1) == 0" + side + ") continue;");
             EmitSlotTick(writer, kind, packs);
             W(writer, "var __cell = Index.Score.CellOf(__pb->Timeline, __tick, " + kindIdVar + ");");
             W(writer, "if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;");
