@@ -133,6 +133,87 @@ namespace DirectorExample
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NestedReleasesFinishOutgoingHostsEvenWhenAReceiverThrows(bool throws)
+        {
+            var stage = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                using var scene = new LiftScene();
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(scene.Root, stage);
+                var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+                track.Template = new PoseData();
+                var clip = track.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 1;
+                ((TlClip)clip.asset).Data = new PoseData();
+                scene.Player.RebuildGraph();
+
+                var pose = scene.Root.AddComponent<PoseReceiver>();
+                var poseClock = new TickTrace();
+                var bellClock = new TickTrace();
+                pose.Clock = poseClock;
+                scene.Bell.Clock = bellClock;
+                scene.Host.Bind(scene.Lift, scene.Bell, pose);
+                var replacementPose = scene.Root.AddComponent<PoseReceiver>();
+                var middle = scene.Root.AddComponent<TlBellCounter>();
+                var final = scene.Root.AddComponent<TlBellCounter>();
+                var middleClock = new TickTrace();
+                var finalClock = new TickTrace();
+                middle.Clock = middleClock;
+                final.Clock = finalClock;
+                var expected = new InvalidOperationException("Receiver reset failed");
+                int resets = 0;
+                pose.Resetting = () =>
+                {
+                    pose.Resetting = null;
+                    Assert.AreEqual(1, ++resets);
+                    if (throws)
+                        Assert.AreSame(expected, Assert.Throws<InvalidOperationException>(() => scene.Host.Bind(scene.Lift, middle, replacementPose)));
+                    else
+                        scene.Host.Bind(scene.Lift, middle, replacementPose);
+                };
+                scene.Bell.Resetting = () =>
+                {
+                    scene.Bell.Resetting = null;
+                    Assert.AreEqual(2, ++resets);
+                    Assert.AreEqual(0, poseClock.Releases);
+                    Assert.AreEqual(0, bellClock.Releases);
+                    if (throws) throw expected;
+                    scene.Host.Bind(scene.Lift, final, replacementPose);
+                    Assert.AreSame(scene.Host, finalClock.Owner);
+                };
+
+                if (throws)
+                {
+                    Assert.AreSame(expected, Assert.Throws<InvalidOperationException>(() => scene.Host.Bind(scene.Lift, scene.Bell, pose)));
+                    Assert.AreEqual(-1, scene.Host.Tick);
+                    Assert.AreEqual(0, finalClock.Starts);
+                    scene.Host.Bind(scene.Lift, final, replacementPose);
+                }
+                else
+                    scene.Host.Bind(scene.Lift, scene.Bell, pose);
+
+                Assert.AreEqual(2, resets);
+                Assert.AreEqual(1, poseClock.Releases);
+                Assert.AreEqual(1, bellClock.Releases);
+                Assert.IsNull(poseClock.Owner);
+                Assert.IsNull(bellClock.Owner);
+                Assert.AreEqual(0, middleClock.Starts);
+                Assert.AreEqual(1, finalClock.Starts);
+                Assert.AreSame(scene.Host, finalClock.Owner);
+                scene.Host.Seek(.8);
+                Assert.AreEqual(0, scene.Bell.Rings);
+                Assert.AreEqual(3, final.Rings);
+                Assert.AreEqual(0, finalClock.Errors);
+            }
+            finally
+            {
+                Assert.IsTrue(UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(stage));
+            }
+        }
+
         [Test]
         public void ATrackNamesTheComponentThatReceivesItsClips()
         {

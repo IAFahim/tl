@@ -23,6 +23,7 @@ namespace DirectorExample
     public sealed class PoseReceiver : Tl.Unity.TlBinding<Pose>, Tl.Unity.ITlPresentationSampler
     {
         [System.NonSerialized] public Tl.Unity.ITlTickEnd Clock;
+        [System.NonSerialized] public System.Action Resetting;
         public override Tl.Unity.ITlTickEnd TickEnd => Clock;
         [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
         public int Applies;
@@ -64,6 +65,7 @@ namespace DirectorExample
             First = Second = default;
             AppliedRate = 0;
             AppliedSeconds = 0;
+            Resetting?.Invoke();
         }
     }
 
