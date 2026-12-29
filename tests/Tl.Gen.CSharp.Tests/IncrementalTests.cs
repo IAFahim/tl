@@ -34,6 +34,7 @@ public sealed class IncrementalTests
     {
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release);
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Where(static path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.Ordinal))
             .Append(typeof(ITrack<,>).Assembly.Location).Distinct().Select(path => MetadataReference.CreateFromFile(path)).ToList();
         return CSharpCompilation.Create("Portable.Pack", files.Select(file => CSharpSyntaxTree.ParseText(file.Text, Parse, file.Path)), references, options);
     }

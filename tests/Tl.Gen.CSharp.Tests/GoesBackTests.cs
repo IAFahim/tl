@@ -28,8 +28,10 @@ public sealed class GoesBackTests
         return MetadataReference.CreateFromImage(image.ToArray());
     }
 
-    static string? Added(params MetadataReference[] others)
-        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile("Game.Tests", "", others)).GetRunResult()
+    static string? Added(params MetadataReference[] others) => AddedTo("Game.Tests", others);
+
+    static string? AddedTo(string project, params MetadataReference[] others)
+        => CSharpGeneratorDriver.Create(new TimelineIncrementalGenerator()).RunGenerators(Compile(project, "", others)).GetRunResult()
             .GeneratedTrees.SingleOrDefault(static tree => tree.FilePath.EndsWith(GoesBackEmitter.File, StringComparison.Ordinal))?.ToString();
 
     [Fact]
@@ -43,5 +45,14 @@ public sealed class GoesBackTests
     }
 
     [Fact]
-    public void AProjectWithoutTheTestLibraryGetsNoTest() => Assert.Null(Added(Built("Quiet.Clips", Library)));
+    public void ATestProjectThatUsesTlWithoutTheTestLibraryGetsATestThatFails()
+    {
+        var added = Added(Built("Quiet.Clips", Library));
+
+        Assert.Contains("[global::Xunit.Fact]", added);
+        Assert.Contains("throw new global::System.InvalidOperationException(\"Game.Tests uses tl, but nothing proves that its clips go back. Add a reference to Tl.Testing to this project.", added);
+    }
+
+    [Fact]
+    public void TlsOwnEngineTestsAreLeftAlone() => Assert.Null(AddedTo("Tl.Core.Tests", Built("Quiet.Clips", Library)));
 }

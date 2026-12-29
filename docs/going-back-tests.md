@@ -2,7 +2,7 @@
 
 A timeline that plays backward has to undo what it did. A clip that forgets to do so looks fine until a player rewinds. The test library plays every clip forward and back and compares the whole game after every tick.
 
-Once a test project uses it, tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
+Every test project that uses tl needs it. tl adds the test by itself. You write one short sample for each clip. A clip without a sample fails the test run, and so does a clip that leaves something behind.
 
 It works in .NET and in [Unity](#in-unity).
 
@@ -133,7 +133,15 @@ A clip that acts on a `GameObject` through a Tl Director isn't checked. Its ECS 
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what comes from a package: a NuGet package, or in Unity a package from a Git address or a registry. Those have their own tests.
 
-A project that doesn't use the test library isn't checked.
+## A test project without it fails
+
+A test project that references tl but not the test library gets one test from tl, and that test always fails:
+
+```
+Game.Tests uses tl, but nothing proves that its clips go back. Add a reference to Tl.Testing to this project.
+```
+
+Add the reference, and the real tests take its place. Only the test projects of tl's own engine are left alone, the ones that may see inside `Tl.Core` or `Tl.Unity`.
 
 ## Check one clip yourself
 
