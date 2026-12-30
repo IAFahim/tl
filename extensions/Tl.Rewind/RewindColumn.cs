@@ -257,7 +257,11 @@ internal sealed unsafe class RewindColumn : IDisposable
         }
     }
 
-    internal void Drop(long oldest, long latest) => _log.Drop(oldest == latest ? _log.End : _marks[(oldest + 1) % _ring]);
+    internal void Drop(long oldest, long latest)
+    {
+        if (oldest == latest) _log.DropCompleteHistory();
+        else _log.Drop(_marks[(oldest + 1) % _ring]);
+    }
 
     public void Dispose()
     {

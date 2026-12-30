@@ -99,6 +99,12 @@ internal unsafe struct RewindLog
         for (var page = (long)(before >> AtBits); _first < page && _first < _next - 1; _first++) Free(*At(_first));
     }
 
+    internal void DropCompleteHistory()
+    {
+        if (_largest == 0) Drop(End);
+        else for (; _first < _next; _first++) Free(*At(_first));
+    }
+
     internal void Cut(ulong end)
     {
         if (_next == _first) return;
