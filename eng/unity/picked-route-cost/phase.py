@@ -14,6 +14,8 @@ import verify as v
 
 PRODUCT = "42ce6ecffc23f61229542f9f89cc61e82f81008c"
 PRODUCT_TREE = "555a516fd1f8b7a0bdbae0d048439f8705e19331"
+FAILED = "8d642fe1f55ce3dc51334a8d69ffa3d91c5f154f"
+FAILED_TREE = "a0899e0d0674b16d14760806972e44005ea5e6d1"
 PINS = {
     "stock": ("bd5a20faed631d61b3dacaf4958e36b9a51280d2", "c29b3b7c98fd8381306a7cdfb88e906013281da3", v.ARMS["stock"]),
     "shared": ("505408fe1ba7af494943203f478194915ee8edf5", "85706ba771f6b4e9ab0e0e92a0d3aaa0a94f0efc", v.ARMS["shared"]),
@@ -77,14 +79,20 @@ def guard():
     v.need(e.get("GITHUB_EVENT_NAME") == "push" and e.get("GITHUB_REF") == BRANCH and
            e.get("GITHUB_REPOSITORY") == "IAFahim/tl" and e.get("GITHUB_REPOSITORY_ID") == "1359567809" and
            e.get("GITHUB_ACTOR") == e.get("GITHUB_TRIGGERING_ACTOR") == "IAFahim" and e.get("GITHUB_RUN_ATTEMPT") == "1",
-           "unexpected validation-only creation push")
+           "unexpected validation-only metadata repair push")
     event = json.loads(Path(e["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-    v.need(event.get("created") is True and event.get("forced") is False and event.get("deleted") is False and
-           event.get("before") == "0"*40 and event.get("after") == e["GITHUB_SHA"] and event.get("ref") == BRANCH and
+    v.need(event.get("created") is False and event.get("forced") is False and event.get("deleted") is False and
+           event.get("before") == FAILED and event.get("after") == e["GITHUB_SHA"] and event.get("ref") == BRANCH and
            event.get("sender", {}).get("login") == "IAFahim" and event.get("repository", {}).get("id") == 1359567809,
-           "wrong first-push identity")
-    v.need(git("rev-parse", "HEAD") == e["GITHUB_SHA"] and git("show", "-s", "--format=%P", "HEAD") == PRODUCT and
-           git("rev-parse", PRODUCT+"^{tree}") == PRODUCT_TREE, "wrong validation branch parent")
+           "wrong exact nonforce repair push identity")
+    v.need(git("rev-parse", "HEAD") == e["GITHUB_SHA"] and git("show", "-s", "--format=%P", "HEAD") == FAILED and
+           git("show", "-s", "--format=%P", FAILED) == PRODUCT and git("rev-parse", FAILED+"^{tree}") == FAILED_TREE and
+           git("rev-parse", PRODUCT+"^{tree}") == PRODUCT_TREE, "wrong validation branch repair ancestry")
+    repair = sorted((".github/workflows/tl942-native-route-cost.yml",
+                     ".github/workflows/tl942-native-route-cost-phase.yml", "eng/unity/picked-route-cost/phase.py"))
+    for options in ((), ("--diff-filter=M",)):
+        v.need(sorted(git("diff", *options, "--name-only", FAILED, "HEAD").splitlines()) == repair,
+               "unexpected metadata-only repair paths")
     for options in ((), ("--diff-filter=A",)):
         v.need(sorted(git("diff", *options, "--name-only", PRODUCT, "HEAD").splitlines()) == PATHS,
                "unexpected validation-only source paths")
@@ -133,10 +141,16 @@ def utc_ns(value):
     v.need(d.tzinfo is not None, "workflow timestamp missing timezone")
     return int(d.timestamp() * 10**9)
 
-def workflow_receipt(run, head):
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def workflow_receipt(run, head, token):
+    v.need(bool(token) and re.fullmatch(r"[0-9]+", run) is not None, "missing scoped workflow metadata token or run id")
     req = urllib.request.Request("https://api.github.com/repos/IAFahim/tl/actions/runs/" + run,
-                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "TL942-validation"})
-    with urllib.request.urlopen(req, timeout=15) as response:
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "TL942-validation",
+                                          "Authorization": "Bearer " + token}, method="GET")
+    with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as response:
         data = json.load(response)
     v.need(str(data["id"]) == run and data["head_sha"] == head and data["event"] == "push" and
            data["run_attempt"] == 1 and data["head_branch"] == BRANCH.removeprefix("refs/heads/") and
@@ -356,6 +370,7 @@ def editor_phase(scratch, arm, phase, rep, budget):
 
 def run():
     active_start = boot_ns()
+    token = os.environ.pop("TL_COST_RUN_TOKEN", "")
     output = REPO/"artifacts"/"tl942-route-cost-phase"
     output.mkdir(parents=True, exist_ok=False)
     scratch = None
@@ -364,6 +379,7 @@ def run():
     sequence = None
     try:
         run_id, head, sequence, (phase, arm, rep) = guard()
+        v.need(bool(token) == (sequence == 1), "workflow metadata token available only in first phase")
         runner_check()
         v.need(CACHE.is_dir() and not CACHE.is_symlink() and CACHE.resolve(strict=True) == CACHE,
                "established persistent cache directory unavailable")
@@ -374,7 +390,8 @@ def run():
             (scratch/"raw").mkdir()
             (scratch/"receipts").mkdir()
             identity = {"run_id": run_id, "attempt": 1, "head": head, "product": PRODUCT,
-                        "host": host_identity(scratch), "clock": workflow_receipt(run_id, head)}
+                        "host": host_identity(scratch), "clock": workflow_receipt(run_id, head, token)}
+            token = ""
             v.write_json(scratch/"identity.json", identity)
         actual_host = host_identity(scratch)
         identity, identity_sha = owned_json(scratch/"identity.json")

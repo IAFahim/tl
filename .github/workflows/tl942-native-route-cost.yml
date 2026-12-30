@@ -13,12 +13,15 @@ concurrency:
 
 jobs:
   phase_01_create_stock:
+    permissions:
+      contents: read
+      actions: read
     if: >-
       github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.deleted == false && github.event.forced == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == '8d642fe1f55ce3dc51334a8d69ffa3d91c5f154f' &&
       github.event.after == github.sha && github.run_attempt == '1'
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -27,6 +30,8 @@ jobs:
       arm: stock
       replicate: 0
   phase_02_import_stock:
+    permissions:
+      contents: read
     needs: phase_01_create_stock
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -35,6 +40,8 @@ jobs:
       arm: stock
       replicate: 0
   phase_03_create_shared:
+    permissions:
+      contents: read
     needs: phase_02_import_stock
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -43,6 +50,8 @@ jobs:
       arm: shared
       replicate: 0
   phase_04_import_shared:
+    permissions:
+      contents: read
     needs: phase_03_create_shared
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -51,6 +60,8 @@ jobs:
       arm: shared
       replicate: 0
   phase_05_create_cached:
+    permissions:
+      contents: read
     needs: phase_04_import_shared
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -59,6 +70,8 @@ jobs:
       arm: cached
       replicate: 0
   phase_06_import_cached:
+    permissions:
+      contents: read
     needs: phase_05_create_cached
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -67,6 +80,8 @@ jobs:
       arm: cached
       replicate: 0
   phase_07_measure_stock_1:
+    permissions:
+      contents: read
     needs: phase_06_import_cached
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -75,6 +90,8 @@ jobs:
       arm: stock
       replicate: 1
   phase_08_measure_shared_1:
+    permissions:
+      contents: read
     needs: phase_07_measure_stock_1
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -83,6 +100,8 @@ jobs:
       arm: shared
       replicate: 1
   phase_09_measure_cached_1:
+    permissions:
+      contents: read
     needs: phase_08_measure_shared_1
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -91,6 +110,8 @@ jobs:
       arm: cached
       replicate: 1
   phase_10_measure_shared_2:
+    permissions:
+      contents: read
     needs: phase_09_measure_cached_1
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -99,6 +120,8 @@ jobs:
       arm: shared
       replicate: 2
   phase_11_measure_cached_2:
+    permissions:
+      contents: read
     needs: phase_10_measure_shared_2
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -107,6 +130,8 @@ jobs:
       arm: cached
       replicate: 2
   phase_12_measure_stock_2:
+    permissions:
+      contents: read
     needs: phase_11_measure_cached_2
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -115,6 +140,8 @@ jobs:
       arm: stock
       replicate: 2
   phase_13_measure_cached_3:
+    permissions:
+      contents: read
     needs: phase_12_measure_stock_2
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -123,6 +150,8 @@ jobs:
       arm: cached
       replicate: 3
   phase_14_measure_stock_3:
+    permissions:
+      contents: read
     needs: phase_13_measure_cached_3
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -131,6 +160,8 @@ jobs:
       arm: stock
       replicate: 3
   phase_15_measure_shared_3:
+    permissions:
+      contents: read
     needs: phase_14_measure_stock_3
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -139,6 +170,8 @@ jobs:
       arm: shared
       replicate: 3
   phase_16_measure_stock_4:
+    permissions:
+      contents: read
     needs: phase_15_measure_shared_3
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -147,6 +180,8 @@ jobs:
       arm: stock
       replicate: 4
   phase_17_measure_cached_4:
+    permissions:
+      contents: read
     needs: phase_16_measure_stock_4
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -155,6 +190,8 @@ jobs:
       arm: cached
       replicate: 4
   phase_18_measure_shared_4:
+    permissions:
+      contents: read
     needs: phase_17_measure_cached_4
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -163,6 +200,8 @@ jobs:
       arm: shared
       replicate: 4
   phase_19_measure_cached_5:
+    permissions:
+      contents: read
     needs: phase_18_measure_shared_4
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -171,6 +210,8 @@ jobs:
       arm: cached
       replicate: 5
   phase_20_measure_shared_5:
+    permissions:
+      contents: read
     needs: phase_19_measure_cached_5
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
@@ -179,6 +220,8 @@ jobs:
       arm: shared
       replicate: 5
   phase_21_measure_stock_5:
+    permissions:
+      contents: read
     needs: phase_20_measure_shared_5
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:
