@@ -15,19 +15,15 @@ public static class JobReader
     static List<TypeAnalysis> Walk(CSharpCompilation compilation, Dictionary<string, SyntaxTree>? consumerTrees)
     {
         var analyses = new List<TypeAnalysis>();
-        foreach (var tree in compilation.SyntaxTrees)
-        {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var syntax in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
-                if (TypeAnalyzer.IsCandidate(syntax) && TypeAnalyzer.Analyze(model, syntax, CancellationToken.None) is { } analysis)
-                {
-                    analyses.Add(analysis);
-                    if (consumerTrees is not null)
-                        foreach (var consumer in analysis.Consumers)
-                            if (!consumerTrees.ContainsKey(consumer.Job.TypeName))
-                                consumerTrees[consumer.Job.TypeName] = tree;
-                }
-        }
+        foreach (var (model, syntax) in Connections.Nodes<TypeDeclarationSyntax>(compilation))
+            if (TypeAnalyzer.IsCandidate(syntax) && TypeAnalyzer.Analyze(model, syntax, CancellationToken.None) is { } analysis)
+            {
+                analyses.Add(analysis);
+                if (consumerTrees is not null)
+                    foreach (var consumer in analysis.Consumers)
+                        if (!consumerTrees.ContainsKey(consumer.Job.TypeName))
+                            consumerTrees[consumer.Job.TypeName] = syntax.SyntaxTree;
+            }
         return analyses;
     }
 
