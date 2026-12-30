@@ -81,6 +81,82 @@ namespace Tl.Unity.Tests
             Assert.AreEqual(forwardTick - 1, TickOf(Loop));
         }
 
+        [TestCase(false, true, false)]
+        [TestCase(true, true, false)]
+        [TestCase(true, true, true)]
+        [TestCase(true, false, false)]
+        public void ResetPurgesEarlierClosureRecordsOfOnlyTheReusedKindFreeRow(bool stopBeforeReset, bool reset, bool closeNew)
+        {
+            _entities.AddBuffer<ClosedPlayback>(_library);
+            var rows = new[]
+            {
+                _row,
+                _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest)),
+                _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest)),
+            };
+            Array.Sort(rows, (left, right) => left.Index.CompareTo(right.Index));
+            var first = rows[0];
+            var reused = rows[1];
+            var last = rows[2];
+            Assert.That(first.Index, Is.LessThan(reused.Index));
+            Assert.That(reused.Index, Is.LessThan(last.Index));
+
+            _entities.GetBuffer<TimelineRequest>(first).Start(Loop);
+            _entities.GetBuffer<TimelineRequest>(first).Start(Stomp);
+            _entities.GetBuffer<TimelineRequest>(reused).Start(Loop);
+            _entities.GetBuffer<TimelineRequest>(last).Start(Loop);
+            Steps(1);
+            Assert.AreEqual(0, _entities.GetBuffer<ClosedPlayback>(_library).Length);
+            Assert.AreEqual(2, _entities.GetBuffer<Playback>(first).Length);
+            Assert.AreEqual(1, _entities.GetBuffer<Playback>(reused).Length);
+            Assert.AreEqual(Loop, _entities.GetBuffer<Playback>(reused)[0].Timeline);
+            Assert.AreEqual(1, _entities.GetBuffer<Playback>(reused)[0].Tick);
+
+            _entities.GetBuffer<TimelineRequest>(last).StopAll();
+            var requests = _entities.GetBuffer<TimelineRequest>(reused);
+            if (stopBeforeReset) requests.StopAll();
+            if (reset) requests.Reset();
+            requests.Start(Stomp);
+            if (closeNew) requests.StopAll();
+            _entities.GetBuffer<TimelineRequest>(first).StopAll();
+            Steps(1);
+
+            var closed = _entities.GetBuffer<ClosedPlayback>(_library);
+            var count = 3 + (stopBeforeReset && !reset ? 1 : 0) + (closeNew ? 1 : 0);
+            Assert.AreEqual(count, closed.Length, "Reset drops the row's earlier closure records without dropping neighbors or a later stop");
+            var at = 0;
+            CheckClosure(first, 0, Loop, 1);
+            CheckClosure(first, 1, Stomp, 1);
+            if (stopBeforeReset && !reset) CheckClosure(reused, 0, Loop, 1);
+            if (closeNew) CheckClosure(reused, 0, Stomp, 0);
+            CheckClosure(last, 0, Loop, 1);
+            Assert.AreEqual(count, at);
+
+            Assert.AreEqual(0, _entities.GetBuffer<Playback>(first).Length);
+            Assert.AreEqual(0, _entities.GetBuffer<Playback>(last).Length);
+            var replacement = _entities.GetBuffer<Playback>(reused);
+            Assert.AreEqual(closeNew ? 0 : 1, replacement.Length);
+            if (!closeNew)
+            {
+                Assert.AreEqual(Stomp, replacement[0].Timeline);
+                Assert.AreEqual(1, replacement[0].Tick);
+            }
+
+            var events = _world.CreateSystem<TimelineEventSystem>();
+            events.Update(_world.Unmanaged);
+            _entities.CompleteAllTrackedJobs();
+            Assert.AreEqual(0, _entities.GetBuffer<ClosedPlayback>(_library).Length);
+
+            void CheckClosure(Entity expectedEntity, int expectedSlot, ushort expectedTimeline, int expectedTick)
+            {
+                var entry = closed[at++];
+                Assert.AreEqual(expectedEntity.Index, entry.Entity);
+                Assert.AreEqual(expectedSlot, entry.Slot);
+                Assert.AreEqual(expectedTimeline, entry.Value.Timeline);
+                Assert.AreEqual(expectedTick, entry.Value.Tick);
+            }
+        }
+
         [Test]
         public void EveryVerbByIdAndResetReachTheKindFreeRules()
         {

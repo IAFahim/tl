@@ -217,11 +217,14 @@ public sealed partial class TimelineWorld
         return Kept;
     }
 
+    struct ResetScan { public int Prefix, Count, At; }
+
     unsafe void Drain(PlaybackTable players, RequestQueue* queue, bool forward)
     {
         var drained = queue->Count;
         RequestQueue.SortStable(queue);
-        for (var i = 0; i < queue->Count; i++) ApplyRecord(players, queue, i, forward);
+        var resets = new ResetScan { Prefix = players.Closing->Count };
+        for (var i = 0; i < queue->Count; i++) ApplyRecord(players, queue, i, forward, ref resets);
         RequestQueue.Clear(queue);
         RequestQueue.Trim(queue, drained);
     }
@@ -292,14 +295,32 @@ public sealed partial class TimelineWorld
         BindPlaybacks(players);
     }
 
-    unsafe void ApplyRecord(PlaybackTable players, RequestQueue* queue, int at, bool forward)
+    unsafe void ApplyRecord(PlaybackTable players, RequestQueue* queue, int at, bool forward, ref ResetScan resets)
     {
         ref readonly var record = ref queue->Item(at);
         if (record.Op == RequestOp.Start && record.Timeline == 0) return;
         players.Edit(record.Entity);
         try
         {
-            if (record.Op == RequestOp.Reset) { players.ResetEntity(record.Entity); return; }
+            if (record.Op == RequestOp.Reset)
+            {
+                var prior = false;
+                if (resets.Prefix != 0)
+                {
+                    var rows = queue->ResetRows;
+                    if (resets.Count == 0)
+                    {
+                        resets.Count = RequestQueue.FindResets(queue, at);
+                        ClosingList.FindPrior(players.Closing, resets.Prefix, rows, resets.Count);
+                    }
+                    while (resets.At + 1 < resets.Count && rows[resets.At].Entity < record.Entity) resets.At++;
+                    prior = rows[resets.At].Present != 0;
+                    rows[resets.At].Present = 0;
+                }
+                ClosingList.ResetEntity(players.Closing, record.Entity, prior);
+                players.ResetEntity(record.Entity);
+                return;
+            }
             var slots = new PlaybackTable.Slots(players, record.Entity, forward);
             Apply(ref slots, _view.Timelines, _view.TimelineCount, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) players.DropStart();
