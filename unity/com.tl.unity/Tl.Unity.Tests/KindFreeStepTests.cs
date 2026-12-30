@@ -3,6 +3,7 @@ using System;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace Tl.Unity.Tests
 {
@@ -189,6 +190,268 @@ namespace Tl.Unity.Tests
             Steps(1);
             foreach (var playback in _entities.GetBuffer<Playback>(_row))
                 Assert.AreEqual(0, playback.Timeline);
+        }
+    }
+
+    [TestFixture]
+    public unsafe class PickedActorIdentityTests
+    {
+        const ushort Cue = 1;
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DistinctOwnerKeysStartAndStopIndependently(bool collide)
+        {
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            timelines[0] = new global::Tl.LibraryTimeline { Id = Cue, Loop = 1, Duration = 60, Channel = 0 };
+            var view = new global::Tl.LibraryView { Version = 1, TimelineCount = 1, Timelines = timelines };
+            using var world = new World("PickedActorIdentity");
+            var em = world.EntityManager;
+            var library = em.CreateEntity();
+            em.AddComponentData(library, new TimelineLibrary { View = view });
+            em.AddComponentData(library, new TimelineStep { Forward = true });
+            var owner = em.CreateEntity(typeof(TimelineRequest), typeof(Playback), typeof(PlaybackSideState), typeof(TlPickedActor), typeof(TlTimelineSet), typeof(TlPickedRun));
+            var actor = em.CreateEntity(typeof(TimelineRequest), typeof(Playback), typeof(PlaybackSideState), typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(actor, false);
+            em.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Cue });
+            em.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = actor, Slot = 0, Set = 0 });
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            uint prefix = unchecked((uint)owner.Index * 0xB492BF15u + (uint)owner.Version * 0xD37220E3u + 0x7AA07CD3u);
+            uint h1 = collide ? 0u : 2u, h2 = collide ? 1u : 3u;
+            uint a = unchecked((h1 - prefix) * 0x7528FDB5u), b = unchecked((h2 - prefix) * 0x7528FDB5u);
+            Assert.That(a, Is.Not.EqualTo(0u)); Assert.That(b, Is.Not.EqualTo(0u)); Assert.That(a, Is.Not.EqualTo(b));
+            Assert.That(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, a)), Is.EqualTo(h1));
+            Assert.That(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, b)), Is.EqualTo(h2));
+            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.Start(-1, Cue, 0, a));
+            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.Start(-1, Cue, 0, b));
+            pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            var forwarded = em.GetBuffer<TimelineRequest>(actor, true);
+            Assert.That(forwarded.Length, Is.EqualTo(2));
+            uint forwardedA = forwarded[0].InstanceKey, forwardedB = forwarded[1].InstanceKey;
+            Assert.That(em.GetBuffer<TlPickedRun>(owner, true).Length, Is.EqualTo(2));
+            requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            int ownerStarts = Live(em, owner), actorStarts = Live(em, actor);
+            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.StopInstance(-1, b));
+            pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            Assert.That(em.GetBuffer<TimelineRequest>(actor, true).Length, Is.EqualTo(1), "second pick forwarded stop");
+            Assert.That(em.GetBuffer<TlPickedRun>(owner, true).Length, Is.EqualTo(1));
+            requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            int ownerAfterStop = Live(em, owner), actorAfterStop = Live(em, actor);
+            TestContext.WriteLine($"collide={collide} owner={owner.Index}:{owner.Version} raw={h1},{h2} routed={forwardedA},{forwardedB} live={ownerStarts}/{actorStarts} afterStop={ownerAfterStop}/{actorAfterStop}");
+            Assert.Multiple(() => {
+                Assert.That(ownerStarts, Is.EqualTo(2));
+                Assert.That(actorStarts, Is.EqualTo(2));
+                Assert.That(ownerAfterStop, Is.EqualTo(1));
+                Assert.That(actorAfterStop, Is.EqualTo(1));
+            });
+        }
+        static int Live(EntityManager em, Entity actor)
+        {
+            int n = 0;
+            foreach (var playback in em.GetBuffer<Playback>(actor, true))
+                if (playback.Timeline == Cue && (playback.Flags & global::Tl.PlaybackFlags.Stopping) == 0) n++;
+            return n;
+        }
+    }
+
+    [TestFixture]
+    public unsafe class PickedActorOwnershipCases
+    {
+        const ushort Cue=1;
+        const uint Existing=7;
+        [TestCase("cross-owner-queued", false)]
+        [TestCase("cross-owner-queued", true)]
+        [TestCase("direct-queued", false)]
+        [TestCase("direct-queued", true)]
+        [TestCase("direct-live", false)]
+        [TestCase("direct-live", true)]
+        [TestCase("stale-owner", false)]
+        [TestCase("stale-owner", true)]
+        public void PickedKeysDoNotAliasAnotherActorsReservation(string shape, bool collide)
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            timelines[0]=new global::Tl.LibraryTimeline{ Id=Cue, Loop=1, Duration=60, Channel=0 };
+            using var world=new World("PickedOwnership");
+            var em=world.EntityManager; var library=em.CreateEntity();
+            em.AddComponentData(library,new TimelineLibrary { View=new global::Tl.LibraryView { Version=1, TimelineCount=1, Timelines=timelines } });
+            em.AddComponentData(library,new TimelineStep { Forward=true });
+            var actor=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(actor,false);
+            var ownerA=MakeOwner(em,actor); var ownerB=MakeOwner(em,actor);
+            var pick=world.CreateSystem<TlPickRequestSystem>(); var requests=world.CreateSystem<TimelineRequestSystem>(); var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            uint a=OwnerKey(ownerA,Existing), b=OwnerKey(ownerB,collide?Existing:Existing+1);
+            uint protectedKey=Existing;
+            if (shape=="cross-owner-queued") Start(em,ownerA,a);
+            else if (shape=="direct-queued") Start(em,actor,Existing);
+            else if (shape=="direct-live") {
+                Start(em,actor,Existing); Apply(world,em,pick,requests,advance,false);
+                Assert.That(Live(em,actor),Is.EqualTo(1)); Assert.That(HasLiveKey(em,actor,Existing),Is.True);
+            }
+            else if (shape=="stale-owner") {
+                Start(em,ownerA,a); Apply(world,em,pick,requests,advance,true);
+                protectedKey=Mapped(em,ownerA); Assert.That(HasLiveKey(em,actor,protectedKey),Is.True);
+                Stop(em,actor,protectedKey); Apply(world,em,pick,requests,advance,false);
+                Assert.That(Live(em,actor),Is.Zero,"old actor playback finished/stopped independently");
+                Assert.That(Mapped(em,ownerA),Is.EqualTo(protectedKey),"old owning route still exists");
+                b=OwnerKey(ownerB,collide?protectedKey:protectedKey+1u);
+            }
+            Start(em,ownerB,b); Apply(world,em,pick,requests,advance,true);
+            if (shape=="cross-owner-queued") protectedKey=Mapped(em,ownerA);
+            uint routedB=Mapped(em,ownerB); int liveBefore=Live(em,actor);
+            bool bBefore=HasLiveKey(em,actor,routedB), protectedBefore=HasLiveKey(em,actor,protectedKey), stale=shape=="stale-owner";
+            if(stale) Stop(em,ownerA,a); else Stop(em,ownerB,b);
+            Apply(world,em,pick,requests,advance,true);
+            int liveAfter=Live(em,actor); uint survivor=stale?routedB:protectedKey;
+            TestContext.WriteLine($"shape={shape} collide={collide} keys={protectedKey}/{routedB} live={liveBefore}->{liveAfter} survivor={survivor}");
+            Assert.Multiple(()=>{
+                Assert.That(routedB,Is.Not.EqualTo(protectedKey)); Assert.That(liveBefore,Is.EqualTo(stale?1:2));
+                Assert.That(bBefore,Is.True); if(!stale) Assert.That(protectedBefore,Is.True);
+                Assert.That(liveAfter,Is.EqualTo(1)); Assert.That(HasLiveKey(em,actor,survivor),Is.True);
+            });
+        }
+        [TestCase(0)] [TestCase(64)] [TestCase(65)]
+        public void ReservedPendingKeysProbeAcrossUintWrap(int reserved)
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            timelines[0]=new global::Tl.LibraryTimeline { Id=Cue, Loop=1, Duration=60, Channel=0 };
+            using var world=new World("PickedKeyWindow");
+            var em=world.EntityManager; var library=em.CreateEntity();
+            em.AddComponentData(library,new TimelineLibrary { View=new global::Tl.LibraryView { Version=1, TimelineCount=1, Timelines=timelines } });
+            em.AddComponentData(library,new TimelineStep { Forward=true });
+            var actor=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(actor,false); var owner=MakeOwner(em,actor);
+            var pick=world.CreateSystem<TlPickRequestSystem>(); var requests=world.CreateSystem<TimelineRequestSystem>(); var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            const uint preferred=uint.MaxValue-31u;
+            uint KeyAt(int offset)=>(uint)(((ulong)preferred-1u+(uint)offset)%uint.MaxValue+1u);
+            for(int i=0;i<reserved;i++) Stop(em,actor,KeyAt(i));
+            uint ownerKey=OwnerKey(owner,preferred);
+            Start(em,owner,ownerKey); Apply(world,em,pick,requests,advance,true);
+            Assert.That(Mapped(em,owner),Is.EqualTo(KeyAt(reserved)));
+            Assert.That(Live(em,actor),Is.EqualTo(1)); Assert.That(HasLiveKey(em,actor,KeyAt(reserved)),Is.True);
+            Stop(em,owner,ownerKey); Apply(world,em,pick,requests,advance,true); Assert.That(Live(em,actor),Is.Zero);
+        }
+        static Entity MakeOwner(EntityManager em,Entity actor)
+        {
+            var owner=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TlPickedActor),typeof(TlTimelineSet),typeof(TlPickedRun));
+            em.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet{Id=Cue});
+            em.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor{ Found=actor, Slot=0, Set=0 }); return owner;
+        }
+        static uint OwnerKey(Entity owner,uint raw)
+        {
+            uint prefix=unchecked((uint)owner.Index*0xB492BF15u+(uint)owner.Version*0xD37220E3u+0x7AA07CD3u);
+            uint ownerKey=unchecked((raw-prefix)*0x7528FDB5u);
+            Assert.That(ownerKey,Is.Not.EqualTo(0u)); Assert.That(math.hash(new uint4((uint)owner.Index,(uint)owner.Version,0u,ownerKey)),Is.EqualTo(raw)); return ownerKey;
+        }
+        static void Start(EntityManager em,Entity row,uint key)=>em.GetBufferLookup<TimelineRequest>(false)[row].Add(TimelineRequest.Start(-1,Cue,0,key));
+        static void Stop(EntityManager em,Entity row,uint key)=>em.GetBufferLookup<TimelineRequest>(false)[row].Add(TimelineRequest.StopInstance(-1,key));
+        static void Apply(World world,EntityManager em,SystemHandle pick,SystemHandle requests,SystemHandle advance,bool forward)
+        { if (forward) pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); }
+        static uint Mapped(EntityManager em,Entity owner)
+        { var runs=em.GetBuffer<TlPickedRun>(owner,true); Assert.That(runs.Length,Is.EqualTo(1)); return runs[0].Key; }
+        static bool IsLive(Playback p)=>p.Timeline==Cue&&(p.Flags&global::Tl.PlaybackFlags.Stopping)==0;
+        static int Live(EntityManager em,Entity row)
+        { int count=0; foreach(var p in em.GetBuffer<Playback>(row,true)) if(IsLive(p)) count++; return count; }
+        static bool HasLiveKey(EntityManager em,Entity row,uint key)
+        { var slots=em.GetBuffer<Playback>(row,true); foreach(var side in em.GetBuffer<PlaybackSideState>(row,true)) if(side.InstanceKey==key&&side.Slot<slots.Length&&IsLive(slots[side.Slot])) return true; return false; }
+        const int IndexedN = 64;
+        static Entity MakeActor(EntityManager em)
+        {
+            var actor=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(actor,false); return actor;
+        }
+        static void AddLibrary(EntityManager em,global::Tl.LibraryTimeline* timelines)
+        {
+            timelines[0]=new global::Tl.LibraryTimeline { Id=Cue, Loop=1, Duration=60, Channel=0 };
+            var library=em.CreateEntity();
+            em.AddComponentData(library,new TimelineLibrary { View=new global::Tl.LibraryView { Version=1, TimelineCount=1, Timelines=timelines } });
+            em.AddComponentData(library,new TimelineStep { Forward=true });
+        }
+        [TestCase(false)] [TestCase(true)]
+        public void IndexedBatchPreservesDirectKeys(bool liveFirst)
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("IndexedDirect");var em=world.EntityManager; AddLibrary(em,timelines);
+            var actors=new Entity[IndexedN];var owners=new Entity[IndexedN];var ownerKeys=new uint[IndexedN];
+            for(int i=0;i<IndexedN;i++){
+                actors[i]=MakeActor(em);owners[i]=MakeOwner(em,actors[i]);ownerKeys[i]=OwnerKey(owners[i],Existing);Start(em,actors[i],Existing);
+            }
+            var pick=world.CreateSystem<TlPickRequestSystem>();var requests=world.CreateSystem<TimelineRequestSystem>();var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            if(liveFirst) Apply(world,em,pick,requests,advance,false);
+            for(int i=0;i<IndexedN;i++) Start(em,owners[i],ownerKeys[i]);
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){
+                uint routed=Mapped(em,owners[i]);Assert.That(routed,Is.Not.EqualTo(Existing));
+                Assert.That(Live(em,actors[i]),Is.EqualTo(2));Assert.That(HasLiveKey(em,actors[i],routed),Is.True);Assert.That(HasLiveKey(em,actors[i],Existing),Is.True); Stop(em,owners[i],ownerKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){Assert.That(Live(em,actors[i]),Is.EqualTo(1));Assert.That(HasLiveKey(em,actors[i],Existing),Is.True);}
+        }
+        [Test]
+        public void IndexedBatchReservesStaleMappingsOnOtherOwners()
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("IndexedStale");var em=world.EntityManager;AddLibrary(em,timelines);
+            var actors=new Entity[IndexedN];var oldOwners=new Entity[IndexedN];var newOwners=new Entity[IndexedN];var oldKeys=new uint[IndexedN];var newKeys=new uint[IndexedN];var protectedKeys=new uint[IndexedN];
+            for(int i=0;i<IndexedN;i++){
+                actors[i]=MakeActor(em);oldOwners[i]=MakeOwner(em,actors[i]);newOwners[i]=MakeOwner(em,actors[i]);oldKeys[i]=OwnerKey(oldOwners[i],Existing);Start(em,oldOwners[i],oldKeys[i]);
+            }
+            var pick=world.CreateSystem<TlPickRequestSystem>();var requests=world.CreateSystem<TimelineRequestSystem>();var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){protectedKeys[i]=Mapped(em,oldOwners[i]);Assert.That(HasLiveKey(em,actors[i],protectedKeys[i]),Is.True);Stop(em,actors[i],protectedKeys[i]);}
+            Apply(world,em,pick,requests,advance,false);
+            for(int i=0;i<IndexedN;i++){
+                Assert.That(Live(em,actors[i]),Is.Zero);Assert.That(Mapped(em,oldOwners[i]),Is.EqualTo(protectedKeys[i]));
+                foreach(var side in em.GetBuffer<PlaybackSideState>(actors[i],true)) Assert.That(side.InstanceKey,Is.Not.EqualTo(protectedKeys[i]));
+                Assert.That(em.GetBuffer<TimelineRequest>(actors[i],true).Length,Is.Zero);
+                newKeys[i]=OwnerKey(newOwners[i],protectedKeys[i]);Start(em,newOwners[i],newKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){
+                uint selected=Mapped(em,newOwners[i]);Assert.That(selected,Is.Not.EqualTo(protectedKeys[i]));Assert.That(Live(em,actors[i]),Is.EqualTo(1));Assert.That(HasLiveKey(em,actors[i],selected),Is.True);Stop(em,oldOwners[i],oldKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){Assert.That(Live(em,actors[i]),Is.EqualTo(1));Assert.That(HasLiveKey(em,actors[i],Mapped(em,newOwners[i])),Is.True);}
+        }
+        [TestCase(false)] [TestCase(true)]
+        public void IndexedBatchUpdatesReservationsOnRemovalAndRestart(bool explicitStop)
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("IndexedRestart");var em=world.EntityManager;AddLibrary(em,timelines);
+            var actors=new Entity[IndexedN];var owners=new Entity[IndexedN];var ownerKeys=new uint[IndexedN];var previous=new uint[IndexedN];
+            for(int i=0;i<IndexedN;i++){
+                actors[i]=MakeActor(em);owners[i]=MakeOwner(em,actors[i]);ownerKeys[i]=OwnerKey(owners[i],Existing);Start(em,owners[i],ownerKeys[i]);
+            }
+            var pick=world.CreateSystem<TlPickRequestSystem>();var requests=world.CreateSystem<TimelineRequestSystem>();var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){
+                previous[i]=Mapped(em,owners[i]);Assert.That(HasLiveKey(em,actors[i],previous[i]),Is.True);
+                if(explicitStop) Stop(em,owners[i],ownerKeys[i]); Start(em,owners[i],ownerKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++){
+                uint replacement=Mapped(em,owners[i]);Assert.That(replacement,Is.Not.EqualTo(previous[i]),"old pending stop cannot target replacement");
+                Assert.That(Live(em,actors[i]),Is.EqualTo(1));Assert.That(HasLiveKey(em,actors[i],replacement),Is.True);Assert.That(HasLiveKey(em,actors[i],previous[i]),Is.False);Stop(em,owners[i],ownerKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<IndexedN;i++) Assert.That(Live(em,actors[i]),Is.Zero);
+        }
+        [Test]
+        public void IndexedScratchBudgetFallsBackWithoutLosingTrackedRoutes()
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("IndexBudgetFallback");var em=world.EntityManager;AddLibrary(em,timelines);
+            var actor=MakeActor(em);var owner=MakeOwner(em,actor);
+            for(int i=1;i<IndexedN;i++) MakeOwner(em,actor);
+            var pick=world.CreateSystem<TlPickRequestSystem>();var requests=world.CreateSystem<TimelineRequestSystem>();var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            for(uint i=0;i<70;i++) Start(em,owner,OwnerKey(owner,1000u+i));
+            Apply(world,em,pick,requests,advance,true);
+            var runs=em.GetBuffer<TlPickedRun>(owner,true);
+            Assert.That(runs.Length,Is.EqualTo(64));Assert.That(Live(em,actor),Is.EqualTo(64));
+            foreach(var run in runs) Assert.That(HasLiveKey(em,actor,run.Key),Is.True);
+            uint stop=runs[0].OwnerKey;
+            Stop(em,owner,stop);Apply(world,em,pick,requests,advance,true);
+            Assert.That(Live(em,actor),Is.EqualTo(63));
         }
     }
 }
