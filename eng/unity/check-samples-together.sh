@@ -69,7 +69,7 @@ built="$(grep -c 'TL-CHECK built' "$out/build.log" || true)"
 errors="$(cat "$out/import.log" "$out/build.log" "$out/play.log" | grep -c 'error CS' || true)"
 line="$(grep -o 'TL-DEMO force .*' "$out/play.log" | tail -n 1)"
 moved="$(printf '%s' "$line" | sed -n 's/.* x=\([^ ]*\).*/\1/p')"
-events="$(grep -o 'TL-DEMO events strikes=[0-9]* health=[0-9-]*' "$out/play.log" | tail -n 1)"
+events="$(grep -o 'TL-DEMO events strikes=[0-9]* hurt=[0-9]* sparks=[0-9]* heightMask=[0-9]*' "$out/play.log" | tail -n 1)"
 crowd="$(grep -c 'TL-BENCH crowd .*warmB=0 ' "$out/play.log" || true)"
 many="$(grep -o 'TL-DEMO many-at-once .*mismatches=[0-9]*' "$out/play.log" | tail -n 1)"
 clash="$(grep -c 'already has a timeline library' "$out/play.log" || true)"
@@ -85,5 +85,5 @@ if [ "$packs" = 1 ]; then
   printf '%s' "$motion" | grep -q ' mismatches=0$' && [ -n "$stats" ] && [ -n "$inventory" ] || status=1
 fi
 echo "samples packs=$packs imported=$imported built=$built errorCS=$errors forceX=${moved:-none} ${events:-events=none} crowdRowsAt0B=$crowd ${many:-many-at-once=none} libraryClash=$clash$extra playmode passed=${passed:-0} failed=${failed:-?}"
-[ "$imported" -ge 6 ] && [ "$built" = 1 ] && [ "$errors" -eq 0 ] && [ "$moved" = 4.0333 ] && [ "$events" = "TL-DEMO events strikes=15 health=10" ] && [ "$crowd" -eq 2 ] && printf '%s' "$many" | grep -q 'mostPlaying=2 final=5 mismatches=0$' && [ "$clash" -eq 0 ] && [ "${failed:-1}" = 0 ] || status=1
+[ "$imported" -ge 6 ] && [ "$built" = 1 ] && [ "$errors" -eq 0 ] && [ "$moved" = 4.0333 ] && [ "$events" = "TL-DEMO events strikes=15 hurt=15 sparks=15 heightMask=7" ] && [ "$crowd" -eq 2 ] && printf '%s' "$many" | grep -q 'mostPlaying=2 final=5 mismatches=0$' && [ "$clash" -eq 0 ] && [ "${failed:-1}" = 0 ] || status=1
 exit $status

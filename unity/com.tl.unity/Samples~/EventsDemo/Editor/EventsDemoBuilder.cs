@@ -17,6 +17,7 @@ public static class EventsDemoBuilder
     public const string ObjectsName = "Events Demo Objects.unity";
     const string Opened = "Tl.EventsDemo.Opened";
     static readonly int[] StrikeTicks = { 20, 50, 80 };
+    static readonly int[] SparkHeights = { 5, 11, 17 };
 
     static EventsDemoBuilder()
     {
@@ -61,7 +62,7 @@ public static class EventsDemoBuilder
         var dummyDirector = dummy.AddComponent<PlayableDirector>();
         dummyDirector.playableAsset = hurt;
         dummyDirector.playOnAwake = false;
-        dummy.AddComponent<ArenaDummyAuthoring>().Health = 100;
+        dummy.AddComponent<ArenaDummyAuthoring>();
 
         var knight = Shape(PrimitiveType.Capsule, "Knight", new Vector3(-1.2f, 1f, 0f), new Color(0.8f, 0.2f, 0.2f), folder + "/Knight.mat");
         var knightDirector = knight.AddComponent<PlayableDirector>();
@@ -155,13 +156,13 @@ public static class EventsDemoBuilder
         AssetDatabase.CreateAsset(timeline, path);
         var track = timeline.CreateTrack<TlTrack>(null, "Strike");
         track.Template = new StrikeClip_TlData();
-        foreach (var tick in StrikeTicks)
+        for (var i = 0; i < StrikeTicks.Length; i++)
         {
             var clip = track.CreateClip<TlClip>();
-            clip.start = tick / 60.0;
+            clip.start = StrikeTicks[i] / 60.0;
             clip.duration = 10 / 60.0;
             var data = (StrikeClip_TlData)((TlClip)clip.asset).Data;
-            data.Amount = 6;
+            data.Amount = SparkHeights[i];
             data.Reach = 0.6f;
             EditorUtility.SetDirty(clip.asset);
         }
