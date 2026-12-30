@@ -74,15 +74,9 @@ public static class LibraryAssembler
         var tlbs = new byte[parts.Count][];
         for (var i = 0; i < parts.Count; i++)
             tlbs[i] = Patched(parts[i], parts.Count);
-        var payloads = Payloads(parts, out var catalog);
-        capacities = catalog == null ? [] : Plan(parts, payloads, catalog, settings);
-        byte[]? section = null;
-        foreach (var payload in payloads)
-            if (payload != null && payload.KindMask != 0)
-            {
-                section = Write(catalog!, payloads, capacities);
-                break;
-            }
+        var payloads = Payloads(parts, out var catalog, out var hasKindReach);
+        capacities = catalog == null ? [] : Plan(parts, payloads, catalog, settings, hasKindReach);
+        var section = hasKindReach ? Write(catalog!, payloads, capacities) : null;
         return Emit(parts, tlbs, tickRate, section, ParamSection(parts, tlbs, settings.Params));
     }
 
@@ -158,8 +152,8 @@ public static class LibraryAssembler
 
     public static IReadOnlyList<KindCapacity> Capacities(IReadOnlyList<LibraryPart> parts, LibrarySettings settings)
     {
-        var payloads = Payloads(parts, out var catalog);
-        return catalog == null ? [] : Plan(parts, payloads, catalog, settings);
+        var payloads = Payloads(parts, out var catalog, out var hasKindReach);
+        return catalog == null ? [] : Plan(parts, payloads, catalog, settings, hasKindReach);
     }
 
     public static uint ChannelOf(ReadOnlySpan<byte> timelineBytes)
@@ -198,10 +192,11 @@ public static class LibraryAssembler
         }
     }
 
-    static KindPayload?[] Payloads(IReadOnlyList<LibraryPart> parts, out KindPayload? catalog)
+    static KindPayload?[] Payloads(IReadOnlyList<LibraryPart> parts, out KindPayload? catalog, out bool hasKindReach)
     {
         KindPayload?[] payloads = [];
         catalog = null;
+        hasKindReach = false;
         var catalogName = "";
         for (var i = 0; i < parts.Count; i++)
         {
@@ -217,11 +212,12 @@ public static class LibraryAssembler
             else if (!catalog.SameCatalog(payload))
                 throw new InvalidOperationException("Tl: timeline '" + parts[i].Name + "' was baked against different kinds than '" + catalogName + "'; rebake both after the compile.");
             payloads[i] = payload;
+            hasKindReach |= payload.KindMask != 0;
         }
         return payloads;
     }
 
-    static KindCapacity[] Plan(IReadOnlyList<LibraryPart> parts, KindPayload?[] payloads, KindPayload catalog, LibrarySettings settings)
+    static KindCapacity[] Plan(IReadOnlyList<LibraryPart> parts, KindPayload?[] payloads, KindPayload catalog, LibrarySettings settings, bool hasKindReach)
     {
         var kinds = catalog.KindCount;
         var overrides = settings.Kinds ?? new Dictionary<string, KindOverride>();
@@ -246,6 +242,8 @@ public static class LibraryAssembler
         {
             var name = catalog.KindName(k);
             overrides.TryGetValue(name, out var o);
+            if (!hasKindReach && o.GamePulses is > 0 && catalog.AcceptsPulses(k))
+                throw new InvalidOperationException($"Tl: kind '{name}' cannot reserve gamePulses without any authored kind reach in this library.");
             var gamePulses = o.GamePulses ?? catalog.GamePulses[k];
             var total = 0;
             for (var ch = 1; ch <= channelCount; ch++)

@@ -34,19 +34,27 @@ public ref partial struct T5ReproSystem
     public Span<T5ReproCol> Col;
 }
 
+public struct T5ReproReserveMarker { public int Value; }
+
+[TimelineSystemMember(typeof(T5ReproSystem))]
+public struct T5ReproReserveFeeder : IMarker<T5ReproReserveMarker>
+{
+    [Pulse(typeof(T5ReproCombineKind), On = ClipEvent.Marker)]
+    public static int Value(in MarkerFrame<T5ReproReserveMarker> frame) => frame.Marker.Value;
+}
+
 public sealed unsafe class T5ChannelReplace256Tests
 {
-    static byte[] Build258TimelineLibrary()
+    static byte[] Build258TimelineLibrary(bool withKindReach)
     {
         const int count = 258;
         var names = new string[count];
         for (var i = 0; i < count; i++) names[i] = $"tl_{i + 1:D3}";
         var channels = new[] { "ch_1" };
         var manifest = LibraryBake.Manifest(names, channels, 60);
-        var overrides = new Dictionary<string, KindOverride>
-        {
-            [typeof(T5ReproCombineKind).FullName!] = new KindOverride(inline: 260, gamePulses: 8, maxInlineBytes: 64),
-        };
+        var overrides = new Dictionary<string, KindOverride>();
+        if (withKindReach)
+            overrides[typeof(T5ReproCombineKind).FullName!] = new KindOverride(inline: 260, gamePulses: 8, maxInlineBytes: 64);
         var kinds = LibraryBake.Kinds([typeof(T5ReproCombineKind).Assembly], overrides);
         var parts = new List<LibraryPart>(count);
         for (var i = 0; i < count; i++)
@@ -71,6 +79,8 @@ public sealed unsafe class T5ChannelReplace256Tests
                 Data = BitConverter.GetBytes(i + 1),
             });
             typed.Tracks.Add(track);
+            if (withKindReach && i == count - 1)
+                typed.Markers.Add(new TypedMarker { Type = typeof(T5ReproReserveMarker), Tick = 1, Data = BitConverter.GetBytes(1) });
             var tlb = LibraryBake.BakeTyped(typed, manifest);
             parts.Add(new LibraryPart
             {
@@ -86,13 +96,37 @@ public sealed unsafe class T5ChannelReplace256Tests
         return LibraryAssembler.Assemble(parts, 60, settings);
     }
 
-    [Fact]
-    public void KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback(bool withKindReach)
     {
-        var bytes = Build258TimelineLibrary();
+        var bytes = Build258TimelineLibrary(withKindReach);
         using var world = new TimelineWorld(bytes);
         using var players = new PlaybackTable(1, 256);
         using var store = new KindStore(world, players);
+
+        Assert.Equal(258, world.View.TimelineCount);
+        var section = world.View.Kinds;
+        if (withKindReach)
+        {
+            Assert.False(section.IsEmpty);
+            var name = typeof(T5ReproCombineKind).FullName!;
+            var kind = section.IndexOf(name);
+            Assert.True(kind >= 0);
+            Assert.Equal(260u, section.Kinds[kind].Capacity);
+            var mask = 1ul << kind;
+            for (ushort tl = 1; tl <= 257; tl++)
+                Assert.Equal(0ul, section.TimelineOf(tl)->KindMask);
+            Assert.Equal(mask, section.TimelineOf(258)->KindMask);
+            Assert.True(store.IndexOf(name) >= 0);
+            _ = store.Pulses<int>(name);
+        }
+        else
+        {
+            Assert.True(section.IsEmpty);
+            Assert.Equal(0, store.KindCount);
+        }
 
         players.Start(0, 1);
         for (ushort tl = 3; tl <= 257; tl++) players.Start(0, tl);
