@@ -471,8 +471,8 @@ namespace Tl.Unity.Tests
                 }
             }
             int scalarCount, scalarMatches, observedCount, observedMatches, mapFailures, mapCount;
-            ulong observedBusy;
-            using(var observed=new global::Unity.Collections.NativeArray<int>(3,global::Unity.Collections.Allocator.TempJob))
+            ulong scalarBusy, observedBusy;
+            using(var observed=new global::Unity.Collections.NativeArray<ulong>(4,global::Unity.Collections.Allocator.TempJob))
             using(var index=new global::Unity.Collections.NativeHashMap<Entity,int>(n,global::Unity.Collections.Allocator.TempJob))
             {
                 var scan=new RoutedReservationWitness
@@ -481,11 +481,11 @@ namespace Tl.Unity.Tests
                     Observed=observed, Index=index
                 };
                 scan.RunByRef(routed);
-                scalarCount=scan.Count; scalarMatches=scan.Matches; observedBusy=scan.Busy;
-                observedCount=observed[0]; observedMatches=observed[1]; mapFailures=observed[2];
+                scalarCount=scan.Count; scalarMatches=scan.Matches; scalarBusy=scan.Busy;
+                observedCount=(int)observed[0]; observedMatches=(int)observed[1]; mapFailures=(int)observed[2]; observedBusy=observed[3];
                 mapCount=index.TryGetValue(actors[0],out var count)?count:0;
             }
-            TestContext.WriteLine($"n={n} protected={protectedKeys[0]} query={queryCount} old/new={oldRows}/{newRows} direct={directCount}/{directMatches} scalar={scalarCount}/{scalarMatches} busy0={observedBusy & 1ul} observed={observedCount}/{observedMatches} map={mapCount} mapFailures={mapFailures}");
+            TestContext.WriteLine($"n={n} protected={protectedKeys[0]} query={queryCount} old/new={oldRows}/{newRows} direct={directCount}/{directMatches} scalar={scalarCount}/{scalarMatches} scalarBusy0={scalarBusy & 1ul} observed={observedCount}/{observedMatches} observedBusy0={observedBusy & 1ul} map={mapCount} mapFailures={mapFailures}");
 
             for(int i=0;i<n;i++) Start(em,newOwners[i],OwnerKey(newOwners[i],protectedKeys[i]));
             pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
@@ -515,7 +515,9 @@ namespace Tl.Unity.Tests
             Assert.That(directCount,Is.EqualTo(n)); Assert.That(directMatches,Is.EqualTo(1));
             Assert.That(observedCount,Is.EqualTo(n)); Assert.That(observedMatches,Is.EqualTo(1)); Assert.That(mapFailures,Is.Zero);
             Assert.That(mapCount,Is.EqualTo(1));
-            Assert.That(scalarCount,Is.EqualTo(n)); Assert.That(scalarMatches,Is.EqualTo(1)); Assert.That(observedBusy & 1ul,Is.EqualTo(1ul));
+            // Plain job fields remain diagnostic: the native RunByRef witness
+            // does not return them reliably. Shared storage is the contract.
+            Assert.That(observedBusy & 1ul,Is.EqualTo(1ul));
             Assert.That(aliases,Is.Zero); Assert.That(pendingAliases,Is.Zero); Assert.That(unexpectedPending,Is.Zero);
             Assert.That(started,Is.EqualTo(n)); Assert.That(survived,Is.EqualTo(n));
         }
@@ -528,7 +530,7 @@ namespace Tl.Unity.Tests
             public uint Key;
             public int Count, Matches;
             public ulong Busy;
-            public global::Unity.Collections.NativeArray<int> Observed;
+            public global::Unity.Collections.NativeArray<ulong> Observed;
             public global::Unity.Collections.NativeHashMap<Entity,int> Index;
             public void Execute(in ArchetypeChunk chunk,int unfilteredChunkIndex,bool useEnabledMask,in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
             {
@@ -542,7 +544,7 @@ namespace Tl.Unity.Tests
                         if(Index.TryGetValue(run.Actor,out var count)) Index[run.Actor]=count+1;
                         else if(!Index.TryAdd(run.Actor,1)) Observed[2]++;
                         if(run.Actor!=Actor) continue;
-                        Matches++; Observed[1]++; Busy|=1ul;
+                        Matches++; Observed[1]++; Busy|=1ul; Observed[3]|=1ul;
                     }
             }
         }
@@ -589,6 +591,83 @@ namespace Tl.Unity.Tests
             Assert.That(Live(em,actor),Is.EqualTo(63));
         }
 
+
+        [Test]
+        public void SparseSharedResultReseedsAcrossTwoOrderedPicks()
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("SparseSharedResult");
+            var em=world.EntityManager;
+            AddLibrary(em,timelines);
+            var reserved=MakeActor(em); var clean=MakeActor(em);
+            var oldOwner=MakeOwner(em,reserved); var owner=MakeOwner(em,reserved);
+            em.GetBuffer<TlPickedActor>(owner,false).Add(new TlPickedActor { Found=clean, Slot=0, Set=0 });
+            var pick=world.CreateSystem<TlPickRequestSystem>();
+            var requests=world.CreateSystem<TimelineRequestSystem>(); var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            var oldKey=OwnerKey(oldOwner,Existing); Start(em,oldOwner,oldKey);
+            Apply(world,em,pick,requests,advance,true);
+            Assert.That(Mapped(em,oldOwner),Is.EqualTo(Existing));
+            Stop(em,reserved,Existing); Apply(world,em,pick,requests,advance,false);
+            Assert.That(Live(em,reserved),Is.Zero); Assert.That(Mapped(em,oldOwner),Is.EqualTo(Existing));
+
+            var ownerKey=OwnerKey(owner,Existing);
+            var cleanPreferred=math.max(1u,math.hash(new uint4((uint)owner.Index,(uint)owner.Version,1u,ownerKey)));
+            Start(em,owner,ownerKey); Apply(world,em,pick,requests,advance,true);
+            var runs=em.GetBuffer<TlPickedRun>(owner,true);
+            Assert.That(runs.Length,Is.EqualTo(2));
+            Assert.That(runs[0].Actor,Is.EqualTo(reserved)); Assert.That(runs[0].Pick,Is.Zero);
+            Assert.That(runs[1].Actor,Is.EqualTo(clean)); Assert.That(runs[1].Pick,Is.EqualTo(1));
+            var reservedKey=runs[0].Key; var cleanKey=runs[1].Key;
+            Assert.That(reservedKey,Is.EqualTo(Existing+1)); Assert.That(cleanKey,Is.EqualTo(cleanPreferred));
+            Assert.That(HasLiveKey(em,reserved,reservedKey),Is.True); Assert.That(HasLiveKey(em,clean,cleanKey),Is.True);
+            Stop(em,oldOwner,oldKey); Apply(world,em,pick,requests,advance,true);
+            Assert.That(Live(em,reserved),Is.EqualTo(1)); Assert.That(Live(em,clean),Is.EqualTo(1));
+            Assert.That(HasLiveKey(em,reserved,reservedKey),Is.True); Assert.That(HasLiveKey(em,clean,cleanKey),Is.True);
+            Stop(em,owner,ownerKey); Apply(world,em,pick,requests,advance,true);
+            Assert.That(Live(em,reserved),Is.Zero); Assert.That(Live(em,clean),Is.Zero);
+        }
+
+        [Test]
+        public void IndexBudgetDropStillReservesAnOldLiveOwnerMapping()
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("IndexDropReservation");
+            var em=world.EntityManager;
+            AddLibrary(em,timelines);
+            var actor=MakeActor(em);
+            var oldOwner=MakeOwner(em,actor); var owner=MakeOwner(em,actor);
+            for(int i=2;i<IndexedN;i++) MakeOwner(em,actor);
+            var pick=world.CreateSystem<TlPickRequestSystem>();
+            var requests=world.CreateSystem<TimelineRequestSystem>(); var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            var oldKey=OwnerKey(oldOwner,Existing); Start(em,oldOwner,oldKey);
+            Apply(world,em,pick,requests,advance,true);
+            Assert.That(Mapped(em,oldOwner),Is.EqualTo(Existing));
+            Stop(em,actor,Existing); Apply(world,em,pick,requests,advance,false);
+            Assert.That(Live(em,actor),Is.Zero); Assert.That(Mapped(em,oldOwner),Is.EqualTo(Existing));
+
+            // A single ordered buffer crosses the scratch index's owner-head
+            // budget before its final preferred key meets the old reservation.
+            for(uint i=0;i<70;i++) Start(em,owner,OwnerKey(owner,1000u+i));
+            var finalOwnerKey=OwnerKey(owner,Existing);
+            Start(em,owner,finalOwnerKey); Apply(world,em,pick,requests,advance,true);
+            var runs=em.GetBuffer<TlPickedRun>(owner,true);
+            Assert.That(runs.Length,Is.EqualTo(64)); Assert.That(Live(em,actor),Is.EqualTo(64));
+            var keys=new uint[runs.Length]; uint finalKey=0;
+            for(int i=0;i<runs.Length;i++)
+            {
+                var run=runs[i]; keys[i]=run.Key;
+                Assert.That(run.Key,Is.Not.EqualTo(Existing)); Assert.That(HasLiveKey(em,actor,run.Key),Is.True);
+                if(run.OwnerKey==finalOwnerKey) finalKey=run.Key;
+            }
+            Array.Sort(keys);
+            for(int i=1;i<keys.Length;i++) Assert.That(keys[i],Is.Not.EqualTo(keys[i-1]));
+            Assert.That(finalKey,Is.EqualTo(Existing+1));
+            Stop(em,oldOwner,oldKey); Apply(world,em,pick,requests,advance,true);
+            Assert.That(Live(em,actor),Is.EqualTo(64)); Assert.That(HasLiveKey(em,actor,finalKey),Is.True);
+            foreach(var key in keys) Assert.That(HasLiveKey(em,actor,key),Is.True);
+            Stop(em,owner,finalOwnerKey); Apply(world,em,pick,requests,advance,true);
+            Assert.That(Live(em,actor),Is.EqualTo(63)); Assert.That(HasLiveKey(em,actor,finalKey),Is.False);
+        }
 
         [Test]
         public void SmallDenseBatchPreservesDirectActorKeys()

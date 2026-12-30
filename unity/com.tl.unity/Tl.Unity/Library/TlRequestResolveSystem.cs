@@ -217,9 +217,10 @@ namespace Tl.Unity
                     }
                     else
                     {
-                        var scan = new PickedKeys { Runs = state.GetBufferTypeHandle<TlPickedRun>(true), Actor = actor, First = first, Busy = busy };
+                        var result = reservations.Result(busy);
+                        var scan = new PickedKeys { Runs = state.GetBufferTypeHandle<TlPickedRun>(true), Actor = actor, First = first, Result = result };
                         scan.RunByRef(routed);
-                        busy = scan.Busy;
+                        busy = result[0];
                         if (busy != ulong.MaxValue)
                         {
                             var offset = (uint)math.tzcnt(~busy);
@@ -257,11 +258,21 @@ namespace Tl.Unity
         struct RouteReservations
         {
             NativeHashMap<RouteKey, int> _counts;
+            NativeArray<ulong> _result;
             int _starts, _distinct, _budget;
             bool _attempted;
             public NativeArray<Entity> AskingOwners;
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
+
+            // Native chunk jobs need shared result storage, not scalar field
+            // writeback. One word serves each synchronous scan/count/fill.
+            public NativeArray<ulong> Result(ulong seed)
+            {
+                if (!_result.IsCreated) _result = new NativeArray<ulong>(1, Allocator.TempJob);
+                _result[0] = seed;
+                return _result;
+            }
 
             public void Consider(ref SystemState state, EntityQuery routed)
             {
@@ -272,17 +283,20 @@ namespace Tl.Unity
                 var owners = routed.CalculateEntityCountWithoutFiltering();
                 if (owners < MinIndexedOwners) return;
                 var handle = state.GetBufferTypeHandle<TlPickedRun>(true);
-                var count = new CountRouted { Runs = handle };
-                count.RunByRef(routed);
-                if (count.Count >= MaxIndexedKeys) return;
+                var result = Result(0);
+                var countJob = new CountRouted { Runs = handle, Result = result };
+                countJob.RunByRef(routed);
+                var count = (int)result[0];
+                if (count >= MaxIndexedKeys) return;
                 var heads = math.min(MaxIndexedKeys, owners);
-                var target = count.Count <= owners / 2 ? heads : math.min(MaxIndexedKeys, count.Count + heads);
-                _budget = math.min(MaxIndexedKeys, math.max(count.Count + 16, target));
+                var target = count <= owners / 2 ? heads : math.min(MaxIndexedKeys, count + heads);
+                _budget = math.min(MaxIndexedKeys, math.max(count + 16, target));
                 _counts = new NativeHashMap<RouteKey, int>(_budget, Allocator.TempJob);
-                var fill = new FillRouted { Runs = handle, Counts = _counts, Budget = _budget };
+                result[0] = 0;
+                var fill = new FillRouted { Runs = handle, Counts = _counts, Budget = _budget, Result = result };
                 fill.RunByRef(routed);
-                _distinct = fill.Distinct;
-                if (fill.Full) Dispose();
+                if (result[0] == ulong.MaxValue) DisposeIndex();
+                else _distinct = (int)result[0];
             }
 
             bool LikelyBatch(ref SystemState state)
@@ -314,7 +328,7 @@ namespace Tl.Unity
                 var key = new RouteKey(run.Actor, run.Key);
                 if (_counts.TryGetValue(key, out var count)) _counts[key] = count + 1;
                 else if (_distinct < _budget && _counts.TryAdd(key, 1)) _distinct++;
-                else Dispose();
+                else DisposeIndex();
             }
 
             public void Remove(in TlPickedRun run)
@@ -322,12 +336,21 @@ namespace Tl.Unity
                 if (!_counts.IsCreated || run.Key == 0) return;
                 var key = new RouteKey(run.Actor, run.Key);
                 if (_counts.TryGetValue(key, out var count) && count > 0) _counts[key] = count - 1;
-                else Dispose();
+                else DisposeIndex();
+            }
+
+            void DisposeIndex()
+            {
+                if (!_counts.IsCreated) return;
+                var counts = _counts;
+                _counts = default;
+                counts.Dispose();
             }
 
             public void Dispose()
             {
-                if (_counts.IsCreated) _counts.Dispose();
+                try { DisposeIndex(); }
+                finally { if (_result.IsCreated) _result.Dispose(); }
             }
         }
 
@@ -335,18 +358,20 @@ namespace Tl.Unity
         struct CountRouted : IJobChunk
         {
             [ReadOnly] public BufferTypeHandle<TlPickedRun> Runs;
-            public int Count;
+            public NativeArray<ulong> Result;
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (Count >= MaxIndexedKeys) return;
+                var count = (int)Result[0];
+                if (count >= MaxIndexedKeys) return;
                 var buffers = chunk.GetBufferAccessor(ref Runs);
                 var rows = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
                 while (rows.NextEntityIndex(out var row))
                 {
                     var length = buffers[row].Length;
-                    if (length >= MaxIndexedKeys - Count) { Count = MaxIndexedKeys; return; }
-                    Count += length;
+                    if (length >= MaxIndexedKeys - count) { Result[0] = MaxIndexedKeys; return; }
+                    count += length;
                 }
+                Result[0] = (ulong)count;
             }
         }
 
@@ -355,11 +380,15 @@ namespace Tl.Unity
         {
             [ReadOnly] public BufferTypeHandle<TlPickedRun> Runs;
             public NativeHashMap<RouteKey, int> Counts;
-            public int Budget, Distinct;
-            public bool Full;
+            public NativeArray<ulong> Result;
+            public int Budget;
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (Full) return;
+                var value = Result[0];
+                // Distinct is bounded by Budget; the all-ones value means
+                // the partial index must be discarded.
+                if (value == ulong.MaxValue) return;
+                var distinct = (int)value;
                 var buffers = chunk.GetBufferAccessor(ref Runs);
                 var rows = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
                 while (rows.NextEntityIndex(out var row))
@@ -369,10 +398,11 @@ namespace Tl.Unity
                         if (run.Key == 0) continue;
                         var key = new RouteKey(run.Actor, run.Key);
                         if (Counts.TryGetValue(key, out var count)) Counts[key] = count + 1;
-                        else if (Distinct < Budget && Counts.TryAdd(key, 1)) Distinct++;
-                        else { Full = true; return; }
+                        else if (distinct < Budget && Counts.TryAdd(key, 1)) distinct++;
+                        else { Result[0] = ulong.MaxValue; return; }
                     }
                 }
+                Result[0] = (ulong)distinct;
             }
         }
 
@@ -382,21 +412,23 @@ namespace Tl.Unity
             [ReadOnly] public BufferTypeHandle<TlPickedRun> Runs;
             public Entity Actor;
             public uint First;
-            public ulong Busy;
+            public NativeArray<ulong> Result;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                if (Busy == ulong.MaxValue) return;
+                var busy = Result[0];
+                if (busy == ulong.MaxValue) return;
                 var buffers = chunk.GetBufferAccessor(ref Runs);
                 var rows = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
                 while (rows.NextEntityIndex(out var row))
                 {
                     foreach (var run in buffers[row])
                     {
-                        if (run.Actor == Actor) Busy = Occupy(Busy, First, run.Key);
-                        if (Busy == ulong.MaxValue) return;
+                        if (run.Actor == Actor) busy = Occupy(busy, First, run.Key);
+                        if (busy == ulong.MaxValue) { Result[0] = busy; return; }
                     }
                 }
+                Result[0] = busy;
             }
         }
 
