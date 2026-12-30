@@ -148,6 +148,7 @@ public sealed class TlbCliCoverageTests : IDisposable
     [Theory]
     [InlineData("tick_rate", "TickRate")]
     [InlineData("library digest", "LibraryDigest")]
+    [InlineData("timelines", "Timelines")]
     public void EmitIds_RefusesATimelineNamedLikeAConstantOfTheFile(string name, string constant)
     {
         var error = Assert.Throws<BakeDiagnosticException>(() => LibraryPack.EmitIds("Game", [(name, name + ".json")], "digest", 60));
