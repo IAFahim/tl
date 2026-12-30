@@ -1,0 +1,188 @@
+name: TL942 job-boundary native route cost
+
+on:
+  push:
+    branches: [ci/941-native-route-cost-jobs]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tl-941-native-route-cost-jobs
+  cancel-in-progress: false
+
+jobs:
+  phase_01_create_stock:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 1
+      phase: create
+      arm: stock
+      replicate: 0
+  phase_02_import_stock:
+    needs: phase_01_create_stock
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 2
+      phase: import
+      arm: stock
+      replicate: 0
+  phase_03_create_shared:
+    needs: phase_02_import_stock
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 3
+      phase: create
+      arm: shared
+      replicate: 0
+  phase_04_import_shared:
+    needs: phase_03_create_shared
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 4
+      phase: import
+      arm: shared
+      replicate: 0
+  phase_05_create_cached:
+    needs: phase_04_import_shared
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 5
+      phase: create
+      arm: cached
+      replicate: 0
+  phase_06_import_cached:
+    needs: phase_05_create_cached
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 6
+      phase: import
+      arm: cached
+      replicate: 0
+  phase_07_measure_stock_1:
+    needs: phase_06_import_cached
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 7
+      phase: measure
+      arm: stock
+      replicate: 1
+  phase_08_measure_shared_1:
+    needs: phase_07_measure_stock_1
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 8
+      phase: measure
+      arm: shared
+      replicate: 1
+  phase_09_measure_cached_1:
+    needs: phase_08_measure_shared_1
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 9
+      phase: measure
+      arm: cached
+      replicate: 1
+  phase_10_measure_shared_2:
+    needs: phase_09_measure_cached_1
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 10
+      phase: measure
+      arm: shared
+      replicate: 2
+  phase_11_measure_cached_2:
+    needs: phase_10_measure_shared_2
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 11
+      phase: measure
+      arm: cached
+      replicate: 2
+  phase_12_measure_stock_2:
+    needs: phase_11_measure_cached_2
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 12
+      phase: measure
+      arm: stock
+      replicate: 2
+  phase_13_measure_cached_3:
+    needs: phase_12_measure_stock_2
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 13
+      phase: measure
+      arm: cached
+      replicate: 3
+  phase_14_measure_stock_3:
+    needs: phase_13_measure_cached_3
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 14
+      phase: measure
+      arm: stock
+      replicate: 3
+  phase_15_measure_shared_3:
+    needs: phase_14_measure_stock_3
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 15
+      phase: measure
+      arm: shared
+      replicate: 3
+  phase_16_measure_stock_4:
+    needs: phase_15_measure_shared_3
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 16
+      phase: measure
+      arm: stock
+      replicate: 4
+  phase_17_measure_cached_4:
+    needs: phase_16_measure_stock_4
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 17
+      phase: measure
+      arm: cached
+      replicate: 4
+  phase_18_measure_shared_4:
+    needs: phase_17_measure_cached_4
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 18
+      phase: measure
+      arm: shared
+      replicate: 4
+  phase_19_measure_cached_5:
+    needs: phase_18_measure_shared_4
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 19
+      phase: measure
+      arm: cached
+      replicate: 5
+  phase_20_measure_shared_5:
+    needs: phase_19_measure_cached_5
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 20
+      phase: measure
+      arm: shared
+      replicate: 5
+  phase_21_measure_stock_5:
+    needs: phase_20_measure_shared_5
+    uses: ./.github/workflows/tl942-native-route-cost-phase.yml
+    with:
+      sequence: 21
+      phase: measure
+      arm: stock
+      replicate: 5
