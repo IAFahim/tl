@@ -768,7 +768,9 @@ public sealed class PlainGeneratorTests
         Assert.DoesNotContain(made, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
         Assert.Contains(made, s => s.Name == "TlUnity.AutoFused.g.cs");
         Assert.Contains(made, s => s.Text.Contains("KindDense.Register(", StringComparison.Ordinal) && s.Text.Contains("Lanes_0(index.Dense, __id0);", StringComparison.Ordinal));
-        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", made.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
+        var auto = made.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text;
+        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", auto, StringComparison.Ordinal);
+        Assert.Contains("_jobs.Skip = 0ul;\n_jobs.Create(ref state);", auto, StringComparison.Ordinal);
         Assert.Contains(made, s => s.Text.Contains("__pk.Hits(__kid, __live)", StringComparison.Ordinal));
     }
 
