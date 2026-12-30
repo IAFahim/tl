@@ -409,6 +409,145 @@ namespace Tl.Unity.Tests
             Apply(world,em,pick,requests,advance,true);
             for(int i=0;i<IndexedN;i++){Assert.That(Live(em,actors[i]),Is.EqualTo(1));Assert.That(HasLiveKey(em,actors[i],Mapped(em,newOwners[i])),Is.True);}
         }
+#if TL_ENTITIES && !TL_STANDIN
+        [TestCase(1)]
+        [TestCase(IndexedN)]
+        public void LiveOwnerRouteReservationWitness(int n)
+        {
+            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
+            using var world=new World("LiveOwnerRouteWitness");
+            var em=world.EntityManager;
+            AddLibrary(em,timelines);
+            var actors=new Entity[n]; var oldOwners=new Entity[n]; var newOwners=new Entity[n];
+            var oldKeys=new uint[n]; var protectedKeys=new uint[n]; var selected=new uint[n];
+            for(int i=0;i<n;i++)
+            {
+                actors[i]=MakeActor(em); oldOwners[i]=MakeOwner(em,actors[i]); newOwners[i]=MakeOwner(em,actors[i]);
+                oldKeys[i]=OwnerKey(oldOwners[i],Existing); Start(em,oldOwners[i],oldKeys[i]);
+            }
+            var pick=world.CreateSystem<TlPickRequestSystem>();
+            var requests=world.CreateSystem<TimelineRequestSystem>(); var advance=world.CreateSystem<TimelineAdvanceSystem>();
+            using var routed=new EntityQueryBuilder(global::Unity.Collections.Allocator.Temp).WithAll<TlPickedRun>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build(em);
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<n;i++)
+            {
+                protectedKeys[i]=Mapped(em,oldOwners[i]);
+                Assert.That(HasLiveKey(em,actors[i],protectedKeys[i]),Is.True);
+                Stop(em,actors[i],protectedKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,false);
+            for(int i=0;i<n;i++)
+            {
+                Assert.That(em.Exists(oldOwners[i]) && em.Exists(newOwners[i]) && em.Exists(actors[i]),Is.True);
+                var runs=em.GetBuffer<TlPickedRun>(oldOwners[i],true);
+                Assert.That(runs.Length,Is.EqualTo(1));
+                var run=runs[0];
+                Assert.That(run.Actor,Is.EqualTo(actors[i])); Assert.That(run.Pick,Is.Zero);
+                Assert.That(run.Timeline,Is.EqualTo(Cue)); Assert.That(run.OwnerKey,Is.EqualTo(oldKeys[i]));
+                Assert.That(run.Key,Is.EqualTo(protectedKeys[i]));
+                Assert.That(em.GetBuffer<TlPickedRun>(newOwners[i],true).Length,Is.Zero);
+                Assert.That(Live(em,actors[i]),Is.Zero);
+                foreach(var side in em.GetBuffer<PlaybackSideState>(actors[i],true))
+                    Assert.That(side.InstanceKey,Is.Not.EqualTo(protectedKeys[i]));
+                Assert.That(em.GetBuffer<TimelineRequest>(actors[i],true).Length,Is.Zero);
+            }
+
+            int queryCount=routed.CalculateEntityCountWithoutFiltering();
+            int oldRows=0, newRows=0, directCount=0, directMatches=0;
+            var seenOld=new bool[n]; var seenNew=new bool[n];
+            using(var rows=routed.ToEntityArray(global::Unity.Collections.Allocator.Temp))
+            {
+                foreach(var row in rows)
+                {
+                    int oldIndex=Array.IndexOf(oldOwners,row), newIndex=Array.IndexOf(newOwners,row);
+                    if(oldIndex>=0 && !seenOld[oldIndex]) { seenOld[oldIndex]=true; oldRows++; }
+                    if(newIndex>=0 && !seenNew[newIndex]) { seenNew[newIndex]=true; newRows++; }
+                    foreach(var run in em.GetBuffer<TlPickedRun>(row,true))
+                    {
+                        directCount++;
+                        if(run.Actor==actors[0] && run.Key==protectedKeys[0]) directMatches++;
+                    }
+                }
+            }
+            int scalarCount, scalarMatches, observedCount, observedMatches, mapFailures, mapCount;
+            ulong observedBusy;
+            using(var observed=new global::Unity.Collections.NativeArray<int>(3,global::Unity.Collections.Allocator.TempJob))
+            using(var index=new global::Unity.Collections.NativeHashMap<Entity,int>(n,global::Unity.Collections.Allocator.TempJob))
+            {
+                var scan=new RoutedReservationWitness
+                {
+                    Runs=em.GetBufferTypeHandle<TlPickedRun>(true), Actor=actors[0], Key=protectedKeys[0],
+                    Observed=observed, Index=index
+                };
+                scan.RunByRef(routed);
+                scalarCount=scan.Count; scalarMatches=scan.Matches; observedBusy=scan.Busy;
+                observedCount=observed[0]; observedMatches=observed[1]; mapFailures=observed[2];
+                mapCount=index.TryGetValue(actors[0],out var count)?count:0;
+            }
+            TestContext.WriteLine($"n={n} protected={protectedKeys[0]} query={queryCount} old/new={oldRows}/{newRows} direct={directCount}/{directMatches} scalar={scalarCount}/{scalarMatches} busy0={observedBusy & 1ul} observed={observedCount}/{observedMatches} map={mapCount} mapFailures={mapFailures}");
+
+            for(int i=0;i<n;i++) Start(em,newOwners[i],OwnerKey(newOwners[i],protectedKeys[i]));
+            pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            int aliases=0, pendingAliases=0, unexpectedPending=0;
+            for(int i=0;i<n;i++)
+            {
+                selected[i]=Mapped(em,newOwners[i]);
+                if(selected[i]==protectedKeys[i]) aliases++;
+                var pending=em.GetBuffer<TimelineRequest>(actors[i],true);
+                if(pending.Length!=1 || pending[0].Op!=global::Tl.RequestOp.Start ||
+                   pending[0].Timeline!=Cue || pending[0].InstanceKey!=selected[i]) unexpectedPending++;
+                else if(pending[0].InstanceKey==protectedKeys[i]) pendingAliases++;
+            }
+            TestContext.WriteLine($"n={n} first={protectedKeys[0]}/{selected[0]} aliases={aliases} pendingAliases={pendingAliases} unexpectedPending={unexpectedPending}");
+            requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
+            int started=0, survived=0;
+            for(int i=0;i<n;i++)
+            {
+                if(Live(em,actors[i])==1 && HasLiveKey(em,actors[i],selected[i])) started++;
+                Stop(em,oldOwners[i],oldKeys[i]);
+            }
+            Apply(world,em,pick,requests,advance,true);
+            for(int i=0;i<n;i++)
+                if(Live(em,actors[i])==1 && HasLiveKey(em,actors[i],selected[i])) survived++;
+            TestContext.WriteLine($"n={n} started={started} survived={survived}");
+            Assert.That(queryCount,Is.EqualTo(2*n)); Assert.That(oldRows,Is.EqualTo(n)); Assert.That(newRows,Is.EqualTo(n));
+            Assert.That(directCount,Is.EqualTo(n)); Assert.That(directMatches,Is.EqualTo(1));
+            Assert.That(observedCount,Is.EqualTo(n)); Assert.That(observedMatches,Is.EqualTo(1)); Assert.That(mapFailures,Is.Zero);
+            Assert.That(mapCount,Is.EqualTo(1));
+            Assert.That(scalarCount,Is.EqualTo(n)); Assert.That(scalarMatches,Is.EqualTo(1)); Assert.That(observedBusy & 1ul,Is.EqualTo(1ul));
+            Assert.That(aliases,Is.Zero); Assert.That(pendingAliases,Is.Zero); Assert.That(unexpectedPending,Is.Zero);
+            Assert.That(started,Is.EqualTo(n)); Assert.That(survived,Is.EqualTo(n));
+        }
+
+        [global::Unity.Burst.BurstCompile]
+        struct RoutedReservationWitness : IJobChunk
+        {
+            [global::Unity.Collections.ReadOnly] public BufferTypeHandle<TlPickedRun> Runs;
+            public Entity Actor;
+            public uint Key;
+            public int Count, Matches;
+            public ulong Busy;
+            public global::Unity.Collections.NativeArray<int> Observed;
+            public global::Unity.Collections.NativeHashMap<Entity,int> Index;
+            public void Execute(in ArchetypeChunk chunk,int unfilteredChunkIndex,bool useEnabledMask,in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+            {
+                var buffers=chunk.GetBufferAccessor(ref Runs);
+                var rows=new ChunkEntityEnumerator(useEnabledMask,chunkEnabledMask,chunk.Count);
+                while(rows.NextEntityIndex(out var row))
+                    foreach(var run in buffers[row])
+                    {
+                        Count++; Observed[0]++;
+                        if(run.Key!=Key) continue;
+                        if(Index.TryGetValue(run.Actor,out var count)) Index[run.Actor]=count+1;
+                        else if(!Index.TryAdd(run.Actor,1)) Observed[2]++;
+                        if(run.Actor!=Actor) continue;
+                        Matches++; Observed[1]++; Busy|=1ul;
+                    }
+            }
+        }
+#endif
+
         [TestCase(false)] [TestCase(true)]
         public void IndexedBatchUpdatesReservationsOnRemovalAndRestart(bool explicitStop)
         {

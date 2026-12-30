@@ -89,6 +89,7 @@ internal static class LibraryPack
             patterns.Add(t.GetString()!);
         }
         var files = Expand(dir, patterns);
+        LibraryBake.ValidateTimelineCount(files.Count);
         if (files.Count == 0) throw new BakeDiagnosticException("tl.project.json 'timelines' matched no files.");
         var names = new List<(string Name, string File)>();
         foreach (var f in files) names.Add((TimelineName(f), f));
