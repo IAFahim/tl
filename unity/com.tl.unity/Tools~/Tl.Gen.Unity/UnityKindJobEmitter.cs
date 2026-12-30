@@ -876,6 +876,18 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
+        static readonly (string field, string type, string getter, bool readOnly) SetterSideHandle =
+            ("SetterSides", "BufferTypeHandle<global::Tl.Unity.PlaybackSideState>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackSideState>", true);
+
+        static readonly (string field, string type, string getter, bool readOnly) PlaybackEntityHandle =
+            ("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true);
+
+        static void EmitCreateHandles(StringBuilder writer, List<(string field, string type, string getter, bool readOnly)> handles)
+        {
+            foreach (var handle in handles)
+                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.getter == "GetEntityTypeHandle" ? "" : handle.readOnly ? "true" : "false") + ");");
+        }
+
         static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, List<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
@@ -887,8 +899,8 @@ namespace Tl.Gen.Unity
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
             handles.Add(("DenseChunkHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", "GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", true));
             var setters = kinds.Any(static k => k.Decl.Sets);
-            if (setters) handles.Add(("SetterSides", "BufferTypeHandle<global::Tl.Unity.PlaybackSideState>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackSideState>", true));
-            if (pulseFast.Count > 0 || setters) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
+            if (setters) handles.Add(SetterSideHandle);
+            if (pulseFast.Count > 0 || setters) handles.Add(PlaybackEntityHandle);
             foreach (var column in model.Columns)
             {
                 var component = PublicColumnType(model, column);
@@ -946,8 +958,7 @@ namespace Tl.Gen.Unity
                 W(writer, "any.Dispose();");
                 W(writer, "builder.Dispose();");
             }
-            foreach (var handle in handles)
-                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.getter == "GetEntityTypeHandle" ? "" : handle.readOnly ? "true" : "false") + ");");
+            EmitCreateHandles(writer, handles);
             W(writer, "return jobs;");
             W(writer, "}");
             var contextParams = new StringBuilder();
