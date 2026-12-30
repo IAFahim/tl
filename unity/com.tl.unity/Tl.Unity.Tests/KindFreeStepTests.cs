@@ -223,8 +223,8 @@ namespace Tl.Unity.Tests
             Assert.That(a, Is.Not.EqualTo(0u)); Assert.That(b, Is.Not.EqualTo(0u)); Assert.That(a, Is.Not.EqualTo(b));
             Assert.That(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, a)), Is.EqualTo(h1));
             Assert.That(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, b)), Is.EqualTo(h2));
-            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.Start(-1, Cue, 0, a));
-            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.Start(-1, Cue, 0, b));
+            em.GetBuffer<TimelineRequest>(owner, false).Add(TimelineRequest.Start(-1, Cue, 0, a));
+            em.GetBuffer<TimelineRequest>(owner, false).Add(TimelineRequest.Start(-1, Cue, 0, b));
             pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
             var forwarded = em.GetBuffer<TimelineRequest>(actor, true);
             Assert.That(forwarded.Length, Is.EqualTo(2));
@@ -232,19 +232,17 @@ namespace Tl.Unity.Tests
             Assert.That(em.GetBuffer<TlPickedRun>(owner, true).Length, Is.EqualTo(2));
             requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
             int ownerStarts = Live(em, owner), actorStarts = Live(em, actor);
-            em.GetBufferLookup<TimelineRequest>(false)[owner].Add(TimelineRequest.StopInstance(-1, b));
+            em.GetBuffer<TimelineRequest>(owner, false).Add(TimelineRequest.StopInstance(-1, b));
             pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
             Assert.That(em.GetBuffer<TimelineRequest>(actor, true).Length, Is.EqualTo(1), "second pick forwarded stop");
             Assert.That(em.GetBuffer<TlPickedRun>(owner, true).Length, Is.EqualTo(1));
             requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs();
             int ownerAfterStop = Live(em, owner), actorAfterStop = Live(em, actor);
             TestContext.WriteLine($"collide={collide} owner={owner.Index}:{owner.Version} raw={h1},{h2} routed={forwardedA},{forwardedB} live={ownerStarts}/{actorStarts} afterStop={ownerAfterStop}/{actorAfterStop}");
-            Assert.Multiple(() => {
-                Assert.That(ownerStarts, Is.EqualTo(2));
-                Assert.That(actorStarts, Is.EqualTo(2));
-                Assert.That(ownerAfterStop, Is.EqualTo(1));
-                Assert.That(actorAfterStop, Is.EqualTo(1));
-            });
+            Assert.That(ownerStarts, Is.EqualTo(2));
+            Assert.That(actorStarts, Is.EqualTo(2));
+            Assert.That(ownerAfterStop, Is.EqualTo(1));
+            Assert.That(actorAfterStop, Is.EqualTo(1));
         }
         static int Live(EntityManager em, Entity actor)
         {
@@ -304,11 +302,9 @@ namespace Tl.Unity.Tests
             Apply(world,em,pick,requests,advance,true);
             int liveAfter=Live(em,actor); uint survivor=stale?routedB:protectedKey;
             TestContext.WriteLine($"shape={shape} collide={collide} keys={protectedKey}/{routedB} live={liveBefore}->{liveAfter} survivor={survivor}");
-            Assert.Multiple(()=>{
-                Assert.That(routedB,Is.Not.EqualTo(protectedKey)); Assert.That(liveBefore,Is.EqualTo(stale?1:2));
-                Assert.That(bBefore,Is.True); if(!stale) Assert.That(protectedBefore,Is.True);
-                Assert.That(liveAfter,Is.EqualTo(1)); Assert.That(HasLiveKey(em,actor,survivor),Is.True);
-            });
+            Assert.That(routedB,Is.Not.EqualTo(protectedKey)); Assert.That(liveBefore,Is.EqualTo(stale?1:2));
+            Assert.That(bBefore,Is.True); if(!stale) Assert.That(protectedBefore,Is.True);
+            Assert.That(liveAfter,Is.EqualTo(1)); Assert.That(HasLiveKey(em,actor,survivor),Is.True);
         }
         [TestCase(0)] [TestCase(64)] [TestCase(65)]
         public void ReservedPendingKeysProbeAcrossUintWrap(int reserved)
@@ -343,8 +339,8 @@ namespace Tl.Unity.Tests
             uint ownerKey=unchecked((raw-prefix)*0x7528FDB5u);
             Assert.That(ownerKey,Is.Not.EqualTo(0u)); Assert.That(math.hash(new uint4((uint)owner.Index,(uint)owner.Version,0u,ownerKey)),Is.EqualTo(raw)); return ownerKey;
         }
-        static void Start(EntityManager em,Entity row,uint key)=>em.GetBufferLookup<TimelineRequest>(false)[row].Add(TimelineRequest.Start(-1,Cue,0,key));
-        static void Stop(EntityManager em,Entity row,uint key)=>em.GetBufferLookup<TimelineRequest>(false)[row].Add(TimelineRequest.StopInstance(-1,key));
+        static void Start(EntityManager em,Entity row,uint key)=>em.GetBuffer<TimelineRequest>(row, false).Add(TimelineRequest.Start(-1,Cue,0,key));
+        static void Stop(EntityManager em,Entity row,uint key)=>em.GetBuffer<TimelineRequest>(row, false).Add(TimelineRequest.StopInstance(-1,key));
         static void Apply(World world,EntityManager em,SystemHandle pick,SystemHandle requests,SystemHandle advance,bool forward)
         { if (forward) pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); }
         static uint Mapped(EntityManager em,Entity owner)
@@ -559,7 +555,7 @@ namespace Tl.Unity.Tests
                 owners[i] = MakeOwner(em, actors[i]);
                 for (uint j = 0; j < 4; j++) Stop(em, owners[i], 1000u + j);
                 // A nonexistent timeline Start is not a valid picked activation.
-                em.GetBufferLookup<TimelineRequest>(false)[owners[i]].Add(TimelineRequest.Start(-1, 2, 0, 99999));
+                em.GetBuffer<TimelineRequest>(owners[i], false).Add(TimelineRequest.Start(-1, 2, 0, 99999));
                 Start(em, owners[i], OwnerKey(owners[i], Existing));
             }
             var pick = world.CreateSystem<TlPickRequestSystem>();
@@ -589,7 +585,7 @@ namespace Tl.Unity.Tests
             for (int i = 0; i < n; i++)
             {
                 var key = i < 2 ? OwnerKey(owners[i], Existing) : 12345u;
-                em.GetBufferLookup<TimelineRequest>(false)[owners[i]].Add(TimelineRequest.Start(-1, i < 2 ? Cue : (ushort)2, 0, key));
+                em.GetBuffer<TimelineRequest>(owners[i], false).Add(TimelineRequest.Start(-1, i < 2 ? Cue : (ushort)2, 0, key));
             }
             var pick = world.CreateSystem<TlPickRequestSystem>();
             var requests = world.CreateSystem<TimelineRequestSystem>();
@@ -642,7 +638,7 @@ namespace Tl.Unity.Tests
             for (int i = 0; i < n; i++)
             {
                 if (i == 1) continue;
-                var picks = em.GetBufferLookup<TlPickedActor>(false)[owners[i]];
+                var picks = em.GetBuffer<TlPickedActor>(owners[i], false);
                 var binding = picks[0];
                 binding.Found = i == 0 ? Entity.Null : next[i];
                 picks[0] = binding;
@@ -668,7 +664,7 @@ namespace Tl.Unity.Tests
             }
 
             em.AddBuffer<TlPickedActor>(owners[1]).Add(new TlPickedActor { Found = next[1], Slot = 0, Set = 0 });
-            var restored = em.GetBufferLookup<TlPickedActor>(false)[owners[0]];
+            var restored = em.GetBuffer<TlPickedActor>(owners[0], false);
             var restoredBinding = restored[0]; restoredBinding.Found = next[0]; restored[0] = restoredBinding;
             Start(em, owners[0], keys[0]);
             Start(em, owners[1], keys[1]);
