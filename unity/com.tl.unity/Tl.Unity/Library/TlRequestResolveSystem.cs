@@ -68,6 +68,7 @@ namespace Tl.Unity
         EntityQuery _fresh;
         EntityQuery _gone;
         EntityQuery _routed;
+        BufferTypeHandle<TlPickedRun> _routedRuns;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -79,6 +80,7 @@ namespace Tl.Unity
                 .AddAdditionalQuery().WithAll<TlPickedRun, Disabled>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
             _routed = new global::Unity.Entities.EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build(ref state);
+            _routedRuns = state.GetBufferTypeHandle<TlPickedRun>(true);
             state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp).WithAny<TlPickedActor, TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
@@ -98,7 +100,7 @@ namespace Tl.Unity
             if (_asking.IsEmpty) return;
             var routed = _routed;
             var askingOwners = _asking.ToEntityArray(Allocator.Temp);
-            var reservations = new RouteReservations { AskingOwners = askingOwners };
+            var reservations = new RouteReservations { AskingOwners = askingOwners, RunsHandle = _routedRuns };
             try
             {
                 for (var row = 0; row < askingOwners.Length; row++)
@@ -218,7 +220,7 @@ namespace Tl.Unity
                     else
                     {
                         var result = reservations.Result(busy);
-                        var scan = new PickedKeys { Runs = state.GetBufferTypeHandle<TlPickedRun>(true), Actor = actor, First = first, Result = result };
+                        var scan = new PickedKeys { Runs = reservations.RefreshRuns(ref state), Actor = actor, First = first, Result = result };
                         scan.RunByRef(routed);
                         busy = result[0];
                         if (busy != ulong.MaxValue)
@@ -262,8 +264,16 @@ namespace Tl.Unity
             int _starts, _distinct, _budget;
             bool _attempted;
             public NativeArray<Entity> AskingOwners;
+            public BufferTypeHandle<TlPickedRun> RunsHandle;
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
+
+            public BufferTypeHandle<TlPickedRun> RefreshRuns(ref SystemState state)
+            {
+                // Starts can change archetypes between synchronous jobs.
+                RunsHandle.Update(ref state);
+                return RunsHandle;
+            }
 
             // Native chunk jobs need shared result storage, not scalar field
             // writeback. One word serves each synchronous scan/count/fill.
@@ -282,9 +292,8 @@ namespace Tl.Unity
                 _attempted = true;
                 var owners = routed.CalculateEntityCountWithoutFiltering();
                 if (owners < MinIndexedOwners) return;
-                var handle = state.GetBufferTypeHandle<TlPickedRun>(true);
                 var result = Result(0);
-                var countJob = new CountRouted { Runs = handle, Result = result };
+                var countJob = new CountRouted { Runs = RefreshRuns(ref state), Result = result };
                 countJob.RunByRef(routed);
                 var count = (int)result[0];
                 if (count >= MaxIndexedKeys) return;
@@ -293,7 +302,7 @@ namespace Tl.Unity
                 _budget = math.min(MaxIndexedKeys, math.max(count + 16, target));
                 _counts = new NativeHashMap<RouteKey, int>(_budget, Allocator.TempJob);
                 result[0] = 0;
-                var fill = new FillRouted { Runs = handle, Counts = _counts, Budget = _budget, Result = result };
+                var fill = new FillRouted { Runs = RefreshRuns(ref state), Counts = _counts, Budget = _budget, Result = result };
                 fill.RunByRef(routed);
                 if (result[0] == ulong.MaxValue) DisposeIndex();
                 else _distinct = (int)result[0];
