@@ -50,9 +50,15 @@ static class Cli
         var library = ParamPack.Pack(project, assemblies);
         var folder = Directory.Exists(project) ? project : Path.GetDirectoryName(Path.GetFullPath(project))!;
         outPath ??= Path.Combine(folder, "game.tlib");
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
         File.WriteAllBytes(outPath, library.Bytes);
         var digest = Convert.ToHexString(SHA256.HashData(library.Bytes)).ToLowerInvariant();
-        if (idsPath != null) File.WriteAllText(idsPath, Tl.Bake.LibraryPack.EmitIds(ns, library.Timelines.Select(n => (n, "")).ToList(), digest, library.TickRate));
+        if (idsPath != null)
+        {
+            var ids = Tl.Bake.LibraryPack.EmitIds(ns, library.Timelines.Select(n => (n, "")).ToList(), digest, library.TickRate);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(idsPath))!);
+            File.WriteAllText(idsPath, ids);
+        }
         Console.WriteLine($"library: {library.Timelines.Count} timelines, {library.Params.Count} params, {library.Chained.Count} chained fields, {library.Bytes.Length} bytes, digest {digest[..16]} -> {outPath}");
         return 0;
     }
