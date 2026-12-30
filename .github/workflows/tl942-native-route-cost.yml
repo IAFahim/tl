@@ -16,9 +16,9 @@ jobs:
     if: >-
       github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
-      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.deleted == false && github.event.forced == false &&
-      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.before == 'df12338b4d693abe87ba653547bcf36d25a5f106' &&
       github.event.after == github.sha && github.run_attempt == '1'
     runs-on: [self-hosted, unity]
     timeout-minutes: 45
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Exact same-host native route cost
         shell: bash
         env:

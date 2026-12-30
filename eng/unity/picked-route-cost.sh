@@ -8,6 +8,8 @@ shared=505408fe1ba7af494943203f478194915ee8edf5
 cached=ff791fe95c350db196fa48d9dd9890e00f8d8e85
 cached_tree=229c9bd1013e15e289782e28a9b019ef378f6bd0
 cached_blob=3c888a41941a610f76901d22ff93d91fee4b786f
+failed=df12338b4d693abe87ba653547bcf36d25a5f106
+failed_tree=0ce2c12ae02984d45aaa6ae3dd435970217c4ac2
 source_path=unity/com.tl.unity/Tl.Unity/Library/TlRequestResolveSystem.cs
 branch=refs/heads/ci/941-native-route-cost
 editor=/home/i/Unity/Hub/Editor/7000.0.0b2/Editor/Unity
@@ -23,8 +25,12 @@ deadline=$((SECONDS+39*60))
 [ -x "$editor" ] && [ "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}" = /home/i/actions-runners/hooks/job-started.sh ] &&
   [ "${ACTIONS_RUNNER_HOOK_JOB_COMPLETED:-}" = /home/i/actions-runners/hooks/job-completed.sh ] || { echo "exact installed editor or inherited administrator hooks unavailable" >&2; exit 1; }
 
-[ "$(git rev-parse HEAD)" = "${GITHUB_SHA:-}" ] && [ "$(git show -s --format=%P HEAD)" = "$cached" ] ||
-  { echo "qualification branch must be one exact child of final candidate" >&2; exit 1; }
+[ "$(git rev-parse HEAD)" = "${GITHUB_SHA:-}" ] && [ "$(git show -s --format=%P HEAD)" = "$failed" ] &&
+  [ "$(git show -s --format=%P "$failed")" = "$cached" ] && [ "$(git rev-parse "$failed^{tree}")" = "$failed_tree" ] ||
+  { echo "qualification branch must be one exact child of the failed validation commit and final candidate" >&2; exit 1; }
+repair="$(printf '%s\n' .github/workflows/tl942-native-route-cost.yml eng/unity/picked-route-cost.sh eng/unity/picked-route-cost/verify.py | LC_ALL=C sort)"
+[ "$(git diff --name-only "$failed" HEAD | LC_ALL=C sort)" = "$repair" ] ||
+  { echo "unexpected setup-only repair paths" >&2; exit 1; }
 expected="$(printf '%s\n' \
   .github/workflows/tl942-native-route-cost.yml \
   eng/unity/picked-route-cost.sh \
@@ -35,15 +41,15 @@ expected="$(printf '%s\n' \
   [ "$(git diff --diff-filter=A --name-only "$cached" HEAD | LC_ALL=C sort)" = "$expected" ] ||
   { echo "unexpected qualification paths" >&2; exit 1; }
 git diff --quiet "$cached" HEAD -- unity/com.tl.unity
-python3 - "${GITHUB_EVENT_PATH:?}" <<'PY'
+python3 - "${GITHUB_EVENT_PATH:?}" "$failed" <<'PY'
 import json, os, sys
 e=json.load(open(sys.argv[1], encoding="utf-8"))
-if not (e.get("created") is True and e.get("forced") is False and e.get("deleted") is False):
-    raise SystemExit("not the first unforced branch push")
-if not (e.get("before") == "0"*40 and e.get("after") == os.environ["GITHUB_SHA"] and e.get("ref") == os.environ["GITHUB_REF"]):
+if not (e.get("created") is False and e.get("forced") is False and e.get("deleted") is False):
+    raise SystemExit("not the exact unforced setup-only forward")
+if not (e.get("before") == sys.argv[2] and e.get("after") == os.environ["GITHUB_SHA"] and e.get("ref") == os.environ["GITHUB_REF"]):
     raise SystemExit("wrong push identity")
 if not (e.get("repository", {}).get("id") == 1359567809 and e.get("sender", {}).get("login") == "IAFahim"):
-    raise SystemExit("wrong first-push owner")
+    raise SystemExit("wrong forward owner")
 PY
 
 out="$root/artifacts/tl942-route-cost"
@@ -81,15 +87,29 @@ git ls-tree -r HEAD -- eng/unity/picked-route-cost > "$out/own-source-tree.txt"
 
 run_editor() {
   local log="$1"; shift
-  python3 "$verifier" quiet "$scratch" "$root" "$log.preflight.json" pre
-  local remaining=$((deadline-SECONDS)) limit
+  local kind=setup argument remaining limit window
+  for argument in "$@"; do
+    if [ "$argument" = -executeMethod ]; then kind=timed; fi
+  done
+  remaining=$((deadline-SECONDS))
+  [ "$remaining" -gt 65 ] || { echo "cumulative qualification deadline: $log" >&2; exit 1; }
+  python3 "$verifier" quiet "$scratch" "$root" "$log.preflight.json" pre "$kind" 3
+  remaining=$((deadline-SECONDS))
   [ "$remaining" -gt 60 ] || { echo "cumulative qualification deadline: $log" >&2; exit 1; }
   limit=$((remaining-30))
   if [ "$limit" -gt 360 ]; then limit=360; fi
   printf 'remaining_seconds=%s child_timeout_seconds=%s\n' "$remaining" "$limit" > "$log.deadline.txt"
   timeout --signal=TERM --kill-after=30s "${limit}s" "$editor" -batchmode -nographics -quit "$@" -logFile "$log" ||
     { echo "Unity failed or timed out: $log" >&2; tail -30 "$log" >&2; exit 1; }
-  python3 "$verifier" quiet "$scratch" "$root" "$log.postflight.json" post
+  remaining=$((deadline-SECONDS))
+  [ "$remaining" -gt 8 ] || { echo "cumulative qualification deadline after Editor: $log" >&2; exit 1; }
+  window=3
+  if [ "$kind" = setup ]; then
+    window=$((remaining-5))
+    if [ "$window" -gt 120 ]; then window=120; fi
+    [ "$window" -ge 6 ] || { echo "insufficient setup quiet observation window: $log" >&2; exit 1; }
+  fi
+  python3 "$verifier" quiet "$scratch" "$root" "$log.postflight.json" post "$kind" "$window"
   [ -s "$log" ] && ! grep -qiE '(error|warning) (CS|BC)[0-9]+' "$log" ||
     { echo "missing log or compiler diagnostic: $log" >&2; exit 1; }
 }

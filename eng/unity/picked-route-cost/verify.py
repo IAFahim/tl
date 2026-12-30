@@ -154,7 +154,7 @@ def write_json(path, data):
         json.dump(data, file, indent=2, sort_keys=True)
         file.write("\n")
 
-def quiet(scratch, checkout, output, phase):
+def observe(scratch, checkout):
     floor = 8 * 1024**3
     def cpu():
         line = Path("/proc/stat").read_text(encoding="utf-8").splitlines()[0].split()
@@ -176,13 +176,84 @@ def quiet(scratch, checkout, output, phase):
                for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines())
     available = int(mem["MemAvailable"]) * 1024
     disks = {"scratch": shutil.disk_usage(scratch).free, "checkout": shutil.disk_usage(checkout).free}
-    used = 100 * (total - idle) / total
-    write_json(output, {"phase": phase, "sample_seconds": 3, "cpu_used_percent": used,
-                        "memory_available": available, "disk_free": disks, "competing_names": competing,
-                        "maximum_cpu_used_percent": 5, "minimum_available_bytes": floor})
-    need(not competing, "competing Unity/build/test process: " + str(competing))
-    need(used <= 5, f"host not quiet: {used:.2f}% CPU used")
-    need(available >= floor and all(n >= floor for n in disks.values()), "insufficient memory or disk headroom")
+    return {"sample_seconds": 3, "cpu_used_percent": 100 * (total - idle) / total,
+            "memory_available": available, "disk_free": disks, "competing_names": competing,
+            "maximum_cpu_used_percent": 5, "minimum_available_bytes": floor}
+
+def resources_ok(sample):
+    floor = 8 * 1024**3
+    return (sample["memory_available"] >= floor and set(sample["disk_free"]) == {"scratch", "checkout"}
+            and all(n >= floor for n in sample["disk_free"].values()))
+
+def strict_quiet(sample):
+    return (resources_ok(sample) and not sample["competing_names"] and
+            0 <= sample["cpu_used_percent"] <= 5)
+
+def quiet(scratch, checkout, output, phase, kind, window):
+    need(phase in ("pre", "post") and kind in ("setup", "timed"), "invalid quiet observation phase")
+    setup_post = phase == "post" and kind == "setup"
+    need((6 <= window <= 120) if setup_post else window == 3, "invalid quiet observation window")
+    required = 2 if setup_post else 1
+    consecutive = 0
+    start = time.monotonic()
+    samples = Path(str(output) + ".samples.jsonl")
+    count = 0
+    final = None
+    reason = "setup quiet observation deadline"
+    qualified = False
+    with samples.open("x", encoding="utf-8") as file:
+        while count == 0 or (setup_post and time.monotonic() - start + 3 <= window):
+            sample = observe(scratch, checkout)
+            count += 1
+            elapsed = time.monotonic() - start
+            sample.update(phase=phase, kind=kind, index=count, elapsed_seconds=elapsed)
+            file.write(json.dumps(sample, sort_keys=True) + "\n")
+            file.flush()
+            final = sample
+            if not resources_ok(sample):
+                reason = "insufficient memory or disk headroom"
+                break
+            consecutive = consecutive + 1 if strict_quiet(sample) else 0
+            if consecutive >= required and (not setup_post or elapsed <= window):
+                qualified = True
+                reason = "strict quiet established"
+                break
+            if not setup_post:
+                reason = "strict preflight or timed postflight was nonquiet"
+                break
+    need(final is not None, "missing quiet sample")
+    receipt = dict(final, qualified=qualified, reason=reason, sample_count=count, required_consecutive=required,
+                   window_seconds=window, samples_sha256=hashlib.sha256(samples.read_bytes()).hexdigest())
+    write_json(output, receipt)
+    need(qualified, reason + ": " + str(final["competing_names"]) + f", CPU {final['cpu_used_percent']:.2f}%")
+
+def check_quiet_receipt(path, phase, kind):
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    samples_path = Path(str(path) + ".samples.jsonl")
+    raw = samples_path.read_bytes()
+    samples = [json.loads(line) for line in raw.splitlines()]
+    setup_post = phase == "post" and kind == "setup"
+    required = 2 if setup_post else 1
+    window = receipt["window_seconds"]
+    need((6 <= window <= 120) if setup_post else window == 3, "invalid recorded quiet observation window")
+    need(receipt["qualified"] is True and receipt["reason"] == "strict quiet established" and
+         receipt["required_consecutive"] == required and receipt["sample_count"] == len(samples) and
+         required <= len(samples) <= (40 if setup_post else 1) and
+         receipt["samples_sha256"] == hashlib.sha256(raw).hexdigest(), "host receipt failed")
+    consecutive = 0
+    last_elapsed = 0
+    for i, sample in enumerate(samples, 1):
+        elapsed = sample["elapsed_seconds"]
+        need(sample["phase"] == phase and sample["kind"] == kind and sample["index"] == i and
+             sample["sample_seconds"] == 3 and sample["maximum_cpu_used_percent"] == 5 and
+             sample["minimum_available_bytes"] == 8 * 1024**3 and elapsed >= last_elapsed + 3 and
+             resources_ok(sample), "host observation history failed")
+        last_elapsed = elapsed
+        consecutive = consecutive + 1 if strict_quiet(sample) else 0
+        need(consecutive < required or i == len(samples), "quiet observation continued after strict barrier")
+    need(consecutive == required and (not setup_post or last_elapsed <= window) and
+         all(receipt.get(k) == v for k, v in samples[-1].items()), "strict quiet barrier not established")
+    return samples_path
 
 def digest_file(path, name):
     need(path.is_file() and not path.is_symlink(), "expected regular file: " + str(path))
@@ -294,12 +365,10 @@ def main(out):
         for log in launch_logs:
             for suffix, phase in ((".preflight.json", "pre"), (".postflight.json", "post")):
                 q = out / arm / (log + suffix)
-                receipt = json.loads(q.read_text(encoding="utf-8"))
-                need(receipt["phase"] == phase and receipt["sample_seconds"] == 3 and
-                     receipt["cpu_used_percent"] <= 5 and not receipt["competing_names"] and
-                     receipt["memory_available"] >= 8 * 1024**3 and
-                     all(n >= 8 * 1024**3 for n in receipt["disk_free"].values()), "host receipt failed")
-                files[str(q.relative_to(out))] = hashlib.sha256(q.read_bytes()).hexdigest()
+                kind = "timed" if log.startswith("run-") else "setup"
+                samples_path = check_quiet_receipt(q, phase, kind)
+                for raw in (q, samples_path):
+                    files[str(raw.relative_to(out))] = hashlib.sha256(raw.read_bytes()).hexdigest()
             q = out / arm / (log + ".deadline.txt")
             files[str(q.relative_to(out))] = hashlib.sha256(q.read_bytes()).hexdigest()
         for rep in range(1, 6):
@@ -369,7 +438,7 @@ def main(out):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[0] == "quiet":
-        quiet(Path(args[1]), Path(args[2]), Path(args[3]), args[4])
+        quiet(Path(args[1]), Path(args[2]), Path(args[3]), args[4], args[5], int(args[6]))
     elif args[0] == "tracked":
         tracked(Path(args[1]), Path(args[2]), args[3], args[4], Path(args[5]))
     elif args[0] == "helper":
