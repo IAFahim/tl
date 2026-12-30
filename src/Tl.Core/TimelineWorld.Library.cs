@@ -282,6 +282,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         Dictionary<ulong, string>? texts = null;
         var utf8Names = new UTF8Encoding(false, true);
         string? prev = null;
+        var nextNameAt = (ulong)manifestOff + count * 32ul;
         for (uint i = 0; i < count; i++)
         {
             var at = (int)(manifestOff + i * 32u);
@@ -292,7 +293,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             var tlbOff = U32(library, at + 16);
             var tlbLen = U32(library, at + 20);
             if (id != i + 1) return (ManifestIdNotDense, at, $"game.tlib manifest entry {i} id {id} is not dense manifest order (expected {i + 1}).");
-            if (nameOff + nameLen > total - 32u) return (ManifestNameOutOfBounds, at, $"game.tlib manifest entry {i} name out of bounds.");
+            var nameEnd = (ulong)nameOff + nameLen;
+            if (nameOff < nextNameAt || nameEnd > blobOff) return (ManifestNameOutOfBounds, at, $"game.tlib manifest entry {i} name out of bounds or out of order.");
+            nextNameAt = nameEnd;
             string name;
             try { name = utf8Names.GetString(library.Slice((int)nameOff, (int)nameLen)); }
             catch { return (ManifestNameNotUtf8, at, $"game.tlib manifest entry {i} name is not valid UTF-8."); }
