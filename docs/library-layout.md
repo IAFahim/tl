@@ -257,7 +257,7 @@ group name fails the bake, so set it on the members. Unknown names
 and keys fail the bake. A kind's `[TlKind(Inline = n, GamePulses = n)]` values
 apply when `tl.project.json` does not set them.
 
-A positive explicit `gamePulses` reservation in library settings fails when
+A positive explicit `gamePulses` reservation for a pulse-capable kind in library settings fails when
 supplied kind payloads have no authored kind reach anywhere in the library:
 without a kind section the game sender cannot exist. A different reached kind
 is sufficient; the reserved kind need not be authored by a timeline. Attribute
