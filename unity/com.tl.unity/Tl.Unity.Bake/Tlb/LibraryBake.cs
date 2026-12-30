@@ -11,6 +11,7 @@ public static class LibraryBake
 
     public static LibraryManifest Manifest(IReadOnlyList<string> timelines, IReadOnlyList<string> channels, uint tickRate)
     {
+        if (channels.Count > byte.MaxValue) throw new BakeDiagnosticException("project.channels has too many entries.");
         var manifest = new LibraryManifest { TickRate = tickRate };
         for (var i = 0; i < timelines.Count; i++)
         {
