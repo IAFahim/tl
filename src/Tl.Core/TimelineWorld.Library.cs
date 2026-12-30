@@ -326,7 +326,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
                 texts[key] = text;
             }
         }
-        if (version == 3u && ParamsInvalid(library, blobOff, total, count) is { } bad) return (ParamSection, 36, bad);
+        if (version == 3u && ParamsInvalid(library, blobOff, total, count, utf8Names) is { } bad) return (ParamSection, 36, bad);
         if (kinds)
         {
             try
@@ -480,7 +480,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
 
     const string Bad = "game.tlib params section invalid; rebake with current tl.";
 
-    static string? ParamsInvalid(ReadOnlySpan<byte> library, uint blobOff, uint total, uint timelines)
+    static string? ParamsInvalid(ReadOnlySpan<byte> library, uint blobOff, uint total, uint timelines, UTF8Encoding utf8Names)
     {
         var off = U32(library, 36);
         var len = U32(library, 40);
@@ -496,6 +496,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         {
             var at = ParamHead + d * ParamDecl;
             if (s[at + 6] > (byte)ParamType.Bool || U16(s, at + 4) == 0 || (ulong)U32(s, at) + U16(s, at + 4) > nameBytes) return Bad;
+            try { utf8Names.GetCharCount(s.Slice((int)nameAt + (int)U32(s, at), U16(s, at + 4))); }
+            catch (DecoderFallbackException) { return Bad; }
         }
         var previous = 0ul;
         for (var e = 0; e < (int)entryCount; e++)
