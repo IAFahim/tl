@@ -55,6 +55,31 @@ ${packages}    "com.unity.burst": "1.8.25",
 }
 JSON
 [ "$#" -gt 0 ] || set -- EditMode PlayMode
+if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
+  rm -f "$out/menu-generated.log" "$out/menu-ready.log" || exit 1
+  for mode in "$@"; do rm -f "$out/$mode.xml" "$out/$mode.log" || exit 1; done
+  helper="$probe/Assets/TlMenuProbe/Editor/TlMenuProbe.cs"
+  mkdir -p "$(dirname "$helper")" || exit 1
+  if [ -e "$helper" ]; then
+    cmp -s "$root/eng/unity/TlMenuProbe.cs" "$helper" || { echo "unexpected menu probe helper at $helper" >&2; exit 1; }
+  else
+    cp "$root/eng/unity/TlMenuProbe.cs" "$helper" || exit 1
+  fi
+  menu_probe() {
+    local method="$1" phase="$2" log="$out/menu-$2.log" code
+    rm -f "$log" || return 1
+    "$unity" -batchmode -nographics -quit -projectPath "$(native "$probe")" -executeMethod "TlMenuProbe.$method" -logFile "$(native "$log")"
+    code=$?
+    if [ "$code" -ne 0 ] || [ ! -s "$log" ] || grep -q 'error CS' "$log" || grep -iqE 'error BC[0-9]+' "$log" ||
+        ! grep -qE "TL-MENU-PROBE $phase count=[1-9][0-9]*" "$log"; then
+      echo "Tl menu $phase preflight failed: $log" >&2
+      return 1
+    fi
+    grep -E "TL-MENU-PROBE $phase count=[1-9][0-9]*" "$log"
+  }
+  menu_probe Generate generated || exit 1
+  menu_probe RequireReady ready || exit 1
+fi
 rm -rf "$probe/Library/BurstCache"
 status=0
 for mode in "$@"; do
