@@ -150,8 +150,8 @@ N steps back undo exactly the last N steps. When a playback or the whole world t
 After seven steps forward, six steps back leave only what the first tick did, and a seventh leaves nothing. One-shots count like everything else, tick zero included: clip starts and ends, markers and pulses run again with `frame.Direction` at -1. Turning forward again is the mirror image, so N steps back and N forward leave the world as if it had never turned.
 
 - **Other speeds:** the step that turns plays as many ticks as the last step did, which can be none, one or several. If you also change the speed, the undo is exact when the speeds are played back in the opposite order. Where 1x meets a slower speed it can be off by part of a tick.
-- **A `While<T>` value** depends only on which ticks are done. After seven steps forward and one back it is what it was after six. On that step the clip's method gets the tick before the one that was undone, so `frame.Tick` is the tick whose value shows, and `frame.Direction` is -1. A playback that starts at its end and plays backward undoes its last tick first, so it begins with the value of the tick before that. [A few cases](#where-while-is-not-exact) are not exact.
-- **Other values that are set on each tick,** with `Set<T>` or your own kind, such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
+- **A `While<T>` value,** and one that is set by your own kind with `[TlKind(Sets = true)]`, depends only on which ticks are done. After seven steps forward and one back it is what it was after six. On that step the clip's method gets the tick before the one that was undone, so `frame.Tick` is the tick whose value shows, and `frame.Direction` is -1. A playback that starts at its end and plays backward undoes its last tick first, so it begins with the value of the tick before that. [A few cases](#where-while-is-not-exact) are not exact.
+- **Other values that are set on each tick,** with `Set<T>` or your own kind without `Sets`, such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
 - **The world clock** stands still on the step where the world turns.
 - **A seek, a start or a stop** in between forgives that tick: it is not undone.
 - **A slow playback that turns before its first tick has played** doesn't undo that tick, because it never happened. It moves away from it.
@@ -174,18 +174,18 @@ The buffer brings back every value it keeps. Backward play brings back what your
 | Pulse sent by game code | no, it applies once |
 | `position += force * deltaTime` in your own system | close, not exact |
 | Clamp, min or max in `Apply` | no. Keep the raw sum and clamp when you draw |
-| Value set with `While<T>` | yes, exactly, except in [a few cases](#where-while-is-not-exact) |
-| Value set with `Set<T>` or your own kind, such as a pose | follows the clip one step late, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
+| Value set with `While<T>`, or with a kind that has `Sets = true` and an `Idle` | yes, exactly, except in [a few cases](#where-while-is-not-exact) |
+| Value set with `Set<T>` or another kind of your own, such as a pose | follows the clip one step late, and forgets what was there before it, unless your library remembers it. In Unity the Motion pack does, see [Going back](https://github.com/IAFahim/tl.motion#going-back) |
 
 ### Where `While` is not exact
 
-In these cases going back shows another value than going forward did:
+This is for `While<T>` and for kinds with `Sets = true`. In these cases going back shows another value than going forward did:
 
 - **The start of a loop.** Going backward at tick zero shows the loop's last tick even when the loop has just started.
 - **Two playbacks of one entity that don't play the same number of ticks in each step,** such as 0.5x next to 1x, or 1x next to 2x. The value shows only the playbacks that took part in the last tick of the step. So when both set the same value, it can change while both clips are on, forward too, and going back it changes on other steps. It is exact when both have the same whole-number speed, such as 1x, or the same speed and started on the same step. One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
 - **A method that reads other values of the entity.** The result is exact when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it.
 
-The loop boundary is tracked in [issue 906](https://github.com/IAFahim/tl/issues/906). The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
+The loop boundary is tracked in [issue 913](https://github.com/IAFahim/tl/issues/913). The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
 
 ### Going back through a handover
 

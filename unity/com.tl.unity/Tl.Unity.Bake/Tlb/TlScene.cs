@@ -31,6 +31,12 @@ public sealed class TlScene
         public readonly ushort Value;
     }
 
+    readonly TextTable? _texts;
+
+    public TlScene() { }
+
+    TlScene(TextTable texts) => _texts = texts;
+
     public string? Project;
     public readonly List<Entity> Entities = new();
     public readonly List<Request> Requests = new();
@@ -46,6 +52,7 @@ public sealed class TlScene
 
     public unsafe string ToJson(LibraryManifest manifest)
     {
+        using var texts = _texts == null ? (TextTable.Scope?)null : TextTable.Use(_texts);
         string TimelineName(ushort id) => manifest.Timelines.FirstOrDefault(p => p.Value == id).Key ?? throw new BakeDiagnosticException($"scene uses timeline id {id} that the library does not name.");
         string ChannelName(ushort id) => manifest.Channels.FirstOrDefault(p => p.Value == id).Key ?? throw new BakeDiagnosticException($"scene uses channel {id} that the library does not name.");
         using var stream = new MemoryStream();
@@ -138,7 +145,9 @@ public sealed class TlScene
     {
         using var document = TlJson.ReadScene(json);
         var root = document.RootElement;
-        var scene = new TlScene();
+        var table = new TextTable();
+        var scene = new TlScene(table);
+        using var texts = TextTable.Use(table);
         if (root.TryGetProperty("project", out var project)) scene.Project = project.GetString();
         var columns = new SortedDictionary<string, Type>(StringComparer.Ordinal);
         var index = 0;

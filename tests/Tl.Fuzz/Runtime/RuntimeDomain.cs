@@ -629,7 +629,7 @@ public struct HandSetKind
     public static void Apply(in HandSetState total, ref HandSetState col) => col = total;
 }
 
-[TlKind(Accepts = KindEntries.Spans)]
+[TlKind(Accepts = KindEntries.Spans, Sets = true)]
 public struct HandWhileKind
 {
     public static void Combine(ref HandWhileState total, in HandWhileState next)

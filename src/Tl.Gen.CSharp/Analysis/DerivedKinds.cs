@@ -39,7 +39,7 @@ internal static class DerivedKinds
         var column = new ConsumerParam("column", display, "ref ", ConsumerParamKind.Column, -1);
         var decl = new KindDecl(name, "global::Tl.Derived." + name, display, false, template == While ? 0 : 2, 0, "", [column], [])
         {
-            Id = "Tl.Derived." + name, Derived = template, DerivedFields = fields, IdleParams = template == While ? [column] : null,
+            Id = "Tl.Derived." + name, Derived = template, DerivedFields = fields, IdleParams = template == While ? [column] : null, Sets = template == While,
         };
         return IsPlainValue(value) ? SystemReader.Shaped(decl, value!, template switch { Sum => SystemReader.Sum, Set => SystemReader.Last, _ => SystemReader.Bits }) : decl;
     }

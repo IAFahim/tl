@@ -84,7 +84,7 @@ internal sealed record KindDecl(
     public IReadOnlyList<ConsumerParam>? IdleParams { get; init; }
     public DerivedKind Derived { get; init; }
     public IReadOnlyList<DerivedField> DerivedFields { get; init; } = [];
-    public bool Sets => Derived == DerivedKind.While;
+    public bool Sets { get; init; }
     public bool Associative { get; init; }
     public bool Inferred { get; init; }
     public bool Ordered { get; init; }

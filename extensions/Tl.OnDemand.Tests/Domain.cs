@@ -75,7 +75,7 @@ namespace Arena
     [TlState] public partial struct Bank { public long Value; }
     [TlState] public partial struct Ore { public int Half; public int Hits; }
     [TlState] public partial struct Orbit { public double Angle; }
-    [TlState] public partial struct Mix { public int Level, Seen, Peak; }
+    [TlState] public partial struct Mix { public int Level, Seen, Peak, Now; }
     public struct BiteClip { public byte Damage; }
     public struct IncomeClip { public float Coins; }
     public struct DepositClip { public int Coins; }
@@ -165,6 +165,14 @@ namespace Arena
         public static void Idle(ref Mix mix) => mix.Peak = -1;
     }
 
+    [TlKind(Order = 5, Sets = true)]
+    public struct NowMix
+    {
+        public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
+        public static void Apply(in int total, ref Mix mix) => mix.Now = total;
+        public static void Idle(ref Mix mix) => mix.Now = -1;
+    }
+
     public struct BiteTrack : ITlTrack<BiteClip>
     {
         [Feeds(typeof(BiteKind))] public static byte Bite(in TlFrame<BiteClip> frame) => frame.Clip.Damage;
@@ -217,6 +225,7 @@ namespace Arena
     public struct ShowMixTrack : ITlTrack<ShowMixClip>
     {
         [Feeds(typeof(ShowMix))] public static int Show(in TlFrame<ShowMixClip> frame) => frame.Clip.Peak;
+        [Feeds(typeof(NowMix))] public static int Now(in TlFrame<ShowMixClip> frame) => 100 * frame.Clip.Peak + frame.Tick;
     }
 
     [TlState] public partial struct Height { public int Value; }

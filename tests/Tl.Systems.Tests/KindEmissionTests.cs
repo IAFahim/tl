@@ -153,7 +153,47 @@ public sealed class KindEmissionTests
         Rejects("[TimelineKind(Accepts = KindEntries.Pulses)] public struct K { " + body + " public static void Idle(ref M m) { } }", "TLGEN102", "declares Idle");
         Rejects("[TimelineKind(Group = \"G\")] public struct K { " + body + " public static void Idle(ref M m) { } }", "TLGEN102", "no Group");
         Rejects("[TimelineKind] public struct K { " + body + " public static void Idle(ref Events<int> e) { } }", "TLGEN102", "Idle takes Events");
+        Rejects("[TimelineKind(Accepts = KindEntries.Both, Sets = true)] public struct K { " + body + " }", "TLGEN118", "declares Sets");
+        Rejects("[TimelineKind(Group = \"G\", Sets = true)] public struct K { " + body + " }", "TLGEN118", "declares Sets");
         Rejects("public struct Unseen { public int Q; } [TimelineKind] public struct K { " + body + " public static void Idle(ref Unseen u) { } }", "TLGEN105", "fits no system");
+    }
+
+    [Theory]
+    [InlineData("m.X += t;")]
+    [InlineData("m.X -= t;")]
+    [InlineData("m.X *= t;")]
+    [InlineData("m.X++;")]
+    [InlineData("--m.X;")]
+    [InlineData("m.X = m.X + t;")]
+    [InlineData("m.X = t - m.X;")]
+    [InlineData("m.X = m.X + t + 1;")]
+    [InlineData("m.X = m.X * t;")]
+    [InlineData("m.X = (m.X + t);")]
+    [InlineData("m.X = (int)(m.X + t);")]
+    [InlineData("m.X = System.Math.Min(m.X + t, 100);")]
+    [InlineData("m.X = System.Math.Clamp(m.X - t, 0, 100);")]
+    [InlineData("m.X = t > 1 ? m.X + t : m.X;")]
+    [InlineData("if (t > 1) { m.X += t; }")]
+    [InlineData("m.X += t; m.X = 1;")]
+    [InlineData("m.X = 0; } public static void Idle(ref M m) { m.X -= 1;")]
+    public void AKindThatSetsMayNotKeepWhatItHeld(string apply)
+        => Rejects("[TimelineKind(Sets = true)] public struct K { public static void Combine(ref float t, in float n) => t = n; public static void Apply(in float t, ref M m) { " + apply + " } }", "TLGEN118", "'m.X' depends on the value it had before");
+
+    [Theory]
+    [InlineData("m.X = t;")]
+    [InlineData("m.X = t; m.X += 1; m.X *= 2;")]
+    [InlineData("m.X = 1 + t;")]
+    [InlineData("m.X = System.Math.Min(t + 1, 100);")]
+    [InlineData("m.X = ((int)m.X & ~4) | (int)t;")]
+    [InlineData("var held = m; m = new M { X = held.X > 3 ? t + 1 : t };")]
+    [InlineData("if (m.X != t) m.X = t;")]
+    [InlineData("var x = t; x += 1; m.X = x;")]
+    [InlineData("m = new M { X = t }; m.X++;")]
+    public void AKindThatSetsMayDoAnythingWithTheNewValue(string apply)
+    {
+        const string feeder = "public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K))] public static float E(in Frame<Tr, Cl> f) => 1; }";
+        var emitted = SystemGeneration.Emit(Compile(Prelude + "[TimelineKind(Sets = true)] public struct K { public static void Combine(ref float t, in float n) => t = n; public static void Apply(in float t, ref M m) { " + apply + " } }" + feeder + "\n}\n"), "Sets");
+        Assert.True(emitted.Diagnostics.Count == 0, string.Join("\n", emitted.Diagnostics.Select(static d => d.ToString())));
     }
 
     [Fact]

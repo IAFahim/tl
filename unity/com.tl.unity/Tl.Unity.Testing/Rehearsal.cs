@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,14 +25,19 @@ namespace Tl.Testing
         readonly SimulationSystemGroup simulation;
         readonly EntityQuery direction;
         readonly float step;
+        readonly ComponentType?[] eventBuffers;
+        public int[] Delivered { get; }
+        public bool UsesCustomTick => false;
         TlRewindBuffer buffer;
         long recorded;
 
-        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies)
+        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null)
         {
             step = 1f / rate;
             world = new World("Tl goes back");
             manager = world.EntityManager;
+            eventBuffers = new ComponentType?[events.Length];
+            Delivered = new int[events.Length];
             try
             {
                 direction = manager.CreateEntityQuery(typeof(TimelineStep));
@@ -38,7 +45,7 @@ namespace Tl.Testing
                 sample(stage);
                 foreach (var entity in Everything()) cast.Names.Add(entity, manager.GetName(entity));
                 stage.Repeat(copies);
-                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops);
+                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
                 library.Publish(manager);
                 DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray());
                 simulation = world.GetExistingSystemManaged<SimulationSystemGroup>();
@@ -46,7 +53,9 @@ namespace Tl.Testing
                 manager.AddComponent(stage.Player, new ComponentTypeSet(typeof(Tl.Unity.Playback), typeof(TimelineRequest), typeof(TimelinePlaying)));
                 manager.SetComponentEnabled<TimelinePlaying>(stage.Player, false);
                 AddWhatTheTimelineNeeds();
+                AddEventBuffers(events);
                 Step();
+                Array.Clear(Delivered, 0, Delivered.Length);
                 foreach (var entity in Everything())
                     if (!cast.Names.ContainsKey(entity)) cast.Background.Add(entity);
                 manager.GetBuffer<TimelineRequest>(stage.Player).Add(TimelineRequest.Start(0, Sample, 0));
@@ -60,6 +69,8 @@ namespace Tl.Testing
 
         public int End => stage.End;
 
+        public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(TimelineEvent<>);
+
         public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
 
         public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
@@ -71,6 +82,7 @@ namespace Tl.Testing
             world.SetTime(new TimeData(world.Time.ElapsedTime + step, step));
             simulation.Update();
             manager.CompleteAllTrackedJobs();
+            Deliveries();
         }
 
         public void SetSpeed(int sixteenths) => manager.GetBuffer<TimelineRequest>(stage.Player).SetSpeed(Sample, (ushort)sixteenths);
@@ -83,9 +95,47 @@ namespace Tl.Testing
             recorded = buffer.Now;
         }
 
-        public bool GoTo(int tick) => buffer.GoTo(manager, recorded + tick);
+        public bool GoTo(int tick)
+        {
+            var moved = buffer.GoTo(manager, recorded + tick);
+            Deliveries();
+            return moved;
+        }
 
-        public void PlayOnFrom(int tick) => buffer.Rewind(manager, recorded + tick);
+        public void PlayOnFrom(int tick)
+        {
+            buffer.Rewind(manager, recorded + tick);
+            Deliveries();
+        }
+
+        void AddEventBuffers(Type[] events)
+        {
+            if (events.Length == 0) return;
+            var registered = KindRegistry.Discover().EventBuffers;
+            for (var i = 0; i < events.Length; i++)
+            {
+                if (!registered.Contains(events[i])) continue;
+                var type = ComponentType.ReadWrite(events[i]);
+                if (!manager.HasComponent(stage.Player, type)) manager.AddComponent(stage.Player, type);
+                eventBuffers[i] = type;
+            }
+        }
+
+        void Deliveries()
+        {
+            if (eventBuffers.Length == 0) return;
+            Array.Clear(Delivered, 0, Delivered.Length);
+            if (!manager.Exists(stage.Player)) return;
+            var storage = manager.GetStorageInfo(stage.Player);
+            for (var i = 0; i < eventBuffers.Length; i++)
+            {
+                if (!(eventBuffers[i] is ComponentType type) || !manager.HasComponent(stage.Player, type)) continue;
+                var handle = manager.GetDynamicComponentTypeHandle(type);
+                var buffer = storage.Chunk.GetUntypedBufferAccessor(ref handle);
+                Delivered[i] = buffer.GetBufferLength(storage.IndexInChunk);
+                if (Delivered[i] != 0) buffer.ResizeUninitialized(storage.IndexInChunk, 0);
+            }
+        }
 
         public void Dispose()
         {
@@ -110,11 +160,10 @@ namespace Tl.Testing
             return all.ToArray();
         }
 
-        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops)
+        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
         {
             var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
-            timeline.Tracks.AddRange(stage.Tracks);
-            timeline.Markers.AddRange(stage.Markers);
+            GoesBack.Fill(timeline, stage, keep);
             var manifest = LibraryBake.Manifest(new List<string> { Name }, new List<string>(), rate);
             var tlb = LibraryBake.BakeTyped(timeline, manifest);
             var kinds = LibraryBake.Kinds(Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly)));

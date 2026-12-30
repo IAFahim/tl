@@ -276,9 +276,8 @@ public sealed class KindLaws
     [Fact]
     public void DerivedKinds_SumSetWhile_MatchesHandWrittenEquivalentsEveryTick()
     {
-        FuzzRunner.Run("T7-DerivedVsHandWritten", 0x54370002UL, 32, (rng, iter) =>
+        FuzzRunner.Run("T7-DerivedVsHandWritten", 0x54370002UL, 32, (rng, _) =>
         {
-            var goesBack = iter % 2 == 0;
             var entities = 2 + rng.NextInt(32);
             var timelines = 2 + rng.NextInt(5);
             var channels = 1 + rng.NextInt(3);
@@ -304,12 +303,11 @@ public sealed class KindLaws
                 for (var r = 0; r < reqs; r++)
                 {
                     var op = LibraryGen.NextRequest(ref rng, entities, timelines, channels, dLib.Durations);
-                    if (!goesBack && op.Op is (RequestActionKind.Reverse or RequestActionKind.ReverseChannel)) continue;
                     LibraryGen.ApplyOp(pd, in op);
                     LibraryGen.ApplyOp(ph, in op);
                 }
 
-                var forward = !goesBack || step % 7 != 5;
+                var forward = step % 7 != 5;
                 wd.Tick(pd, forward);
                 wh.Tick(ph, forward);
 
@@ -319,7 +317,7 @@ public sealed class KindLaws
                 Assert.True(FuzzRunner.ComparePlaybacks(pd, ph) is null);
                 Assert.True(FuzzRunner.CompareBytes(MemoryMarshal.AsBytes<FuzzSumState>(dSum), MemoryMarshal.AsBytes<HandSumState>(hSum), $"step {step} Sum") is null);
                 Assert.True(FuzzRunner.CompareBytes(MemoryMarshal.AsBytes<FuzzSetState>(dSet), MemoryMarshal.AsBytes<HandSetState>(hSet), $"step {step} Set") is null);
-                if (!goesBack) Assert.True(FuzzRunner.CompareBytes(MemoryMarshal.AsBytes<FuzzWhileState>(dWhile), MemoryMarshal.AsBytes<HandWhileState>(hWhile), $"step {step} While") is null);
+                Assert.True(FuzzRunner.CompareBytes(MemoryMarshal.AsBytes<FuzzWhileState>(dWhile), MemoryMarshal.AsBytes<HandWhileState>(hWhile), $"step {step} While") is null);
             }
         });
     }
