@@ -1,5 +1,5 @@
 using System.Reflection;
-using System.Reflection.Emit;
+using System.Linq.Expressions;
 using Tl.Gen.Tlb;
 
 namespace Tl.Testing;
@@ -21,7 +21,7 @@ sealed class Rehearsal : IDisposable
     RewindBuffer? buffer;
     long recorded;
 
-    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null)
+    public Rehearsal(Action<Stage> play, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null, bool preserveSetup = false)
     {
         play(stage);
         stage.Repeat(copies);
@@ -69,7 +69,7 @@ sealed class Rehearsal : IDisposable
     public void SetSpeed(int sixteenths) => players.SetSpeed(stage.Player, sample, (ushort)sixteenths);
 
     public WorldState Look()
-        => new([.. stage.Kept.Select(kept => (kept.Type, kept.Copy())), .. kinds._columns.Select(column => (column.Key, Column.Of(column.Key, column.Value, players.EntityCapacity)))]);
+        => new([.. stage.Kept.Select(kept => (kept.Type, kept.Copy())), .. kinds._columns.Select(column => (column.Key, Column.Of(column.Key, column.Value, players.EntityCapacity)))], stage.Kept.Count);
 
     public void Record(int ticks)
     {
@@ -120,29 +120,15 @@ sealed class Rehearsal : IDisposable
         var system = library.GetType("Tl.Generated.TlAuto_" + name);
         var run = system?.GetMethod("Run", [typeof(TimelineWorld), typeof(PlaybackTable), typeof(bool)]);
         if (system == null || run == null) return null;
-        var fields = system.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(field => outputs.ContainsKey(field.FieldType)).ToArray();
-        var writers = fields.Select(field => outputs[field.FieldType].Writer).ToArray();
-        var made = new DynamicMethod("Run", null, [typeof(object[]), typeof(TimelineWorld), typeof(PlaybackTable), typeof(KindStore), typeof(bool)], library.ManifestModule, true);
-        var il = made.GetILGenerator();
-        var one = il.DeclareLocal(system);
-        il.Emit(OpCodes.Ldloca, one);
-        il.Emit(OpCodes.Initobj, system);
-        for (var i = 0; i < fields.Length; i++)
-        {
-            il.Emit(OpCodes.Ldloca, one);
-            il.Emit(OpCodes.Ldarg_0);
-            il.Emit(OpCodes.Ldc_I4, i);
-            il.Emit(OpCodes.Ldelem_Ref);
-            il.Emit(OpCodes.Unbox_Any, fields[i].FieldType);
-            il.Emit(OpCodes.Stfld, fields[i]);
-        }
-        il.Emit(OpCodes.Ldloca, one);
-        il.Emit(OpCodes.Ldarg_1);
-        il.Emit(OpCodes.Ldarg_2);
-        il.Emit(OpCodes.Ldarg_S, (byte)4);
-        il.Emit(OpCodes.Call, run);
-        il.Emit(OpCodes.Ret);
-        return (TickOfYours)made.CreateDelegate(typeof(TickOfYours), writers);
+        var one = Expression.Variable(system);
+        var args = new[] { typeof(TimelineWorld), typeof(PlaybackTable), typeof(KindStore), typeof(bool) }
+            .Select(type => Expression.Parameter(type)).ToArray();
+        var body = new List<Expression> { Expression.Assign(one, Expression.Default(system)) };
+        foreach (var field in system.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            if (outputs.TryGetValue(field.FieldType, out var output))
+                body.Add(Expression.Assign(Expression.Field(one, field), Expression.Constant(output.Writer, field.FieldType)));
+        body.Add(Expression.Call(one, run, args[0], args[1], args[3]));
+        return Expression.Lambda<TickOfYours>(Expression.Block([one], body), args).Compile();
     }
 
     abstract class EventOutput : IDisposable

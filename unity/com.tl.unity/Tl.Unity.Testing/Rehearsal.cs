@@ -31,7 +31,7 @@ namespace Tl.Testing
         TlRewindBuffer buffer;
         long recorded;
 
-        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null)
+        public Rehearsal(Action<Stage> sample, uint rate, bool loops, int copies, Type[] events, Func<Type, bool>? keep = null, bool preserveSetup = false)
         {
             step = 1f / rate;
             world = new World("Tl goes back");
@@ -43,7 +43,14 @@ namespace Tl.Testing
                 direction = manager.CreateEntityQuery(typeof(TimelineStep));
                 stage = new Stage(manager);
                 sample(stage);
-                foreach (var entity in Everything()) cast.Names.Add(entity, manager.GetName(entity));
+                var initial = Everything();
+                foreach (var entity in initial) cast.Names.Add(entity, manager.GetName(entity));
+                for (var i = 0; i < stage.SetupSpawns.Count; i++)
+                    if (cast.Names.TryGetValue(stage.SetupSpawns[i], out var name))
+                        cast.AttributionNames.Add(stage.SetupSpawns[i], $"stage:{i}:{name}");
+                var direct = initial.Where(entity => !cast.AttributionNames.ContainsKey(entity))
+                    .OrderBy(entity => cast.Names[entity], StringComparer.Ordinal).ThenBy(entity => entity.Index).ThenBy(entity => entity.Version).ToArray();
+                for (var i = 0; i < direct.Length; i++) cast.AttributionNames.Add(direct[i], $"direct:{i}:{cast.Names[direct[i]]}");
                 stage.Repeat(copies);
                 library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
                 library.Publish(manager);
@@ -52,7 +59,12 @@ namespace Tl.Testing
                 world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>().RateManager = null;
                 manager.AddComponent(stage.Player, new ComponentTypeSet(typeof(Tl.Unity.Playback), typeof(TimelineRequest), typeof(TimelinePlaying)));
                 manager.SetComponentEnabled<TimelinePlaying>(stage.Player, false);
-                AddWhatTheTimelineNeeds();
+                if (preserveSetup && keep != null)
+                {
+                    using var full = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, null);
+                    AddWhatTheTimelineNeeds(full);
+                }
+                AddWhatTheTimelineNeeds(library);
                 AddEventBuffers(events);
                 Step();
                 Array.Clear(Delivered, 0, Delivered.Length);
@@ -143,9 +155,9 @@ namespace Tl.Testing
             library?.Dispose();
         }
 
-        unsafe void AddWhatTheTimelineNeeds()
+        unsafe void AddWhatTheTimelineNeeds(TlLibrary source)
         {
-            var kinds = library.Component.Kinds;
+            var kinds = source.Component.Kinds;
             TlKindReachSystem.Add(manager, in kinds, stage.Player, kinds.Closure[Sample - 1]);
             for (var kind = 0; kind < kinds.KindCount; kind++)
             {

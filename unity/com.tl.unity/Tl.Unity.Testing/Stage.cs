@@ -10,6 +10,7 @@ namespace Tl.Testing
 {
     public sealed class Stage
     {
+        internal readonly List<Entity> SetupSpawns = new List<Entity>();
         internal readonly List<TypedTrack> Tracks = new List<TypedTrack>();
         internal readonly List<TypedMarker> Markers = new List<TypedMarker>();
         internal readonly List<Func<TlRewindBuffer, TlRewindBuffer>> Kept = new List<Func<TlRewindBuffer, TlRewindBuffer>>();
@@ -27,6 +28,7 @@ namespace Tl.Testing
         public Entity Spawn(string name, params ComponentType[] components)
         {
             var made = Entities.CreateEntity(components);
+            SetupSpawns.Add(made);
             Entities.SetName(made, name);
             if (Entities.HasComponent<LocalTransform>(made)) Entities.SetComponentData(made, LocalTransform.Identity);
             return made;

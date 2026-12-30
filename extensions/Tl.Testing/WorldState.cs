@@ -4,19 +4,36 @@ using System.Runtime.CompilerServices;
 
 namespace Tl.Testing;
 
-sealed class WorldState(IReadOnlyList<(Type Type, object[] Rows)> columns)
+sealed class WorldState(IReadOnlyList<(Type Type, object[] Rows)> columns, int keptCount)
 {
-    public bool Differs(WorldState other, Type type)
-        => columns.Where((column, i) => column.Type == type && FirstDifference(column.Rows, other.At(i, column.Type, column.Rows.Length)) != null).Any();
+    public bool Differs(WorldState other, Type type) => Difference(other, type, false) != null;
 
-    public string? WhatDiffers(WorldState right)
+    public bool AttributionDiffers(WorldState other, Type type)
+        => Difference(other, type, true) != null || other.Difference(this, type, true) != null;
+
+    public string? WhatDiffers(WorldState other) => columns.Count < other.Count ? other.WhatDiffers(this) : Difference(other, null, false);
+
+    string? Difference(WorldState other, Type? filter, bool attributed)
     {
-        if (columns.Count < right.Count) return right.WhatDiffers(this);
         for (var i = 0; i < columns.Count; i++)
-            if (FirstDifference(columns[i].Rows, right.At(i, columns[i].Type, columns[i].Rows.Length)) is { } found)
-                return $"{columns[i].Type.Name}{found}";
+        {
+            var (type, rows) = columns[i];
+            if (filter != null && type != filter) continue;
+            var right = attributed ? other.Matching(i, type, i < keptCount) : other.At(i, type, rows.Length);
+            if (right == null)
+            {
+                if (i < keptCount) return type.Name;
+                right = [.. Enumerable.Repeat(Array.CreateInstance(type, 1).GetValue(0)!, rows.Length)];
+            }
+            if (attributed && rows.Length != right.Length) return type.Name;
+            if (FirstDifference(rows, right) is { } found) return type.Name + found;
+        }
         return null;
     }
+
+    object[]? Matching(int index, Type type, bool kept) => kept
+        ? index < keptCount && columns[index].Type == type ? columns[index].Rows : null
+        : columns.Skip(keptCount).FirstOrDefault(column => column.Type == type).Rows;
 
     int Count => columns.Count;
 

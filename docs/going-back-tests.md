@@ -22,7 +22,7 @@ static class Samples
 }
 ```
 
-`[GoesBack]` names the clip and then what it changes. If `Health` never changes, the test fails, because a clip that did nothing proves nothing. Name more types when the clip changes more.
+`[GoesBack]` names the clip and then what it changes. If `Health` never changes, the test fails, because a clip that did nothing proves nothing. Name more types when the clip changes more. For a named clip or marker, a changed type must also differ at some forward tick from the same sample without that named type. Keep the setup equivalent for both runs. An unrelated writer cannot supply the change; a clip may still cause a change through another consumer. If another writer completely masks its effect, use a sample in which the effect can be observed.
 
 That is all. There is no test method to write. Run your tests, and you see:
 
