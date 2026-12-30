@@ -6,6 +6,8 @@
     "Tl.Demo.Events",
     "Unity.Collections",
     "Unity.Entities",
+    "Unity.Mathematics",
+    "Unity.Transforms",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

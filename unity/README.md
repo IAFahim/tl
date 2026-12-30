@@ -1314,7 +1314,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 | **Hello Tl** | this course's first example. Start here |
 | Many At Once | chapter 7: two timelines and two tracks on one platform, and a crossfade on one track |
 | Force | a push, "there and back", live edit, a follow camera |
-| Events | strikes raising events into gameplay, a dummy that is hurt |
+| Events | typed contact cues requesting a reaction timeline and spawning effects at authored heights |
 | Crowd | 10,000 and 100,000 entities, 0 bytes per frame |
 | Motion, Stats, Inventory | the same ideas as packs: animation, health and buffs, a bag with signed pulses |
 | Demo hub | one scene with a button per demo |
