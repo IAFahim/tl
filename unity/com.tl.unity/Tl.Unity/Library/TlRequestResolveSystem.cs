@@ -67,6 +67,7 @@ namespace Tl.Unity
         EntityQuery _asking;
         EntityQuery _fresh;
         EntityQuery _gone;
+        EntityQuery _routed;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -76,6 +77,8 @@ namespace Tl.Unity
             _fresh = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedActor>().WithAbsent<TlPickedRun>().Build(ref state);
             _gone = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>().WithAbsent<TlPickedActor>()
                 .AddAdditionalQuery().WithAll<TlPickedRun, Disabled>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+            _routed = new global::Unity.Entities.EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build(ref state);
             state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp).WithAny<TlPickedActor, TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
@@ -93,14 +96,18 @@ namespace Tl.Unity
             }
             if (!_fresh.IsEmptyIgnoreFilter) manager.AddComponent<TlPickedRun>(_fresh);
             if (_asking.IsEmpty) return;
-            var routed = SystemAPI.QueryBuilder().WithAll<TlPickedRun>()
-                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build();
-            var reservations = default(RouteReservations);
+            var routed = _routed;
+            var askingOwners = _asking.ToEntityArray(Allocator.Temp);
+            var reservations = new RouteReservations { AskingOwners = askingOwners };
             try
             {
-                foreach (var owner in _asking.ToEntityArray(Allocator.Temp))
+                for (var row = 0; row < askingOwners.Length; row++)
+                {
+                    var owner = askingOwners[row];
+                    reservations.NextOwner = row + 1;
                     foreach (var request in manager.GetBuffer<TimelineRequest>(owner, true).ToNativeArray(Allocator.Temp))
                         Forward(ref state, manager, routed, ref reservations, owner, request);
+                }
             }
             finally { reservations.Dispose(); }
         }
@@ -227,7 +234,7 @@ namespace Tl.Unity
         }
 
         const int IndexAfterStarts = 8;
-        const int MinIndexedOwners = 64;
+        const int MinIndexedOwners = 32;
         const int MaxIndexedKeys = 16384;
 
         struct RouteKey : System.IEquatable<RouteKey>
@@ -252,11 +259,15 @@ namespace Tl.Unity
             NativeHashMap<RouteKey, int> _counts;
             int _starts, _distinct, _budget;
             bool _attempted;
+            public NativeArray<Entity> AskingOwners;
+            public int NextOwner;
             public bool Indexed => _counts.IsCreated;
 
             public void Consider(ref SystemState state, EntityQuery routed)
             {
-                if (_attempted || ++_starts < IndexAfterStarts) return;
+                if (_attempted) return;
+                var starts = ++_starts;
+                if (starts < IndexAfterStarts && (starts != 2 || !LikelyBatch(ref state))) return;
                 _attempted = true;
                 var owners = routed.CalculateEntityCountWithoutFiltering();
                 if (owners < MinIndexedOwners) return;
@@ -272,6 +283,26 @@ namespace Tl.Unity
                 fill.RunByRef(routed);
                 _distinct = fill.Distinct;
                 if (fill.Full) Dispose();
+            }
+
+            bool LikelyBatch(ref SystemState state)
+            {
+                var count = math.min(8, AskingOwners.Length - NextOwner);
+                if (count < 6) return false;
+                var lookup = state.GetBufferLookup<TimelineRequest>(true);
+                var starts = 0;
+                for (var i = 0; i < count; i++)
+                {
+                    if (!lookup.TryGetBuffer(AskingOwners[NextOwner + i], out var pending)) continue;
+                    var limit = math.min(4, pending.Length);
+                    for (var j = 0; j < limit; j++)
+                        if (pending[j].Op == global::Tl.RequestOp.Start)
+                        {
+                            if (++starts >= 6) return true;
+                            break;
+                        }
+                }
+                return false;
             }
 
             public bool Contains(Entity actor, uint key) =>

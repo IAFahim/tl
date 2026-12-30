@@ -273,6 +273,38 @@ public class KindsCliTests
     }
 
     [Fact]
+    public void ExplicitGamePulseReserveWithoutKindReachFailsBothCommandsBeforeWriting()
+    {
+        var dir = Stage(d =>
+        {
+            File.WriteAllText(Path.Combine(d, "blank.json"), """{"name":"blank","duration":2,"tracks":[]}""");
+            File.WriteAllText(Path.Combine(d, "tl.project.json"), """{"schema":1,"tickRate":60,"timelines":["blank.json"],"kinds":{"KindFixture.StatChange":{"gamePulses":3}}}""");
+        });
+        try
+        {
+            var library = Path.Combine(dir, "game.tlib");
+            var source = Path.Combine(dir, "Kinds.g.cs");
+            var timelines = Path.Combine(dir, "Timelines.g.cs");
+            string[] args = ["bake", Path.Combine(dir, "tl.project.json"), "-o", library, "--namespace", Namespace, "--assembly", typeof(KindsCliTests).Assembly.Location, "--diagnostics", "json", "--emit-sources", dir];
+            var (exit, _, error) = Bake(args);
+            Assert.Equal(1, exit);
+            Assert.Contains("authored kind reach", error);
+            var (kindsExit, _, kindsError) = Run(WithAssembly(dir, "--out", source, "--diagnostics", "json"));
+            Assert.Equal(1, kindsExit);
+            Assert.Contains("authored kind reach", kindsError);
+            Assert.False(File.Exists(library));
+            Assert.False(File.Exists(source));
+            Assert.False(File.Exists(timelines));
+
+            foreach (var file in new[] { library, source, timelines }) File.WriteAllText(file, "sentinel");
+            Assert.Equal(1, Bake(args).Exit);
+            Assert.Equal(1, Run(WithAssembly(dir, "--out", source, "--diagnostics", "json")).Exit);
+            foreach (var file in new[] { library, source, timelines }) Assert.Equal("sentinel", File.ReadAllText(file));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void MissingLibraryPathFailsFast()
     {
         var (exit, stdout, stderr) = Run(["--library", Path.Combine(Path.GetTempPath(), "tl-no-such-dir"), "--namespace", Namespace]);

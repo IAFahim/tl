@@ -453,5 +453,271 @@ namespace Tl.Unity.Tests
             Stop(em,owner,stop);Apply(world,em,pick,requests,advance,true);
             Assert.That(Live(em,actor),Is.EqualTo(63));
         }
+
+
+        [Test]
+        public void SmallDenseBatchPreservesDirectActorKeys()
+        {
+            const int n = 32;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("EarlyIndexedDirect");
+            var em = world.EntityManager;
+            AddLibrary(em, timelines);
+            var actors = new Entity[n];
+            var owners = new Entity[n];
+            var ownerKeys = new uint[n];
+            for (int i = 0; i < n; i++)
+            {
+                actors[i] = MakeActor(em);
+                owners[i] = MakeOwner(em, actors[i]);
+                ownerKeys[i] = OwnerKey(owners[i], Existing);
+                Start(em, actors[i], Existing);
+                Start(em, owners[i], ownerKeys[i]);
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                var key = Mapped(em, owners[i]);
+                Assert.That(key, Is.EqualTo(Existing + 1));
+                Assert.That(Live(em, actors[i]), Is.EqualTo(2));
+                Assert.That(HasLiveKey(em, actors[i], Existing) && HasLiveKey(em, actors[i], key), Is.True);
+                Stop(em, owners[i], ownerKeys[i]);
+            }
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                Assert.That(Live(em, actors[i]), Is.EqualTo(1));
+                Assert.That(HasLiveKey(em, actors[i], Existing), Is.True);
+            }
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void SparseTwoStartsAmongManyOwnersDoNotAffectIdleRoutes(bool far)
+        {
+            const int n = 1024;
+            int second = far ? n - 1 : 1;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("EarlyIndexedSparse");
+            var em = world.EntityManager;
+            AddLibrary(em, timelines);
+            var actors = new Entity[n];
+            var owners = new Entity[n];
+            var keys = new uint[n];
+            for (int i = 0; i < n; i++)
+            {
+                actors[i] = MakeActor(em);
+                owners[i] = MakeOwner(em, actors[i]);
+                if (i != 0 && i != second) continue;
+                keys[i] = OwnerKey(owners[i], Existing);
+                Start(em, actors[i], Existing);
+                Start(em, owners[i], keys[i]);
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                if (i == 0 || i == second)
+                {
+                    var key = Mapped(em, owners[i]);
+                    Assert.That(key, Is.EqualTo(Existing + 1));
+                    Assert.That(Live(em, actors[i]), Is.EqualTo(2));
+                    Assert.That(HasLiveKey(em, actors[i], Existing) && HasLiveKey(em, actors[i], key), Is.True);
+                    Stop(em, owners[i], keys[i]);
+                }
+                else
+                {
+                    Assert.That(em.GetBuffer<TlPickedRun>(owners[i], true).Length, Is.Zero);
+                    Assert.That(Live(em, actors[i]), Is.Zero);
+                }
+            }
+            Apply(world, em, pick, requests, advance, true);
+            foreach (var i in new[] { 0, second })
+            {
+                Assert.That(Live(em, actors[i]), Is.EqualTo(1));
+                Assert.That(HasLiveKey(em, actors[i], Existing), Is.True);
+            }
+        }
+
+        [Test]
+        public void StartsAfterLongNonStartPrefixesStillRouteOnce()
+        {
+            const int n = 64;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("EarlyIndexedHiddenTail");
+            var em = world.EntityManager;
+            AddLibrary(em, timelines);
+            var actors = new Entity[n];
+            var owners = new Entity[n];
+            for (int i = 0; i < n; i++)
+            {
+                actors[i] = MakeActor(em);
+                owners[i] = MakeOwner(em, actors[i]);
+                for (uint j = 0; j < 4; j++) Stop(em, owners[i], 1000u + j);
+                // A nonexistent timeline Start is not a valid picked activation.
+                em.GetBufferLookup<TimelineRequest>(false)[owners[i]].Add(TimelineRequest.Start(-1, 2, 0, 99999));
+                Start(em, owners[i], OwnerKey(owners[i], Existing));
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                Assert.That(Mapped(em, owners[i]), Is.EqualTo(Existing));
+                Assert.That(Live(em, actors[i]), Is.EqualTo(1));
+                Assert.That(Live(em, owners[i]), Is.EqualTo(1));
+                Assert.That(HasLiveKey(em, actors[i], Existing), Is.True);
+            }
+        }
+
+        [Test]
+        public void InvalidStartHintsCannotAdmitAnExtraRoute()
+        {
+            const int n = 32;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("EarlyIndexedInvalidHints");
+            var em = world.EntityManager;
+            AddLibrary(em, timelines);
+            for (int i = 0; i < n; i++) MakeOwner(em, MakeActor(em));
+            using var query = em.CreateEntityQuery(ComponentType.ReadOnly<TlPickedActor>(), ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<TimelineRequest>());
+            using var owners = query.ToEntityArray(global::Unity.Collections.Allocator.Temp);
+            for (int i = 0; i < n; i++)
+            {
+                var key = i < 2 ? OwnerKey(owners[i], Existing) : 12345u;
+                em.GetBufferLookup<TimelineRequest>(false)[owners[i]].Add(TimelineRequest.Start(-1, i < 2 ? Cue : (ushort)2, 0, key));
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                var actor = em.GetBuffer<TlPickedActor>(owners[i], true)[0].Found;
+                if (i < 2)
+                {
+                    Assert.That(Mapped(em, owners[i]), Is.EqualTo(Existing));
+                    Assert.That(Live(em, actor), Is.EqualTo(1));
+                    Assert.That(HasLiveKey(em, actor, Existing), Is.True);
+                }
+                else
+                {
+                    Assert.That(em.GetBuffer<TlPickedRun>(owners[i], true).Length, Is.Zero);
+                    Assert.That(Live(em, actor), Is.Zero);
+                }
+            }
+        }
+
+        [Test]
+        public void RetargetAndRemovedOwnerLeaveNoStaleRouteAcrossUpdates()
+        {
+            const int n = 64;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("EarlyIndexedRetarget");
+            var em = world.EntityManager;
+            AddLibrary(em, timelines);
+            var previous = new Entity[n];
+            var next = new Entity[n];
+            var owners = new Entity[n];
+            var keys = new uint[n];
+            for (int i = 0; i < n; i++)
+            {
+                previous[i] = MakeActor(em);
+                next[i] = MakeActor(em);
+                owners[i] = MakeOwner(em, previous[i]);
+                keys[i] = OwnerKey(owners[i], Existing);
+                Start(em, owners[i], keys[i]);
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++) Assert.That(HasLiveKey(em, previous[i], Existing), Is.True);
+
+            em.RemoveComponent<TlPickedActor>(owners[1]);
+            for (int i = 0; i < n; i++)
+            {
+                if (i == 1) continue;
+                var picks = em.GetBufferLookup<TlPickedActor>(false)[owners[i]];
+                var binding = picks[0];
+                binding.Found = i == 0 ? Entity.Null : next[i];
+                picks[0] = binding;
+                if (i >= 2) Start(em, next[i], Existing);
+                Start(em, owners[i], keys[i]);
+            }
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < n; i++)
+            {
+                Assert.That(Live(em, previous[i]), Is.Zero);
+                if (i < 2)
+                {
+                    Assert.That(!em.HasBuffer<TlPickedRun>(owners[i]) || em.GetBuffer<TlPickedRun>(owners[i], true).Length == 0, Is.True);
+                    Assert.That(Live(em, next[i]), Is.Zero);
+                }
+                else
+                {
+                    var key = Mapped(em, owners[i]);
+                    Assert.That(key, Is.EqualTo(Existing + 1));
+                    Assert.That(Live(em, next[i]), Is.EqualTo(2));
+                    Assert.That(HasLiveKey(em, next[i], Existing) && HasLiveKey(em, next[i], key), Is.True);
+                }
+            }
+
+            em.AddBuffer<TlPickedActor>(owners[1]).Add(new TlPickedActor { Found = next[1], Slot = 0, Set = 0 });
+            var restored = em.GetBufferLookup<TlPickedActor>(false)[owners[0]];
+            var restoredBinding = restored[0]; restoredBinding.Found = next[0]; restored[0] = restoredBinding;
+            Start(em, owners[0], keys[0]);
+            Start(em, owners[1], keys[1]);
+            Apply(world, em, pick, requests, advance, true);
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(Mapped(em, owners[i]), Is.EqualTo(Existing));
+                Assert.That(Live(em, next[i]), Is.EqualTo(1));
+                Assert.That(HasLiveKey(em, next[i], Existing), Is.True);
+                Assert.That(Live(em, previous[i]), Is.Zero);
+            }
+        }
+
+
+        [Test]
+        public void Uint4HashMatchesUnityKnownValuesAndModularReference()
+        {
+            // Unity-Technologies/Unity.Mathematics uint4.gen.cs (tag 1.2.5 and master).
+            Assert.That(math.hash(new uint4(0, 0, 0, 0)), Is.EqualTo(0x7AA07CD3u));
+            Assert.That(math.hash(new uint4(1, 0, 0, 0)), Is.EqualTo(0x2F333BE8u));
+            Assert.That(math.hash(new uint4(0, 1, 0, 0)), Is.EqualTo(0x4E129DB6u));
+            Assert.That(math.hash(new uint4(0, 0, 1, 0)), Is.EqualTo(0xF5433F90u));
+            Assert.That(math.hash(new uint4(0, 0, 0, 1)), Is.EqualTo(0x5C0C4570u));
+            Assert.That(math.hash(new uint4(1, 2, 3, 4)), Is.EqualTo(0xCBAEE859u));
+            Assert.That(math.hash(new uint4(uint.MaxValue, uint.MaxValue, uint.MaxValue, uint.MaxValue)), Is.EqualTo(0x968D1181u));
+            Assert.That(math.hash(new uint4(0x12345678u, 0x9ABCDEF0u, 0x80000000u, uint.MaxValue)), Is.EqualTo(0x3CAB02DEu));
+            Assert.That(math.hash(new uint4(0x3B98F9B9u, 0, 0, 0)), Is.Zero);
+            Assert.That(math.hash(new uint4(0x79DD91F6u, 0, 0, 0)), Is.EqualTo(1u));
+
+            // Independent widened products, reduced modulo 2^32 after each addition.
+            uint seed = 0x8F56ABD1u;
+            uint Next()
+            {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                return seed;
+            }
+            uint AddLane(uint current, uint lane, uint multiplier) =>
+                (uint)(((ulong)current + (ulong)lane * multiplier) & uint.MaxValue);
+            for (int i = 0; i < 4096; i++)
+            {
+                var v = new uint4(Next(), Next(), Next(), Next());
+                uint expected = AddLane(0x7AA07CD3u, v.x, 0xB492BF15u);
+                expected = AddLane(expected, v.y, 0xD37220E3u);
+                expected = AddLane(expected, v.z, 0x7AA2C2BDu);
+                expected = AddLane(expected, v.w, 0xE16BC89Du);
+                Assert.That(math.hash(v), Is.EqualTo(expected));
+            }
+        }
     }
 }
