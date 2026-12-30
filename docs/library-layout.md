@@ -257,6 +257,17 @@ group name fails the bake, so set it on the members. Unknown names
 and keys fail the bake. A kind's `[TlKind(Inline = n, GamePulses = n)]` values
 apply when `tl.project.json` does not set them.
 
+A positive explicit `gamePulses` reservation in library settings fails when
+supplied kind payloads have no authored kind reach anywhere in the library:
+without a kind section the game sender cannot exist. A different reached kind
+is sufficient; the reserved kind need not be authored by a timeline. Attribute
+defaults and explicit zero do not introduce a kind section. Programmatic
+callers pass explicit reservations through `LibrarySettings.Kinds` to
+`LibraryAssembler.Assemble` (and `Capacities`). If overrides are supplied only
+to `LibraryBake.Kinds`, the intermediate TLKD v1 records effective values without
+their origin; an override equal to an attribute default cannot be identified
+as explicit later. Pass the reservation in final settings for this validation.
+
 ### Capacity
 
 Per kind `K`, over the library's timelines:
