@@ -25,7 +25,7 @@ public static class ParamPack
             projectJson.Remove("params");
             File.WriteAllText(Path.Combine(scratch, "tl.project.json"), projectJson.ToJsonString());
             var chained = new List<ChainedField>();
-            foreach (var file in TimelineFiles(projectDir, projectJson))
+            foreach (var file in TimelineFiles(projectDir, projectJson, scratch))
             {
                 var target = Path.Combine(scratch, Path.GetRelativePath(projectDir, file));
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -78,7 +78,7 @@ public static class ParamPack
         return declared;
     }
 
-    static IEnumerable<string> TimelineFiles(string projectDir, JsonObject project)
+    static IEnumerable<string> TimelineFiles(string projectDir, JsonObject project, string scratch)
     {
         var files = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var entry in project["timelines"] as JsonArray ?? new JsonArray())
@@ -92,6 +92,9 @@ public static class ParamPack
             var slash = pattern.LastIndexOf('/');
             var folder = slash < 0 ? projectDir : Path.GetFullPath(Path.Combine(projectDir, pattern[..slash]));
             if (!Directory.Exists(folder)) continue;
+            var relative = Path.GetRelativePath(projectDir, folder);
+            if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                Directory.CreateDirectory(Path.Combine(scratch, relative));
             foreach (var file in Directory.GetFiles(folder, slash < 0 ? pattern : pattern[(slash + 1)..]))
                 if (!string.Equals(Path.GetFileName(file), "tl.project.json", StringComparison.OrdinalIgnoreCase)) files.Add(Path.GetFullPath(file));
         }
