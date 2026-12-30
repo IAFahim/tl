@@ -69,6 +69,7 @@ namespace Tl.Unity
         EntityQuery _gone;
         EntityQuery _routed;
         BufferTypeHandle<TlPickedRun> _routedRuns;
+        BufferLookup<TimelineRequest> _askingRequests;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -81,6 +82,7 @@ namespace Tl.Unity
             _routed = new global::Unity.Entities.EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build(ref state);
             _routedRuns = state.GetBufferTypeHandle<TlPickedRun>(true);
+            _askingRequests = state.GetBufferLookup<TimelineRequest>(true);
             state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp).WithAny<TlPickedActor, TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
@@ -100,7 +102,7 @@ namespace Tl.Unity
             if (_asking.IsEmpty) return;
             var routed = _routed;
             var askingOwners = _asking.ToEntityArray(Allocator.Temp);
-            var reservations = new RouteReservations { AskingOwners = askingOwners, RunsHandle = _routedRuns };
+            var reservations = new RouteReservations { AskingOwners = askingOwners, RunsHandle = _routedRuns, AskingRequests = _askingRequests };
             try
             {
                 for (var row = 0; row < askingOwners.Length; row++)
@@ -265,6 +267,7 @@ namespace Tl.Unity
             bool _attempted;
             public NativeArray<Entity> AskingOwners;
             public BufferTypeHandle<TlPickedRun> RunsHandle;
+            public BufferLookup<TimelineRequest> AskingRequests;
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
 
@@ -312,11 +315,11 @@ namespace Tl.Unity
             {
                 var count = math.min(8, AskingOwners.Length - NextOwner);
                 if (count < 6) return false;
-                var lookup = state.GetBufferLookup<TimelineRequest>(true);
+                AskingRequests.Update(ref state);
                 var starts = 0;
                 for (var i = 0; i < count; i++)
                 {
-                    if (!lookup.TryGetBuffer(AskingOwners[NextOwner + i], out var pending)) continue;
+                    if (!AskingRequests.TryGetBuffer(AskingOwners[NextOwner + i], out var pending)) continue;
                     var limit = math.min(4, pending.Length);
                     for (var j = 0; j < limit; j++)
                         if (pending[j].Op == global::Tl.RequestOp.Start)
