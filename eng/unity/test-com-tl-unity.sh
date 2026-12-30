@@ -58,13 +58,111 @@ JSON
 if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
   rm -f "$out/menu-generated.log" "$out/menu-ready.log" || exit 1
   for mode in "$@"; do rm -f "$out/$mode.xml" "$out/$mode.log" || exit 1; done
-  helper="$probe/Assets/TlMenuProbe/Editor/TlMenuProbe.cs"
-  mkdir -p "$(dirname "$helper")" || exit 1
-  if [ -e "$helper" ]; then
-    cmp -s "$root/eng/unity/TlMenuProbe.cs" "$helper" || { echo "unexpected menu probe helper at $helper" >&2; exit 1; }
-  else
-    cp "$root/eng/unity/TlMenuProbe.cs" "$helper" || exit 1
-  fi
+  "$python" - "$root/eng/unity/TlMenuProbe.cs" "$probe" <<'PYMENU' || exit 1
+from pathlib import Path
+import hashlib
+import os
+import re
+import stat
+import sys
+import tempfile
+
+source, probe = map(Path, sys.argv[1:])
+
+def conflict(path):
+    raise SystemExit(f"unexpected menu probe path or contents at {path}")
+
+def mode(path):
+    try:
+        return path.lstat().st_mode
+    except FileNotFoundError:
+        return None
+
+def regular(path):
+    kind = mode(path)
+    if kind is None:
+        return False
+    if not stat.S_ISREG(kind):
+        conflict(path)
+    return True
+
+def directory(path, create=False):
+    kind = mode(path)
+    if kind is None and create:
+        path.mkdir()
+        kind = mode(path)
+    if kind is None or not stat.S_ISDIR(kind):
+        conflict(path)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest().encode("ascii")
+
+def atomic_write(path, data):
+    # All temporary files stay outside Assets, even if a run is interrupted.
+    fd, temporary = tempfile.mkstemp(prefix=".tl-menu-probe-", dir=probe)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+        os.replace(temporary, path)
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+def replace_exact(path, before, after):
+    actual = path.read_bytes() if regular(path) else None
+    if actual != before:
+        conflict(path)
+    atomic_write(path, after)
+    if not regular(path) or path.read_bytes() != after:
+        conflict(path)
+
+if not regular(source):
+    conflict(source)
+directory(probe)
+folder = probe
+for part in ("Assets", "TlMenuProbe", "Editor"):
+    folder = folder / part
+    directory(folder, create=True)
+helper = folder / "TlMenuProbe.cs"
+stamp = probe / ".tl-menu-probe.sha256"
+wanted = source.read_bytes()
+actual = helper.read_bytes() if regular(helper) else None
+recorded = stamp.read_bytes() if regular(stamp) else None
+stable = digest(wanted) + b"\n"
+
+# A legacy exact copy can be adopted; an unmarked differing file cannot.
+if recorded is None:
+    if actual is None:
+        replace_exact(helper, None, wanted)
+    elif actual != wanted:
+        conflict(helper)
+else:
+    if not re.fullmatch(rb"[0-9a-f]{64}(?: [0-9a-f]{64})?\n", recorded):
+        conflict(stamp)
+    owned = recorded.split()
+    if len(owned) == 2 and owned[0] == owned[1]:
+        conflict(stamp)
+    if actual is None or digest(actual) not in owned:
+        conflict(helper)
+    if actual != wanted:
+        old, new = digest(actual), digest(wanted)
+        if old == new:
+            conflict(helper)
+        # Record both exact versions before replacing the owned helper. An
+        # interrupted run can resume with either version, never a third one.
+        pending = old + b" " + new + b"\n"
+        if recorded != pending:
+            replace_exact(stamp, recorded, pending)
+            recorded = pending
+        replace_exact(helper, actual, wanted)
+
+if not regular(helper) or helper.read_bytes() != wanted:
+    conflict(helper)
+if recorded != stable:
+    replace_exact(stamp, recorded, stable)
+PYMENU
   menu_probe() {
     local method="$1" phase="$2" log="$out/menu-$2.log" code
     rm -f "$log" || return 1
