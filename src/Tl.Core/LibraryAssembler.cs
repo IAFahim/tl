@@ -109,6 +109,7 @@ public static class LibraryAssembler
         {
             if (string.IsNullOrEmpty(decls[d].Name) || decls[d].Type > ParamType.Bool || d > 0 && decls[d - 1].Name == decls[d].Name) throw new InvalidOperationException("Tl: param '" + decls[d].Name + "' is unnamed, mistyped or declared twice.");
             names[d] = NameUtf8.GetBytes(decls[d].Name);
+            if (names[d].Length > ushort.MaxValue) throw new InvalidOperationException($"Tl: parameter name contains {names[d].Length} UTF-8 bytes; maximum is {ushort.MaxValue}.");
             nameBytes += names[d].Length;
         }
         rows.Sort((a, b) => a.Key.CompareTo(b.Key));
