@@ -72,6 +72,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          fetch-depth: 2
       - name: Newest Unity 7 release, alphas included, installed when Unity has a newer one
         run: |
           command -v unity >/dev/null || [ -x ~/.local/bin/unity ] || curl -fsSL https://unity.com/install.sh | bash
@@ -84,11 +85,43 @@ jobs:
       - run: bash eng/unity/test-com-tl-unity.sh
       - name: Pack adapters and pack tests with every pack installed
         if: ${{ !cancelled() }}
+        shell: bash
         env:
           TL_UNITY_PACKS: 1
           TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-packs-${{ env.TL_PROBE_VERSION }}
           TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-packs
-        run: bash eng/unity/test-com-tl-unity.sh EditMode
+          TL_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          pair=0
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || { echo "unexpected PR checkout" >&2; exit 1; }
+            base="$(git rev-parse --verify HEAD^1)"
+            [ "$base" = "$TL_PR_BASE" ] || { echo "unexpected PR base $base (expected $TL_PR_BASE)" >&2; exit 1; }
+            if git diff --quiet "$base" HEAD -- eng/unity/test-com-tl-unity.sh eng/unity/TlMenuProbe.cs .github/workflows/unity.yml; then
+              :
+            else
+              code=$?
+              [ "$code" -eq 1 ] || exit "$code"
+              pair=1
+            fi
+          fi
+          if [ "$pair" -eq 1 ]; then
+            probe="$RUNNER_TEMP/tl-unity-probe-packs-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            cold="$TL_UNITY_REPORTS/cold"
+            warm="$TL_UNITY_REPORTS/warm"
+            for fresh in "$probe" "$cold" "$warm"; do
+              if [ -e "$fresh" ] || [ -L "$fresh" ]; then echo "expected absent path: $fresh" >&2; exit 1; fi
+            done
+            echo "All-packs cold probe: $probe"
+            TL_UNITY_PROBE="$probe" TL_UNITY_REPORTS="$cold" bash eng/unity/test-com-tl-unity.sh EditMode
+            [ -f "$probe/ProjectSettings/ProjectVersion.txt" ] && [ -s "$cold/create.log" ] || { echo "cold probe creation was not recorded" >&2; exit 1; }
+            echo "All-packs warm probe: $probe"
+            TL_UNITY_PROBE="$probe" TL_UNITY_REPORTS="$warm" bash eng/unity/test-com-tl-unity.sh EditMode
+            [ ! -e "$warm/create.log" ] || { echo "warm probe was recreated" >&2; exit 1; }
+          else
+            bash eng/unity/test-com-tl-unity.sh EditMode
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
