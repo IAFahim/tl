@@ -5,7 +5,6 @@ public sealed class EventsOverlay : MonoBehaviour
 {
     World _world;
     EntityQuery _scores;
-    EntityQuery _dummies;
     GUIStyle _style;
     string _text = string.Empty;
 
@@ -18,16 +17,12 @@ public sealed class EventsOverlay : MonoBehaviour
         {
             _world = world;
             _scores = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Score>());
-            _dummies = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<DummyHealth>(), ComponentType.ReadOnly<Wounds>());
         }
-        if (_scores.CalculateEntityCount() != 1 || _dummies.CalculateEntityCount() != 1)
+        if (_scores.CalculateEntityCount() != 1)
             return;
         _scores.CompleteDependency();
-        _dummies.CompleteDependency();
         var score = _scores.GetSingleton<Score>();
-        var max = _dummies.GetSingleton<DummyHealth>().Max;
-        var health = max - _dummies.GetSingleton<Wounds>().Taken;
-        _text = "Strikes " + score.Strikes + "   Dummy health " + health + " / " + max + "   Sparks " + score.Sparks;
+        _text = "Cues " + score.Strikes + "   Hurt requests " + score.Hurts + "   Sparks " + score.Sparks;
     }
 
     void OnGUI()

@@ -22,7 +22,7 @@ For [GameObject playback](https://github.com/IAFahim/tl/blob/main/unity/com.tl.u
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
-expected numbers (Force x 4.0333 and back to 0, Events 15 strikes and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then
+expected numbers (Force x 4.0333 and back to 0, Events 15 cues, 15 reaction requests and 15 sparks at three authored heights, Crowd ns/entity at 10k and 100k with 0 B), then
 leaves Tl Demos open. `TL_DEMOS=force,events` picks demos, `--no-tests` (PowerShell: `$env:TL_NO_TESTS='1'`) skips the test run. Needs
 git; this repository is public, so no sign-in is needed. Safe to rerun on the same project.
 

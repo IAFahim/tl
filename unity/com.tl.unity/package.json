@@ -38,7 +38,7 @@
     },
     {
       "displayName": "Events demo",
-      "description": "Needs Entities and Entities Graphics. Strike clips raise events that gameplay code turns into sparks, damage on a training dummy (a kind fed by game pulses), a Hurt timeline started on the dummy and a score. Builder, README and a PlayMode test (15 strikes, dummy health 10).",
+      "description": "Needs Entities and Entities Graphics. Strike clips raise typed cues that request a reaction timeline on the dummy and spawn a spark at the authored height. No gameplay stat changes. Builder, README and a PlayMode test (15 cues, 15 reaction requests, 15 sparks at three authored heights).",
       "path": "Samples~/EventsDemo"
     },
     {

@@ -17,7 +17,7 @@ public static class DemoHubBuilder
         { "Many At Once", "Two timelines and two tracks on one platform, and a crossfade on one track. Chapter 7 of the README." },
         { "Force Demo", "A cube pushed there and back by one Force track. Follow camera, grid floor, live readout. The five-file contract." },
         { "Control Demo", "A Burst job starts a second timeline (Dash) from a clip field when the cube passes x 2." },
-        { "Events Demo", "Strike clips raise events: sparks, damage on a dummy through a kind, a Hurt timeline on the dummy, a score." },
+        { "Events Demo", "Strike clips raise typed cues: request a Hurt reaction and place a spark at the authored height. No gameplay stat changes." },
         { "Crowd Demo", "10k dancers on one Dance timeline, each from its own start tick. Buttons for 1k, 10k, 100k." },
         { "Motion Demo", "Motion pack only: a cube glides, a sphere breathes and changes colour, a capsule spins and hops with a Priority override." },
         { "Stats Demo", "Stats pack: a duel timeline of hits, poison and a heal plus a Haste buff on Health and Attack." },
