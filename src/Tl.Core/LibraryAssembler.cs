@@ -64,6 +64,8 @@ public readonly struct KindCapacity(string name, bool group, int worst, int capa
 
 public static class LibraryAssembler
 {
+    static readonly UTF8Encoding NameUtf8 = new(false, true);
+
     public static byte[] Assemble(IReadOnlyList<LibraryPart> parts, uint tickRate, LibrarySettings settings)
         => Assemble(parts, tickRate, settings, out _);
 
@@ -106,7 +108,7 @@ public static class LibraryAssembler
         for (var d = 0; d < decls.Count; d++)
         {
             if (string.IsNullOrEmpty(decls[d].Name) || decls[d].Type > ParamType.Bool || d > 0 && decls[d - 1].Name == decls[d].Name) throw new InvalidOperationException("Tl: param '" + decls[d].Name + "' is unnamed, mistyped or declared twice.");
-            names[d] = Encoding.UTF8.GetBytes(decls[d].Name);
+            names[d] = NameUtf8.GetBytes(decls[d].Name);
             nameBytes += names[d].Length;
         }
         rows.Sort((a, b) => a.Key.CompareTo(b.Key));
@@ -373,7 +375,7 @@ public static class LibraryAssembler
         uint strings = 0, blobBytes = 0;
         for (var i = 0; i < count; i++)
         {
-            strings += (uint)Encoding.UTF8.GetByteCount(parts[i].Name);
+            strings += (uint)NameUtf8.GetByteCount(parts[i].Name);
             var tlb = tlbs[i];
             if (i > 0 && (tlb == tlbs[i - 1] || seen == null && tlb.AsSpan().SequenceEqual(tlbs[0])))
             {
@@ -417,7 +419,7 @@ public static class LibraryAssembler
             Put(span, at, (uint)(i + 1));
             Put(span, at + 4, ChannelOf(tlbs[i]));
             Put(span, at + 8, nameAt);
-            var length = (uint)Encoding.UTF8.GetBytes(parts[i].Name.AsSpan(), span.Slice((int)nameAt));
+            var length = (uint)NameUtf8.GetBytes(parts[i].Name.AsSpan(), span.Slice((int)nameAt));
             Put(span, at + 12, length);
             Put(span, at + 16, blobAt + offsets[i]);
             Put(span, at + 20, (uint)tlbs[i].Length);
