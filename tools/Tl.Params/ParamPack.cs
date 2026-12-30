@@ -180,7 +180,7 @@ public static class ParamPack
 
     internal static (int Offset, int Width) Measure(Type clipType, IReadOnlyList<FieldInfo> chain)
     {
-        var root = Activator.CreateInstance(clipType)!;
+        var root = Array.CreateInstance(clipType, 1).GetValue(0)!;
         Set(root, chain, 0, AllOnes(chain[^1].FieldType));
         var bytes = (byte[])typeof(ParamPack).GetMethod(nameof(Raw), BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(clipType).Invoke(null, [root])!;
         var first = Array.FindIndex(bytes, b => b != 0);
