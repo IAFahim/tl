@@ -166,7 +166,7 @@ namespace Game
 Timeline member names are the PascalCase of manifest names (split on
 `_`/`-`/space/`.`, capitalize each part, `_`-prefix a leading digit).
 Collisions (two names mapping to one member, or one mapping to the reserved
-`LibraryDigest`, `TickRate`, or containing type name `Timelines`) fail the bake. Values are `const` so Burst reads them.
+`LibraryDigest` or `TickRate`) fail the bake. When emitting companion IDs, the containing type name `Timelines` is also reserved; a binary-only bake may still use it. Values are `const` so Burst reads them.
 
 ## CLI
 

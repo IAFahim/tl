@@ -155,6 +155,37 @@ public sealed class TlbCliCoverageTests : IDisposable
         Assert.Contains($"reserved '{constant}'", error.Message);
     }
 
+    [Theory]
+    [InlineData("timelines", 0)]
+    [InlineData("tick_rate", 1)]
+    [InlineData("library digest", 1)]
+    public void ProjectWithoutSourcesKeepsExistingNameValidation(string name, int expected)
+    {
+        WriteInput(name + ".json");
+        var project = Path.Combine(_root, "tl.project.json");
+        File.WriteAllText(project, $$"""{"schema":1,"tickRate":60,"timelines":["{{name}}.json"]}""");
+        var output = Path.Combine(_root, "game.tlib");
+        Assert.Equal(expected, Program.Main(["bake", project, "-o", output, "--assembly", FixtureAssembly]));
+        Assert.False(File.Exists(Path.Combine(_root, "Timelines.g.cs")));
+        if (expected == 0)
+        {
+            using var world = new TimelineWorld(File.ReadAllBytes(output));
+            Assert.Equal(1, world.Find(name));
+        }
+    }
+
+    [Fact]
+    public void ProjectEmittingSourcesRejectsContainingTypeName()
+    {
+        WriteInput("timelines.json");
+        var project = Path.Combine(_root, "tl.project.json");
+        File.WriteAllText(project, """{"schema":1,"tickRate":60,"timelines":["timelines.json"]}""");
+        var output = Path.Combine(_root, "game.tlib");
+        var sources = Path.Combine(_root, "sources");
+        Assert.Equal(1, Program.Main(["bake", project, "-o", output, "--assembly", FixtureAssembly, "--emit-sources", sources]));
+        Assert.False(File.Exists(Path.Combine(sources, "Timelines.g.cs")));
+    }
+
     [Fact]
     public void DefinesAll_NonAssemblyFile_ReturnsFalse()
     {
