@@ -3706,6 +3706,59 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [TestCase("Welcome")]
+        [TestCase("বাংলা ✨")]
+        public void UnsupportedSupplementalTextImportLeavesAuthoredContentUntouched(string sceneText)
+        {
+            var name = "test_" + Guid.NewGuid().ToString("N");
+            var directory = Path.Combine(Path.GetTempPath(), "tl-import-texts-" + Guid.NewGuid().ToString("N"));
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlImportTexts" + Guid.NewGuid().ToString("N")));
+            try
+            {
+                var existingPath = folder + "/Existing.playable";
+                var existing = TlTimelines.CreateAsset();
+                AssetDatabase.CreateAsset(existing, existingPath);
+                Clip(ForceTrack(existing), 0, 1, 4f);
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssetIfDirty(existing);
+
+                var first = Timeline("AValid");
+                Clip(ForceTrack(first), 0, 1, 5f);
+                var second = Timeline("ZUnsupported");
+                Clip(ForceTrack(second), 0, 1, 6f);
+                TlExport.ExportJson(new[] { first, second }, directory);
+                var unsupported = Path.Combine(directory, "ZUnsupported.json");
+                var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(unsupported));
+                document["texts"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonValue.Create(sceneText));
+                File.WriteAllText(unsupported, document.ToJsonString());
+
+                var project = Path.Combine(directory, "tl.project.json");
+                var settings = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(project));
+                settings["params"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["name"] = name, ["type"] = "float" });
+                File.WriteAllText(project, settings.ToJsonString());
+                var paths = Directory.GetFileSystemEntries(folder).OrderBy(path => path, StringComparer.Ordinal).ToArray();
+                var existingBytes = File.ReadAllBytes(existingPath);
+                var existingMeta = File.ReadAllBytes(existingPath + ".meta");
+                var undo = Undo.GetCurrentGroup();
+
+                var error = Assert.Throws<InvalidOperationException>(() => TlExport.ImportJson(project, folder));
+                StringAssert.Contains("unknown root property 'texts'", error.Message);
+                CollectionAssert.AreEqual(paths, Directory.GetFileSystemEntries(folder).OrderBy(path => path, StringComparer.Ordinal).ToArray());
+                CollectionAssert.AreEqual(existingBytes, File.ReadAllBytes(existingPath));
+                CollectionAssert.AreEqual(existingMeta, File.ReadAllBytes(existingPath + ".meta"));
+                Assert.AreEqual(undo, Undo.GetCurrentGroup());
+                Assert.IsFalse(TlProjectSettings.instance.TryParamType(name, out _));
+            }
+            finally
+            {
+                TlProjectSettings.instance.RemoveParam(name);
+                AssetDatabase.DeleteAsset(folder);
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+        }
+
+
         [Test]
         public void MissingPlayNextWarnsAndPacksTheSameBytesAsStop()
         {

@@ -121,6 +121,70 @@ public class TextTableTests
     }
 
     [Theory]
+    [InlineData("Welcome")]
+    [InlineData("বাংলা ✨")]
+    public void ATypedTimelineExportRejectsSceneOnlyTexts(string sceneText)
+    {
+        var timeline = new TypedTimeline { Duration = 2 };
+        var track = new TypedTrack { Type = typeof(Txt.CaptionTrack), Data = Bytes(new Txt.CaptionTrack(1)) };
+        track.Clips.Add(new TypedClip { Type = typeof(Txt.CaptionClip), Start = 0, End = 2, Data = Bytes(new Txt.CaptionClip(TlText.Of("Typed"), 3)) });
+        timeline.Tracks.Add(track);
+        timeline.Texts.Add("Typed");
+        timeline.Texts.Add(sceneText);
+        var original = TimelineBaker.BakeTyped(timeline, Resolver());
+        byte[] Library(byte[] tlb) => LibraryAssembler.Assemble([new LibraryPart { Name = "captions", Tlb = tlb }], 60, LibrarySettings.Default);
+        using var before = new TimelineWorld(Library(original));
+        Assert.Equal(sceneText, before.Text(TlText.Of(sceneText)));
+        Assert.Equal(2, BitConverter.ToInt32(original, 76));
+        Assert.Equal("Typed", before.Text(TlText.Of("Typed")));
+        var error = Assert.Throws<BakeDiagnosticException>(() => TimelineJson.Export(timeline));
+        Assert.Contains("cannot represent this TLB exactly as JSON", error.Message);
+        var decode = Assert.Throws<BakeDiagnosticException>(() => TimelineJson.Decode(original, Resolver()));
+        Assert.Contains("cannot represent this TLB exactly as JSON", decode.Message);
+        Assert.Equal(2, timeline.Texts.Count);
+        Assert.True(timeline.Texts.Remove(sceneText));
+        var exported = TimelineJson.Export(timeline);
+        var rebaked = TimelineBaker.BakeJson(exported, Resolver());
+        Assert.Equal(TimelineBaker.BakeTyped(timeline, Resolver()), rebaked);
+        Assert.Contains("\"Line\": \"Typed\"", exported);
+    }
+
+    [Theory]
+    [InlineData("Welcome")]
+    [InlineData("বাংলা ✨")]
+    public void ATypedTimelineExportKeepsOrdinaryAndSharedTextBytes(string text)
+    {
+        var timeline = new TypedTimeline { Duration = 2 };
+        var track = new TypedTrack { Type = typeof(Txt.CaptionTrack), Data = Bytes(new Txt.CaptionTrack(1)) };
+        track.Clips.Add(new TypedClip { Type = typeof(Txt.CaptionClip), Start = 0, End = 1, Data = Bytes(new Txt.CaptionClip(TlText.Of(text), 3)) });
+        track.Clips.Add(new TypedClip { Type = typeof(Txt.CaptionClip), Start = 1, End = 2, Data = Bytes(new Txt.CaptionClip(TlText.Of(text), 5)) });
+        timeline.Tracks.Add(track);
+        timeline.Texts.Add(text);
+        var original = TimelineBaker.BakeTyped(timeline, Resolver());
+        Assert.Equal(1, BitConverter.ToInt32(original, 76));
+        var exported = TimelineJson.Export(timeline);
+        Assert.Equal(TimelineJson.Decode(original, Resolver()), exported);
+        var rebaked = TimelineBaker.BakeJson(exported, Resolver());
+        Assert.Equal(original, rebaked);
+        var library = LibraryAssembler.Assemble([new LibraryPart { Name = "captions", Tlb = rebaked }], 60, LibrarySettings.Default);
+        var manifest = TlScene.ManifestOf(library, out _);
+        var scene = TlScene.Read(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = 1,
+            entities = new[] { new { states = new[] { new { @namespace = "Txt", type = "SavedCaption", data = new { Line = text, Repeated = text, Empty = "" } } } } },
+        }), Resolver(), manifest);
+        var sceneJson = scene.ToJson(manifest);
+        var again = TlScene.Read(Encoding.UTF8.GetBytes(sceneJson), Resolver(), manifest);
+        var state = MemoryMarshal.Read<Txt.SavedCaption>(Assert.Single(Assert.Single(again.Entities).States).Bytes);
+        Assert.Equal(TlText.Of(text), state.Line);
+        Assert.Equal(state.Line, state.Repeated);
+        Assert.Equal(TlText.None, state.Empty);
+        Assert.Equal(sceneJson, again.ToJson(manifest));
+        using var world = new TimelineWorld(library);
+        Assert.Equal(text, world.Text(state.Line));
+    }
+
+    [Theory]
     [InlineData("Hello, timeline")]
     [InlineData("বাংলা ✨")]
     [InlineData("Quote \"line\"\n🦋")]
