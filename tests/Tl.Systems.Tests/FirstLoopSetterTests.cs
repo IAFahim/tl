@@ -1,0 +1,222 @@
+using System.Reflection;
+using Tl.Gen.Tlb;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Tl.Systems.Tests;
+
+public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
+{
+    const int Cohort = 64, Duration = 5;
+    const string Kind = "Tl.Derived.While_FirstLoopFixture_LoopValue";
+
+    const string Source = """
+        using Tl;
+        namespace FirstLoopFixture;
+
+        [TlState] public partial struct LoopValue { public int Value; }
+        [TlClip("FirstLoop/Value")] public struct LoopClip { public int Seed; }
+
+        public struct LoopTrack : ITlTrack<LoopClip>
+        {
+            [Feeds(typeof(While<LoopValue>))]
+            public static LoopValue Show(in TlFrame<LoopClip> frame) => new() { Value = frame.Tick + 1 };
+        }
+        """;
+
+    const string Host = """
+        using System;
+        using Tl;
+
+        public static class LoopHost
+        {
+            public static (Action<bool>, Func<int, int>) Bind(TimelineWorld world, PlaybackTable players)
+            {
+                var rows = players.EntityCapacity;
+                @DECL@
+                return (forward => new /*AUTO*/ { /*INIT*/ }.Run(world, players, forward),
+                    entity => a0[entity].Value);
+            }
+        }
+        """;
+
+    sealed record Fixture(byte[] Bytes, MethodInfo Bind);
+
+    static readonly Lazy<Fixture> Prepared = new(static () =>
+    {
+        var domain = TestDomain.Build("FirstLoopFixture", Source, "FirstLoopFixture", Host);
+        Assert.Contains(Kind, domain.Generated, StringComparison.Ordinal);
+        Assert.Contains("global::FirstLoopFixture.LoopTrack.Show(", domain.Generated, StringComparison.Ordinal);
+        var timeline = new TypedTimeline { Name = "loop", Duration = Duration, Loops = true };
+        timeline.Tracks.Add(TestDomain.Track(domain.Domain.GetType("FirstLoopFixture.LoopClip", true)!,
+            (0, Duration, TestDomain.Pack(0))));
+        return new Fixture(TestDomain.Library([timeline], domain.Domain),
+            domain.Host.GetType("LoopHost", true)!.GetMethod("Bind")!);
+    });
+
+    sealed class Game : IDisposable
+    {
+        readonly TimelineWorld _world;
+        readonly KindStore _kinds;
+        readonly Action<bool> _evaluate;
+        readonly Func<int, int> _value;
+        readonly int _kind;
+        public readonly PlaybackTable Players = new(2 * Cohort);
+        public readonly ushort Timeline;
+
+        public Game(bool packed)
+        {
+            var fixture = Prepared.Value;
+            _world = new(fixture.Bytes);
+            _kinds = new(_world, Players) { DenseEnabled = packed };
+            Timeline = _world.Find("loop");
+            Assert.NotEqual((ushort)0, Timeline);
+            _kind = _kinds.IndexOf(Kind);
+            Assert.InRange(_kind, 0, _kinds.KindCount - 1);
+            Assert.Equal(1, _kinds.KindCount);
+            (_evaluate, _value) = ((Action<bool>, Func<int, int>))fixture.Bind.Invoke(null, [_world, Players])!;
+            _evaluate(true);
+            Assert.True(_kinds.HasLanes(_kind), "the generated setter did not register its lanes");
+            Assert.Equal(0, Players.Steps);
+        }
+
+        public void Start(int first)
+        {
+            for (var row = first; row < first + Cohort; row++)
+                Players.Start(row, Timeline);
+        }
+
+        public void Step(bool forward)
+        {
+            _world.Tick(Players, forward);
+            _evaluate(forward);
+        }
+
+        public int PackedRows(int first)
+        {
+            var packed = 0;
+            var view = Players.SystemView;
+            for (var row = first; row < first + Cohort; row++)
+                if (view.IsDense(row)) packed++;
+            return packed;
+        }
+
+        public void ExpectPosition(int first, int tick, bool packed)
+        {
+            Assert.Equal(packed, _kinds.IsPacking(_kind));
+            Assert.Equal(packed ? Cohort : 0, PackedRows(first));
+            for (var row = first; row < first + Cohort; row++)
+            {
+                var view = Players.SystemView;
+                Assert.Equal(1, view.SlotCountOf(row));
+                Assert.Equal(Timeline, view.SlotOf(row, 0)->Timeline);
+                Assert.Equal(tick, Players.TickOf(row, Timeline));
+            }
+            Assert.Equal(packed ? Cohort : 0, PackedRows(first));
+        }
+
+        public void ExpectValue(int first, int expected, string when)
+        {
+            for (var row = first; row < first + Cohort; row++)
+            {
+                var actual = _value(row);
+                Assert.True(actual == expected, $"{when}: row {row} at world time {Players.Time} has value {actual}, expected {expected}");
+            }
+        }
+
+        public string See(int row)
+        {
+            var view = Players.SystemView;
+            if (view.SlotCountOf(row) == 0) return $"row {row} absent, value {_value(row)}";
+            var state = *view.SlotOf(row, 0);
+            return $"row {row} timeline {state.Timeline}, tick {Players.TickOf(row, Timeline)}, flags {state.Flags}, "
+                + $"rate {state.Rate}, phase {state.Phase}, history empty {Players.HistoryOf(row, 0).Empty}, value {_value(row)}";
+        }
+
+        public void Dispose()
+        {
+            _kinds.Dispose();
+            Players.Dispose();
+            _world.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASetterReturnsToItsInitialValueAfterTheFirstLoopTick(bool packed)
+    {
+        using var game = new Game(packed);
+        game.ExpectValue(0, 0, "unplayed loop");
+        game.Start(0);
+        game.Step(true);
+        game.ExpectPosition(0, 0, packed);
+        game.ExpectValue(0, 1, "first forward tick");
+        output.WriteLine($"Before reverse: time {game.Players.Time}, packed {game.PackedRows(0)}, {game.See(0)}");
+
+        game.Step(false);
+        output.WriteLine($"After reverse: time {game.Players.Time}, packed {game.PackedRows(0)}, {game.See(0)}");
+        game.ExpectValue(0, 0, "fresh first loop crossing");
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    public void ASetterAtAnActualLoopWrapShowsThePrecedingLap(bool packed, int laps)
+    {
+        using var game = new Game(packed);
+        Wrap(game, laps, false);
+        game.ExpectPosition(0, 0, packed);
+
+        game.Step(false);
+        game.ExpectPosition(0, 0, packed);
+        game.ExpectValue(0, Duration, "real loop wrap");
+        output.WriteLine($"Real wrap after {laps} laps: time {game.Players.Time}, packed {game.PackedRows(0)}");
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    [InlineData(true, 3)]
+    public void ASetterDistinguishesFirstLoopCrossingFromActualWrapInTheSameWorld(bool packed, int laps)
+    {
+        using var game = new Game(packed);
+        Wrap(game, laps, true);
+        game.ExpectPosition(0, 0, packed);
+        game.ExpectPosition(Cohort, 0, packed);
+        game.ExpectValue(Cohort, 1, "late cohort's first forward tick");
+        Assert.Equal(1 + laps * Duration, game.Players.Time);
+        output.WriteLine($"Before reverse: time {game.Players.Time}, old packed {game.PackedRows(0)}, late packed {game.PackedRows(Cohort)}");
+        output.WriteLine(game.See(0));
+        output.WriteLine(game.See(Cohort));
+
+        game.Step(false);
+        output.WriteLine($"After reverse: time {game.Players.Time}, old packed {game.PackedRows(0)}, late packed {game.PackedRows(Cohort)}");
+        output.WriteLine(game.See(0));
+        output.WriteLine(game.See(Cohort));
+        game.ExpectValue(0, Duration, "old cohort has a preceding lap");
+        game.ExpectValue(Cohort, 0, "fresh first loop crossing");
+    }
+
+    static void Wrap(Game game, int laps, bool startLate)
+    {
+        game.Start(0);
+        for (var step = 0; step <= laps * Duration; step++)
+        {
+            if (startLate && step == laps * Duration)
+            {
+                game.ExpectValue(Cohort, 0, "late cohort before start");
+                game.Start(Cohort);
+            }
+            game.Step(true);
+            game.ExpectValue(0, step % Duration + 1, "ordinary forward loop");
+        }
+    }
+}
