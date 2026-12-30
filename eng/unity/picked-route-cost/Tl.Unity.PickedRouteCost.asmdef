@@ -1,0 +1,8 @@
+{
+  "name": "Tl.Unity.PickedRouteCost",
+  "rootNamespace": "RouteCost",
+  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections", "Unity.Entities", "Unity.Mathematics"],
+  "includePlatforms": ["Editor"],
+  "allowUnsafeCode": true,
+  "autoReferenced": false
+}

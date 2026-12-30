@@ -1,0 +1,39 @@
+name: TL942 native matched route cost
+
+on:
+  push:
+    branches: [ci/941-native-route-cost]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tl-941-native-route-cost
+  cancel-in-progress: false
+
+jobs:
+  route-cost:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact same-host native route cost
+        shell: bash
+        env:
+          TL_COST_RUNNER: ${{ runner.name }}
+        run: bash eng/unity/picked-route-cost.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: tl942-native-route-cost
+          path: artifacts/tl942-route-cost
