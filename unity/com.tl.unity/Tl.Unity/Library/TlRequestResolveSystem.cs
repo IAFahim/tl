@@ -273,13 +273,10 @@ namespace Tl.Unity
 
             public BufferTypeHandle<TlPickedRun> RefreshRuns(ref SystemState state)
             {
-                // Starts can change archetypes between synchronous jobs.
                 RunsHandle.Update(ref state);
                 return RunsHandle;
             }
 
-            // Native chunk jobs need shared result storage, not scalar field
-            // writeback. One word serves each synchronous scan/count/fill.
             public NativeArray<ulong> Result(ulong seed)
             {
                 if (!_result.IsCreated) _result = new NativeArray<ulong>(1, Allocator.TempJob);
@@ -397,8 +394,6 @@ namespace Tl.Unity
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
                 var value = Result[0];
-                // Distinct is bounded by Budget; the all-ones value means
-                // the partial index must be discarded.
                 if (value == ulong.MaxValue) return;
                 var distinct = (int)value;
                 var buffers = chunk.GetBufferAccessor(ref Runs);
