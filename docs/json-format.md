@@ -10,7 +10,7 @@ Select Timeline assets in the Project window and choose **Tl > Export**. Tl writ
 
 For initial state, select Hierarchy roots and choose **Tl > Export Scene JSON**. This includes child directors, timelines from Also Plays and the additional `export.scene.json`. Clear the selection to export open authoring scenes together. Open any needed SubScenes for editing first. Tl bakes the selected objects in a temporary world and exports the playback entities, their named state columns and ordered starting timelines, including a director’s initial tick. Scene requests use the zero-based entity order in that file. Keep empty or duplicate director names out of authoring when the host identifies entities by name.
 
-Use a fresh output folder. The menu asks before replacing changed files. Cancelling leaves them alone. Missing clip or marker data, invalid chains and conflicting file names stop the JSON export. Restore the indicated fields or rename the conflicting timelines and export again.
+Use a fresh output folder. The menu asks before replacing changed files. Cancelling leaves them alone. Missing clip or marker data, invalid chains and conflicting file names stop the JSON export. Typed timeline export also stops if the strict JSON format cannot preserve the baked bytes, including retained scene-only strings not represented by clip or marker fields. Restore the indicated fields or rename the conflicting timelines and export again.
 
 Tl reserves `export.ui.json` for optional screen bindings. Rename any Timeline called `export.ui` before exporting JSON. If the folder contains previous bindings and the scene supplies none, scene export stops before writing any files. Choose a fresh folder for that scene.
 
