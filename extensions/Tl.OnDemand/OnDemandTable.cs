@@ -319,8 +319,16 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         Checked(0);
         if (Now == int.MaxValue) throw new InvalidOperationException("This table has done 2,147,483,647 ticks, the most it can count. Make a new one and Write each entity's values to it.");
-        Sync();
-        Validate();
+        try
+        {
+            Sync();
+            Validate();
+        }
+        catch
+        {
+            RequestQueue.Clear(_requests);
+            throw;
+        }
         var sent = _requests->Count;
         if (sent != 0 || _due.Ready(Now)) Change();
         RequestQueue.Trim(_requests, sent);
@@ -361,10 +369,8 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < _requests->Count; i++)
         {
             var record = _requests->Item(i);
-            var outside = (uint)record.Entity >= (uint)_view.Entities;
-            if (!outside && (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines)) continue;
-            RequestQueue.Clear(_requests);
-            if (outside) Outside(record.Entity);
+            Checked(record.Entity);
+            if (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines) continue;
             throw new ArgumentException($"Request starts timeline {record.Timeline}; the loaded library holds {_plan.Motion.Timelines}.");
         }
     }
