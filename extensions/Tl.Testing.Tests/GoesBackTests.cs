@@ -237,7 +237,7 @@ public sealed class GoesBackTests
     {
         Assert.Empty(GoesBack.Missing([Here], GoesBack.Samples(Here)));
         var missing = GoesBack.Missing([Here], []);
-        Assert.Equal(9, missing.Count);
+        Assert.Equal(10, missing.Count);
         Assert.Contains(missing, static one => one.Contains("SummonClip", StringComparison.Ordinal));
         Assert.Contains(missing, static one => one.Contains("GlowClip", StringComparison.Ordinal));
         Assert.Contains(missing, static one => one.Contains("MaxClip", StringComparison.Ordinal));
@@ -251,7 +251,7 @@ public sealed class GoesBackTests
         var added = Here.GetType("Tl.Generated.Tl_Testing_Tests.EveryClipGoesBack")!;
         var cases = (IEnumerable<object[]>)added.GetProperty("Cases")!.GetValue(null)!;
         var names = cases.Select(static one => (string)one[0]).ToList();
-        Assert.Equal(17, names.Count);
+        Assert.Equal(18, names.Count);
         Assert.Contains("every clip has a proof", names);
         Assert.Contains("SummonClip in GoesBackTests.Summons", names);
         Assert.Contains("GlowClip in GoesBackTests.Glows", names);

@@ -75,15 +75,7 @@ namespace Tl.Testing
 
         public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(TimelineEvent<>);
 
-        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && Runs(clip);
-
-        bool Runs(Type kind)
-        {
-            var library = kind.Assembly.GetName().Name;
-            var hosts = systems.Where(system => !(system.IsGenericType && system.GetGenericTypeDefinition() == typeof(TlKindSystem<>)))
-                .Where(system => Home(system) == kind.Assembly || Home(system).GetReferencedAssemblies().Any(one => one.Name == library)).ToArray();
-            return GoesBack.Runs(kind, stage, used.Union(hosts.Select(Home)), hosts);
-        }
+        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && GoesBack.Runs(clip, stage, used, systems);
 
         public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
             || stage.Markers.Any(marker => marker.Type == type);
@@ -183,11 +175,9 @@ namespace Tl.Testing
             return TlLibrary.FromBytes(LibraryAssembler.Assemble(new List<LibraryPart> { part }, rate, LibrarySettings.Default));
         }
 
-        static Assembly Home(Type system) => (system.IsGenericType ? system.GenericTypeArguments[0] : system).Assembly;
-
         static bool IsPlayed(Type system)
         {
-            var name = Home(system).GetName().Name;
+            var name = (system.IsGenericType ? system.GenericTypeArguments[0] : system).Assembly.GetName().Name;
             if (name.StartsWith("Unity.Entities.Graphics", StringComparison.Ordinal) || name.StartsWith("Unity.Scenes", StringComparison.Ordinal)) return false;
             for (var group = system; group != null; group = group.GetCustomAttributes<UpdateInGroupAttribute>().FirstOrDefault()?.GroupType)
                 if (group == typeof(PresentationSystemGroup)) return false;
