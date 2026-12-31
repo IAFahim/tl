@@ -1,5 +1,7 @@
 import hashlib
 import json
+import re
+import shlex
 import subprocess
 import tempfile
 import threading
@@ -212,6 +214,35 @@ class TestTlBakeCli(unittest.TestCase):
                     _run_watch_scenario(scenario, self.out_dir)
                 else:
                     _run_bake_like_scenario(scenario, self.out_dir)
+
+    def test_readme_decode_command_round_trips_library(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        authoring = readme.split("## Authoring\n", 1)[1].split("\n## ", 1)[0]
+        examples = re.findall(r"`(tl decode [^`\n]+)`", authoring)
+        self.assertEqual(len(examples), 1)
+        command = shlex.split(examples[0])
+        self.assertEqual(command[:5], ["tl", "decode", "game.tlib", "-o", "decoded/"])
+        self.assertIn(command[5:], [[], ["--assembly", "Game.dll"]])
+
+        work = self.out_dir / "readme-decode"
+        work.mkdir()
+        original = work / "game.tlib"
+        decoded = work / "decoded"
+        rebaked = work / "rebaked.tlib"
+        project = ROOT / "tools" / "Tl.Bake.Tests" / "golden" / "library" / "tl.project.json"
+
+        def run(argv):
+            result = subprocess.run(
+                ["dotnet", str(CLI_DLL), *argv],
+                cwd=work, capture_output=True, text=True, timeout=120,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+        run(["bake", str(project), "-o", str(original), "--assembly", str(TEST_ASSEMBLY)])
+        run([str(TEST_ASSEMBLY) if token == "Game.dll" else token for token in command[1:]])
+        self.assertTrue((decoded / "tl.project.json").is_file())
+        run(["bake", str(decoded), "-o", str(rebaked), "--assembly", str(TEST_ASSEMBLY)])
+        self.assertEqual(original.read_bytes(), rebaked.read_bytes())
 
     def test_viewer_examples_are_what_tl_prints_for_the_dance(self):
         _build_if_missing(ROOT / "packs" / "Motion.DotNet" / "Tl.Pack.Motion.csproj", MOTION_PACK)
