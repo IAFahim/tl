@@ -313,6 +313,9 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
         return data;
     }
 
+    [Fact(Skip = "Known gap, #982: a slow playback standing at a handover going backward.")]
+    public void ASlowPlaybackStandingAtAHandoverKeepsItsValue() => RandomCommandsGiveTodaysValuesOnEveryTick(300);
+
     [Theory]
     [MemberData(nameof(Seeds), 1, 8)]
     public void RandomCommandsGiveTodaysValuesOnEveryTick(int seed)
