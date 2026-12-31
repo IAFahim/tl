@@ -19,9 +19,10 @@ namespace Tl.Gen.Unity
         {
             W(writer, "public global::Tl.Unity.KindPackView Pack;");
             W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk> DenseChunkHandle;");
+            if (kinds.Any(static k => k.Fires || k.Decl.Sets))
+                W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
             if (kinds.Any(static k => k.Fires))
             {
-                W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
                 W(writer, "[" + Unsafe + "NativeSetThreadIndex] public int ThreadIndex;");
             }
             W(writer, V128 + " Skip;");
@@ -136,7 +137,7 @@ namespace Tl.Gen.Unity
             {
                 var name = kinds[k].Name;
                 W(writer, "var __kid" + k + " = KindSlot_" + k + " != 0 ? KindSlot_" + k + " - 2 : Index.KindOf(" + KindId(kinds[k].Key) + ");");
-                W(writer, "var __has" + k + " = __kid" + k + " >= 0 && chunk.Has(ref " + name + "EntryHandle);");
+                W(writer, "var __has" + k + " = __kid" + k + " >= 0 && chunk.Has(ref " + name + "EntryHandle) && chunk.Has(ref " + name + "ActiveHandle);");
                 W(writer, "var __a" + k + " = __has" + k + " ? chunk.GetEnableableBits(ref " + name + "ActiveHandle) : default;");
                 W(writer, "var __e" + k + " = __has" + k + " ? chunk.GetEnableableBits(ref " + name + "EnabledHandle) : default;");
             }
