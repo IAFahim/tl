@@ -126,6 +126,8 @@ public sealed class KindsBehindASystemTests
     {
         Assert.True(Runs(typeof(Healing), typeof(HealsThroughAnObject)));
         Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughAnObject)));
+        Assert.True(Runs(typeof(Healing), typeof(HealsThroughABoxedValue)));
+        Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughABoxedValue)));
     }
 
     [Fact]
@@ -151,6 +153,26 @@ public sealed class KindsBehindASystemTests
         }
 
         public static void Run(ref Health health) => ((IHealer)new Healer()).Heal(ref health);
+    }
+
+    static class HealsThroughABoxedValue
+    {
+        interface IHealer
+        {
+            void Heal(ref Health health);
+        }
+
+        struct Healer : IHealer
+        {
+            public void Heal(ref Health health) => Healing.Apply(5, ref health);
+            public static void Never(ref Health health) => HealingNeverSent.Apply(5, ref health);
+        }
+
+        public static void Run(ref Health health)
+        {
+            IHealer healer = new Healer();
+            healer.Heal(ref health);
+        }
     }
 
     static class SendsGlobalHealing

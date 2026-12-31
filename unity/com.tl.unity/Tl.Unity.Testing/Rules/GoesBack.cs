@@ -102,8 +102,8 @@ namespace Tl.Testing
                 var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
                 for (var at = 1; at + 4 <= code.Length; at++)
                 {
-                    var isCall = code[at - 1] is 0x28 or 0x6F or 0x73 || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7;
-                    if (isCall && code[at + 3] is 6 or 10 or 43 || code[at - 1] is 0x7E && code[at + 3] is 4 or 10) Follow(method, BitConverter.ToInt32(code, at));
+                    var isUse = code[at - 1] is 0x28 or 0x6F or 0x73 or 0x7E or 0x8C || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7;
+                    if (isUse && code[at + 3] is 1 or 2 or 4 or 6 or 10 or 27 or 43) Follow(method, BitConverter.ToInt32(code, at));
                 }
             }
             return isFound;
@@ -113,9 +113,9 @@ namespace Tl.Testing
                 MemberInfo member;
                 try { member = from.Module.ResolveMember(token, from.DeclaringType!.GetGenericArguments(), from.IsGenericMethod ? from.GetGenericArguments() : null)!; }
                 catch (Exception) { return; }
-                if (!(member.DeclaringType is { } home)) return;
+                if ((member as Type ?? member.DeclaringType) is not { } home) return;
                 if (home.Name == kind.Name + "Kind" && member.Name == "Pulses" && home.Namespace == (kind.Namespace ?? "TlUnityGenerated")) isFound = true;
-                if (Use(home, one => member is ConstructorInfo && one.IsVirtual) && member is MethodBase called) Add(new[] { called });
+                if (Use(home, one => member is Type or ConstructorInfo && one.IsVirtual) && member is MethodBase called) Add(new[] { called });
                 if (member is MethodInfo { IsGenericMethod: true } generic) foreach (var one in generic.GetGenericArguments()) Use(one, _ => true);
             }
 
