@@ -1,0 +1,905 @@
+{
+  "arms": {
+    "cached": {
+      "lock_sha256": "4c1005342313e64defbf2715e6b2d20ce24b57bb5474435b042f5a5b22354ab5",
+      "manifest_sha256": "b0ae50a5b7dbf9c62b1bf4fa24ebc4af0aee89f5c21f78f9b4d7b8e799932e55",
+      "receipt_sha256": "40e029ed67673c76bfdb4c10c33d63b0fe05dac22b0d99306b9305c02e293072",
+      "sequence": 6
+    },
+    "shared": {
+      "lock_sha256": "6a50c5466887ed96d7ff136572acfb8d9b1a8023833256aeafa05f5f53f86f15",
+      "manifest_sha256": "f2b63347dd0d8e6aa1036a47c52c1bc0bfd0e41e5209317925615d59f37799d5",
+      "receipt_sha256": "7a2975fcf6bd733815a4622966f39a9855070077bc4c8c77276594723e98a0cb",
+      "sequence": 4
+    },
+    "stock": {
+      "lock_sha256": "0ee58cf53d5bdbfa8c71c0ee8c7ccaa0770b94e8dafe73a9a69c2f092574a036",
+      "manifest_sha256": "8fc21b7a290e74a72a9481be943857e76f21c05bf23f9a3056f22f30a5b41d2b",
+      "receipt_sha256": "bc9ed1b36d1ab38e6627e2211a5addae6a648a83a733869b92199175e006fb2a",
+      "sequence": 2
+    }
+  },
+  "expected_differences": [
+    {
+      "package": "com.unity.burst",
+      "relative": "Runtime/Unity.Burst.gen.csproj",
+      "sha256": {
+        "cached": "24d4eb86e7678b1a1c7bb6aa3c5f2c3b31f1e95a10d1c79de2d19933b20bd94d",
+        "shared": "293490f08cc22b72f082263fd54d6f975f26ea005821bec21a84ab98534cde0f",
+        "stock": "e3aa75dc780f3dbbe5641e99404f493010f97e60c5ad0abf1195bf27ed8c101d"
+      }
+    },
+    {
+      "package": "com.unity.collections",
+      "relative": "Unity.Collections/Unity.Collections.gen.csproj",
+      "sha256": {
+        "cached": "ae0c098bce003061468dec14ee755572602a885de56c87dc878c666801616363",
+        "shared": "fba6dbe3af74f2e893fbdd97ed8d72fad2d5ee0838364c102bb8387830e38fbe",
+        "stock": "ea147b2e084ced671569ba5c9ac013c22a7c4bd847266cb601d324dedca4cf9c"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "DocCodeSamples.Tests/DocCodeSamples.gen.csproj",
+      "sha256": {
+        "cached": "114a4b721ce195688af0894895f50b7df4d14d4627068eaa59422c8603a87a7a",
+        "shared": "7549e659ba0d225625e4de74ef0f8b3f96edbce0c883592035f75fe4e6d8bba0",
+        "stock": "40f74fc060e0925e73ae46a7d38d7d10c5121fefb3ddb05a212a12945f7663e8"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Burst.Tests/Unity.Burst.Tests.gen.csproj",
+      "sha256": {
+        "cached": "371857c66c85aea11e1e88253d5dd0522a3477bbf81a23c4fc690818ea801088",
+        "shared": "0be3bb61ed7255f5d6071c1c256331728922883ed07c9bf142534d267f26ae8e",
+        "stock": "c26f5d6cccea9e076fe997bffc634185b83ecdd9d87e8579fe89586b9d28a320"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Core.Editor/Unity.Core.Editor.gen.csproj",
+      "sha256": {
+        "cached": "693e0631453e80bb572e223a2a3ea382d6e9d0b6b243c0787d87a6d9e12266bd",
+        "shared": "5a8cf990c2f3af9d69f2406c6919892c751f0cb8eb4ed573833309067169c43b",
+        "stock": "43cf9c1ed4bb28a0d3e2ba5d24e5d308d754576db40e0c9214909fb6ddca4173"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Deformations/Unity.Deformations.gen.csproj",
+      "sha256": {
+        "cached": "570a88acd38bae229c4c7bea90106fcd98d8c6c7da75ead0e98e2fe04a49b8b4",
+        "shared": "6fce9d93c267f5a574c957bc1225db1ec5360804366447d3c266e40256b34b76",
+        "stock": "363b9fc36c05d4315810023a2511a881f11e58327bfac068c3a4f9c34651cb0a"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Build/Unity.Entities.Build.gen.csproj",
+      "sha256": {
+        "cached": "18f0fe653b8a901a7c009102a0f9d6fa1d1eb4242c30887d6238a9eac3d5e575",
+        "shared": "236364229d9aef8e79a31f171c46da5a2e89213d320c94231a9b25651241cde7",
+        "stock": "2d2defca87107af98f2fcdf5fb0202033809299078f8c67566d637fcebfb7fab"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.CodeGen.Tests/Unity.Entities.CodeGen.Tests.gen.csproj",
+      "sha256": {
+        "cached": "d22fc25fb53c37d82e4eb88b1291d9e14a9c2f3df4aaa922b5e4257bfa7be3f0",
+        "shared": "c35727165d18823888e57d2728211ae0f1c280a10749ac8d095308db085e1a20",
+        "stock": "2cab72dadcfde428855bc14450c14301052020bdd2e51cc0783d7abf2cb869a5"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.CodeGen/Unity.Entities.CodeGen.gen.csproj",
+      "sha256": {
+        "cached": "bd123de2500073a4426819ed18651644529f90afe0194e18b74322cc3588e0a2",
+        "shared": "1a5ceda3dbc4c63b4f77a17d3392d219f38cacfacddd9b7345c9132f3f85ed1e",
+        "stock": "770c27b0af1c0027b7a7853f7e5e188397a1891e2cb2a628002b969b147a5cb9"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor.PerformanceTests/Unity.Entities.Editor.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "b2c8555e92a25885a3080889321a7186274b8f4b5967f09fc408f737e0f0195a",
+        "shared": "59b4d2db5203a8c528a72ea73917b824d5b020953e33178bca98a1022b96e51b",
+        "stock": "fe70e11fe210843c9704a2c90d0f86408b3b45bcf94e13d638b8f3cf015d271f"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor.Tests/Unity.Entities.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "f3597e56d8619b961cecb0a2aaf757332726f0d6b7b833952237eca4c71a8ac9",
+        "shared": "80f50774ed7098cb81b8c5b4189a666db7d8ccf1510594cfd8f13a0780a71c78",
+        "stock": "ba0fa606a597800ea5ebbd2c3e13ac5822ae228d0f7fec927e0517a9f410806e"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor/ContentProvider/Selection/Unity.Entities.Editor.Properties.gen.csproj",
+      "sha256": {
+        "cached": "83c1a02580c8c863766ec1b04ffad9f5f68b575d075ba714ac760b0645d77a79",
+        "shared": "ab4ed4a18248f1c1386bb749f4a88f4675ca57869d864d056a10168e314ec97e",
+        "stock": "12fd5f4b1ff3f07344cf86f0cbf5ffdbab7ab85abc379b5f4b500c954e676975"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor/Unity.Entities.Editor.gen.csproj",
+      "sha256": {
+        "cached": "6dcc98824c0508a2211f70b2bedf1f4842e2a7fc7a4762fe32f060f216bcd5c5",
+        "shared": "beeef7dfc8f6ea990f615c2fac5aac6afd9c9d863689bddb3e501b7910bb1aff",
+        "stock": "3581cde7cac22fd838a20a491d65898b641ccaeb91e609d61903f233275e375b"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor/Unity.InternalAPIEditorBridge.002/Unity.InternalAPIEditorBridge.002.gen.csproj",
+      "sha256": {
+        "cached": "6046de793cb76dc75a42fc77f3f704dea7d2ed311acd96a766c8ca45bbb0c05b",
+        "shared": "b3a4b2f2d87ed5df73e96bf5404e4c6eb1aa9b05120395476efe0000a0632f0f",
+        "stock": "d252cb3e46a74bb1bd7ab62ecb11b8a34f59ae8d6ee14f47393ea4b1d5b6ccfe"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Editor/Unity.InternalAPIEngineBridge.002/Unity.InternalAPIEngineBridge.002.gen.csproj",
+      "sha256": {
+        "cached": "2af6eb28c9b3b9eb857f288df45907899edd749d185e4131792a4eaf8f5a07d5",
+        "shared": "7ea5ab6982f3bac5be6829956fbe51115bcd2ca10aead6ce95e89b23f2adfe76",
+        "stock": "5a54847d503965aa249a7403ced222d078ab631d914199bd49c0b4776b4f2461"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.EndToEnd.Tests/Unity.Entities.Hybrid.EndToEnd.Tests.gen.csproj",
+      "sha256": {
+        "cached": "acab31f56e2c7351dcff8c2949a82e751eadc4334330b5bb288846a139cb9cd0",
+        "shared": "d70ae6b3a0a90c81d69d35184706f27f5bede179a34f03d87b8efd8f67fed39f",
+        "stock": "f86cba66bec7e9468b01f04f33f0c13e71b107dce1671e7339bfc77dd8ee1600"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.HybridComponents/Unity.Entities.Hybrid.HybridComponents.gen.csproj",
+      "sha256": {
+        "cached": "90612802683c71fd79dbc6acd5134e7379fbf3a613f4c60ed041417fdc6a0a12",
+        "shared": "317695d7fa2f2151ad097510d143732119799539f10cf02bac0166d61e4bc163",
+        "stock": "a61aad6217c35bc2b38f3eadc9a565379e206be938c8076fd09a2efb03dcf977"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.PerformanceTests/Unity.Entities.Hybrid.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "bd81142dd52e1538f55aef388d7247644453ce352f9579288a443801861d5a4c",
+        "shared": "11ad10fea0d3499e2ef6e4c0244bbcebd209fb1318d689fd529e4939f9dee5fa",
+        "stock": "e8c0d097062977a188d709228daa06810222974f9f4a93285e6c074d5e924b5b"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.Tests/Baking/ExcludedAssemblyTest/Unity.Entities.Hybrid.Tests.ExcludedAssembly.gen.csproj",
+      "sha256": {
+        "cached": "3ff0c818681abc5ce488690c9a83aa3c6cbf5a6db950bf2ef8cfd5d0d37e071f",
+        "shared": "52bda4411699a9c0f7b60c63ee5f7172359b7fe5e242e446be054b78d2b254ac",
+        "stock": "85ea3f9c5ef9b0e2735e2956bf53a7c417c8c46c5cbb3ff8ee797ace3a9f347c"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.Tests/Baking/SeparateAssembly/Unity.Entities.Hybrid.Tests.SeparateAssembly.gen.csproj",
+      "sha256": {
+        "cached": "ce2837ebc110e2aa9b243c95772f9a963b9f2f2ad97d315d97372e30185f15c3",
+        "shared": "1f2b58003ddc8637b8d4143d4a22998b023e5e2291f0f7acdab664213833aa45",
+        "stock": "b1767b31050823c0733e3cd7623ed5f1c2cc510780c9aba609b43cf4ec6456c0"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid.Tests/Unity.Entities.Hybrid.Tests.gen.csproj",
+      "sha256": {
+        "cached": "4eebec8a764765c01e3def6c60290f1b98cca4f21a99870326db1154395c692b",
+        "shared": "8d32fff0f98824e276c114c622e52e60dc544aed3edfa4fea1e6a15c0c435426",
+        "stock": "21964a816e154471c7b7fc7dbff675641050fdac9f393bd6d57141bf72c55c70"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Hybrid/Unity.Entities.Hybrid.gen.csproj",
+      "sha256": {
+        "cached": "cd1218099c1e00c448551f2d8c447ef7ac33c762f9a362298455f34d887c65bc",
+        "shared": "64873ed5f7b59e351eddef33badb5c30127af6d06b69e8a200077f13e8e772b1",
+        "stock": "2d8c28812bb848bd34eb8cc66caadb11d6b1f71ac514b106194d193370deb5db"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.PerformanceTests/Unity.Entities.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "c0e3f0eeb1959e911a3c3bafc745a930dbd36c4d192cd7c5cb3809e5b33372a4",
+        "shared": "3889791183c9baa3df6f3b268caab35eacdd3dba7f9e77d02159215853e9f1a5",
+        "stock": "b0f32ba1e73ea3efa7f84de63a595583124a18368e1ddcc5ac60b60e3115952b"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.TestComponents/Unity.Entities.TestComponents.gen.csproj",
+      "sha256": {
+        "cached": "eb6f1c7a17d9335ac9872f082a2f48332cae6998bbb6b00aed6a9ca725fa99c9",
+        "shared": "e5093fd85283737caaf96e81b6dff3af4affc11f6078de049636a8dc84f7d430",
+        "stock": "cde4852acedb3991696f144da1553fc01fc9201875cca0b3a7ab3cf394250506"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Tests/Content/ContentDeliveryTests/Unity.Entities.ContentDelivery.Tests.gen.csproj",
+      "sha256": {
+        "cached": "0dc405adf70c58b748178bdb39923636fbfda45b7018328bb18e63462c71b950",
+        "shared": "7dc7919aadf639feb059d342d963f9297a66fde210b0959cb39c4345520b3a0f",
+        "stock": "b821709146ca8e8223111092ade17431e10bd5c09552cb07d5602bf40130efd2"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Tests/ExplicitlyDisabledSystem/Unity.Entities.Tests.ExplicitlyDisabledSystem.gen.csproj",
+      "sha256": {
+        "cached": "29b17a7a3edc2af2c1cf91f9cfe5a30b4103d0fe1ca9d6ef1766f584de208a0b",
+        "shared": "a4cbe300179193e90ed37658a7bb30c89f492ba50116b105b4714f504739cf81",
+        "stock": "c8608eb4ff3779cabbcc5c2ce5f1f1dc1bf67cefb1d04625c6a8062b17fdf940"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Tests/InAnotherAssembly/Unity.Entities.Tests.InAnotherAssembly.gen.csproj",
+      "sha256": {
+        "cached": "31f586371f6baafd28eef2ff7c2944a783700cd429908fb8955f5b3954368dba",
+        "shared": "337b9f69992c9af510641de02c82e4c5e646d0fa4d4459553b6326d1e4a3cc56",
+        "stock": "ff7c0bb226bc9ee07ac46ad07544571ed97a0514666c6b75bb6d6ec69a2c7964"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Tests/InAnotherEmptyAssembly/Unity.Entities.Tests.InAnotherEmptyAssembly.gen.csproj",
+      "sha256": {
+        "cached": "7812068d7f87292c43233b7298644d651d963ec40408b05fa0d342602cf37718",
+        "shared": "2eea7a618269ff91cd3841bf97c5d5c4ecf4711a3fac77fe88aa9dec4fafac39",
+        "stock": "d04b24a7a509447f7080c1b6271e6923f3bf8561d4d701d947c9ec024d19ead6"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.Tests/Unity.Entities.Tests.gen.csproj",
+      "sha256": {
+        "cached": "bf96e7dfc4afa6120a50b45480d6762db45167f45dd074cc892030a46e0ab54d",
+        "shared": "baca3f2e3352dfa38dce5644fb8983392d8bda2da6585aa1284305a68ada20af",
+        "stock": "8f78b9b7a49623e22db280e20f9bec1265ef7bce3f92c9b4056b7f58d82fcd35"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.UI.Editor/Unity.Entities.UI.Editor.gen.csproj",
+      "sha256": {
+        "cached": "5908ffd5bb7db7d0eef0e99317d6307471bb5b9036c373c9ccbe76a9693e2b0c",
+        "shared": "48126796975ce57f548f91979efdcc01d201116481ce648e7f558d42ee7b5239",
+        "stock": "0de3498aaaedda855dfbf5d0d8c947398c63a67d8db3db08f97f8f31ffc176f8"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities.UI/Unity.Entities.UI.gen.csproj",
+      "sha256": {
+        "cached": "e9e78424fee0c9b1cb8b66772edf314ac50cc9fc623582013f5f7fbc380238a0",
+        "shared": "5053cbef139451e2d36698a1516645b1d249b1e4fdb5d824654a2679abe7092e",
+        "stock": "97bf77d346f2c00d5e949ae94c54a42c332db286afbdff47d9591b17b559ddec"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Entities/Unity.Entities.gen.csproj",
+      "sha256": {
+        "cached": "585ad01d40dbb68b417f57232029df21ac8a854ac4f586d4f4826d700bb3b7ab",
+        "shared": "0d325423a41edf6426fdcf4fbdc47870e86dcb77d63b63c3e8625be47c89436d",
+        "stock": "5dd3783c003a93757045892eff6cf710484a008a5657f725f6f382ff65b9818e"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Mathematics.Extensions.Hybrid/Unity.Mathematics.Extensions.Hybrid.gen.csproj",
+      "sha256": {
+        "cached": "ea316cddbf912d0b3fa4e0f68431d276fea8a9ea083678bdaf2e775dcca59384",
+        "shared": "d500fcebc4a12e02f45ec5a95bfa13d6116b18b4fe49b684d98067f1395b78ca",
+        "stock": "e71f77bab586c07b1fc806b4d922051fdcd2c94efd2ae7e30617069bb50313d8"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Mathematics.Extensions.Tests/Unity.Mathematics.Extensions.Tests.gen.csproj",
+      "sha256": {
+        "cached": "9376cf88966170be8f72f7e47a438f31b79c18029c362ee4e606daca1b022c8e",
+        "shared": "4ffafd6a4a4258930558aff2a78ec15a989dd8618e470b5c2be35925927f124f",
+        "stock": "a59ac25a74b6d17a8c542214d1fda5299bda214f643c11235be1d63e50265abb"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Mathematics.Extensions/Unity.Mathematics.Extensions.gen.csproj",
+      "sha256": {
+        "cached": "9ff526a25a25b3be760be6c4a9793c649f0e98fdb6e8eb8ca61560a73c40d733",
+        "shared": "aaa487b134f67f623f0298f9e9212e6112fbde285ee6beff038dfed4a546a7c9",
+        "stock": "c90162d213547bf389dedbf023e79bebe2b9ab3d9da313a7e9529c05ee7b938a"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Editor.PerformanceTests/Unity.Scenes.Editor.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "ec1fecf6f6f6493e1e15bd30ce62b7334e3ba6c4fd6772783984c778a210166a",
+        "shared": "995602bca68b20e5337b10e83543364362c1be4c05d2c92a4c794b2b03daa733",
+        "stock": "6469299e88e628bd7afbd04a82ff60b54d18fdb1a46bbdf58857943385a4a025"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Editor.Tests/TypeDependencyCacheTestAssembly/TypeDependencyCacheTestAssembly.gen.csproj",
+      "sha256": {
+        "cached": "cca7b6b5ffb17c633ea85b0d4501c1ffe9b7931cff14855c129fedbc508d30b1",
+        "shared": "fc033b36df7448b890f1c0ec7622d3406755c0d92611c9a576bc2880845b5ea9",
+        "stock": "4367489227a5ab2c07f3a43b686f975e7ebbaa96d5fd6621b82120075a1b26ff"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Editor.Tests/Unity.Scenes.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "be0e7c8ecab2b451b0a4ebfb59548563e2790d63f6d91e2a4e9869a3a8de0ccf",
+        "shared": "9ccbbaf8c1f5bd9225d559e607ed86d5b99b8e7f1ed631875e100ab4a00880d1",
+        "stock": "fd5ebbcc7c12f81ad0f0f171bba064c698a0e3d2d01af6af671331c793bdec8a"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Editor/Unity.Scenes.Editor.gen.csproj",
+      "sha256": {
+        "cached": "16d09b4fc4f3d13ce8f705d81db47d27309cdd0887d1708f0cdddc5b329b7ced",
+        "shared": "c4e1be25e61e1fcd02692696b9c752f608397bc69282488d925e6b45bc759673",
+        "stock": "b487b7a0c6ed3d47e061348cf5429958fd5fe1a59d9d797f59e369eb23d10d9e"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Hybrid.Tests/Editmode/Content/Unity.Scenes.Hybrid.Tests.Editmode.Content.gen.csproj",
+      "sha256": {
+        "cached": "a114e1bdd39181a7a72d3db7072ec2f024c535945b3b8d4b303c02c3a8d7b460",
+        "shared": "5269d8dc01a840e5814caad59f7d8f77f9dbd339d817fa8f9b4645f5f3685234",
+        "stock": "959ffa5462cdb38a5868f8b1f6e5cfa28dbbfd70a734b1c5582a315b321397ff"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Hybrid.Tests/Editmode/Unity.Scenes.Hybrid.Tests.gen.csproj",
+      "sha256": {
+        "cached": "868e3a9a17ef88e66c555477149cbf7bd6dfb4d76a36ad5e164286d12dd62027",
+        "shared": "b0df68dffb9473f29634f5f6aecf77600429a5f4a49a83bd6ab27a4bb64d6819",
+        "stock": "cf530afa10e05df8d0c64126d6b1aa6b691e3933b916befb561b52bfd8f22e94"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Hybrid.Tests/Playmode/Unity.Scenes.Hybrid.Tests.Playmode.gen.csproj",
+      "sha256": {
+        "cached": "da0dae23c46b5f6d883dfab64c4667c9f5b689d4b3026fcbd2a9491344507d9e",
+        "shared": "a3cd94e59ed4f77bf664c0406b9911ab399d5d97aef628aec5d5e2f3a8a81eb4",
+        "stock": "ac82e89ef34ddc88c73edd4d29ef37d538d455509517edcea150e6ee0d594637"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.PerformanceTests/Unity.Scenes.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "6d88d7fc00689929363eb2d793cef7a95316f66a03436c324474d26be74c80f1",
+        "shared": "3af71d326f5843ef7fb581c42f803620c6b9559cae4f0616e1bd6f553e560bc5",
+        "stock": "ba73923b686363019004eb8d7ce60aedd0597d032cc05ff376f566a5f5b5c0bb"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes.Tests/Unity.Scenes.Tests.gen.csproj",
+      "sha256": {
+        "cached": "a646de1b35da0bde023eb5a1e1b1cd857947bb85b0d4a883cfc5391d47cdb51c",
+        "shared": "b7d482fde08f6239da0ed0c700ccfd1a9a82e3fc5af4309acf435826c7f5cf5c",
+        "stock": "832cd895396b9b148f2a7fd794e3498ff7bd4beafce8bb2b32c07dc7f60d45a6"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Scenes/Unity.Scenes.gen.csproj",
+      "sha256": {
+        "cached": "987687855bec29f602a6d2b5300e90b33d71ce1aeb32c33438dd2c593f4c942b",
+        "shared": "f00b203cd89f5815c7e31d2590466702cf6817896e9d3bd2c764f4dcc809cc29",
+        "stock": "7e7f9211c820a37a327183bb9427277ac216c32281915dd95076b809e57a182a"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms.Hybrid.Tests/Unity.Transforms.Hybrid.Tests.gen.csproj",
+      "sha256": {
+        "cached": "919d6301eec4ffb6f546e8c9a043c7da75a659ff75ee4fcc61acd27b62217b31",
+        "shared": "535a573241159219b8871450f9bff074f7a48179f53e9eebba910af02ee2cee5",
+        "stock": "b4f3766b6f504eabf632994fda2d80ee86a0f16fc4ad2db8d6876662c8c982fd"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms.Hybrid/Unity.Transforms.Hybrid.gen.csproj",
+      "sha256": {
+        "cached": "12a680a8f0ebb85b2480961186030c4fb6e92cfc6e46fb12318ebbebb4c87bf4",
+        "shared": "81f0d34878c84abb42fdd52afa1cbb3c17c3b199e86d15e98b34408d5f7a9f54",
+        "stock": "6ef7c5c2e4822b1e7c6ee348a2ee0dbfd31e8c6742501256ddf3ef11ef3eb642"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms.PerformanceTests/Unity.Transforms.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "4c94b00f288998188910c184bcd4478e3f753c5741bb9b684269a09ccd5eaf57",
+        "shared": "b273bf508bd124775f8d8324a9668203a8da3c935b665494a05324f7c121efeb",
+        "stock": "a52aabc0524d2fb8adc2d101d6664c83331e67c4c69c0d572a9ac2a3ba012c48"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms.Tests/Jobs/Unity.Transforms.Tests.Jobs.gen.csproj",
+      "sha256": {
+        "cached": "a7ad4053240b306f836d21c099d0b1055bc28e66e081a5772c85994b79cecb68",
+        "shared": "0cb61f196b8fed63057a08efd1cc5c531dc97eeefeff1130dba11c8f837ac573",
+        "stock": "e2e1388e2727136a7106cbabe907c06000419ecb4989ac6b0ed67109b2b112e0"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms.Tests/Unity.Transforms.Tests.gen.csproj",
+      "sha256": {
+        "cached": "aba21056082517f4ecbcf662969a0e28e59d41740858672975f33a05a67a5d45",
+        "shared": "54ab18938dc10276d4227527f94a7af623f4a834205f5d2500ea3fec2368d145",
+        "stock": "7480c30c600307434a58ea0e65907a5d459a7eb1f02e795e29f751d515337863"
+      }
+    },
+    {
+      "package": "com.unity.entities",
+      "relative": "Unity.Transforms/Unity.Transforms.gen.csproj",
+      "sha256": {
+        "cached": "9e847a8dd02846574a86dbfcb8e46c3a6e64403c286ae7e97ebb649b43e3be4d",
+        "shared": "f490efe121a0d380a554ed970b7a74f210d46b91c8d457723396c22327d0ac30",
+        "stock": "10ee0038ef5f0aea13b285eb4723592a34507cfb900106ff5cbe8c8e6295b684"
+      }
+    },
+    {
+      "package": "com.unity.entities.graphics",
+      "relative": "Editor/Unity.Entities.Graphics.Editor.gen.csproj",
+      "sha256": {
+        "cached": "089817d69f798b861db913ecb0c08e4956adb6bf2294134f9a17e91a1b50aa6d",
+        "shared": "9d4b78c73f3f7675c896a86c9aaa0b03a988be2c38eafd672d31a2321465a2fb",
+        "stock": "e264cda5c7af599e015e2bc7d022318afd493823b1d7e78b40e7f18e9b3f0075"
+      }
+    },
+    {
+      "package": "com.unity.entities.graphics",
+      "relative": "Unity.Entities.Graphics.PerformanceTests/Unity.Entities.Graphics.PerformanceTests.gen.csproj",
+      "sha256": {
+        "cached": "80b32e27b45b7d4d8465aab0457ab0b1e9c6b7045ab27eef0ca538547e1f5837",
+        "shared": "f97db3e094a4410c459f7c8c62d2af7276c8a1a9545b30c13cad113bfa219088",
+        "stock": "6f3827c6d8a1f037988884b1b4c6cecdda7aa9db2765efc0efe7142e347c36db"
+      }
+    },
+    {
+      "package": "com.unity.entities.graphics",
+      "relative": "Unity.Entities.Graphics.SurfaceCache.Tests/Unity.Entities.Graphics.SurfaceCache.Tests.gen.csproj",
+      "sha256": {
+        "cached": "a8f35a0bee93bdc6fcf4887d19d1ace56a608067f306e1342d2489b93c0dbf8f",
+        "shared": "2829af41b8875e69e94dccc8b57bf86fd8cd3f8dbb2e9227cabcd7022dd37381",
+        "stock": "75e7ae18ea5e7c07caff08a41dbb76627901cd6e763d2e5bcc0b39390be7f9fa"
+      }
+    },
+    {
+      "package": "com.unity.entities.graphics",
+      "relative": "Unity.Entities.Graphics.Tests/Unity.Entities.Graphics.Tests.gen.csproj",
+      "sha256": {
+        "cached": "936c8d0fdc337e4aba1a2b4ec7afb4acc6a8ea439f67c3f9d546a1860ec053fb",
+        "shared": "8d2515236a8560b6011c29d7cb04f71bf562bf14a66085578d9ce27516fc36b8",
+        "stock": "f76409bc0d3fb4a4676253749a6178389e9c5a3ef324b413fa4ffa70bf101224"
+      }
+    },
+    {
+      "package": "com.unity.entities.graphics",
+      "relative": "Unity.Entities.Graphics/Unity.Entities.Graphics.gen.csproj",
+      "sha256": {
+        "cached": "25ae8bc74e988ab7899808281d4c2fbc93c014015fd0b7c724047f5dd1b1d14a",
+        "shared": "58e3916adab57b08e405bc5136c65a527b150ed88f486c3b1369f1d4385c0888",
+        "stock": "4160a7aa430491c2789292f1e834e26b5d8be1922cd26d29f0c006dd92ca5b9b"
+      }
+    },
+    {
+      "package": "com.unity.nuget.mono-cecil",
+      "relative": "Tests/Editor/Unity.Nuget.Mono-Cecil.gen.csproj",
+      "sha256": {
+        "cached": "83153c2211d948e42a23d2590f69de70ed9cce06c1cff8bce879c4749882e6f4",
+        "shared": "3fd1f33f546277cf17a9c3d4f284ae6a3f9c0a4493234ab0fe0b5204d8b42f23",
+        "stock": "94bb5857622b0c6320145cf15ce2c26c884cc868d517827a8b3540ee95ff6e78"
+      }
+    },
+    {
+      "package": "com.unity.profiling.core",
+      "relative": "Runtime/Unity.Profiling.Core.gen.csproj",
+      "sha256": {
+        "cached": "453f71d0560f30ec8a3b4f3022bcc12c7daaa9b7ed998c8216f13b01b5a3e7da",
+        "shared": "5113e4c9ea5a155ba73a9be69ed3f8a3c853d5588b2cfec4aa7ac8595e51e290",
+        "stock": "cd1fea54757c06231affe2f91dfa65c7529f8471f224b3aeb0b7df181cf52019"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor-PrivateShared/Unity.RenderPipelines.Core.Editor.Shared.gen.csproj",
+      "sha256": {
+        "cached": "28e56db32709957c4114eb1782f011e54a7d809c54145d8b84881a58bd4d9c72",
+        "shared": "74f55f94bb957fbf226ad1a7454f8c62653d854992e869a237965899c2d21f17",
+        "stock": "dfccd0c117a0d079aede889b94c7840c68605a5ec8a136794d0bd271538890f3"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor/CLI/Unity.RenderPipelines.Core.Editor.CLI.gen.csproj",
+      "sha256": {
+        "cached": "5f529b47462a1cae8b1e0714290f7f381e4dd8e0fa43ef620ea10e49b9f806bc",
+        "shared": "76729dcfeb06f51b9dd16efb362dc372fcbfe7208b3ead4946aa4e827420ae4b",
+        "stock": "acf3851bb307748dc5fa48033658e41e4e9c5feecb4c0632ebadd2cba41ee807"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor/InternalBridge/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Editor.gen.csproj",
+      "sha256": {
+        "cached": "df297bff3c08b9df937ea9b4061906abe50204998cc4771c149fd8078d1ed106",
+        "shared": "ce33aafdbe5ecd2a5a49abdee9ef15ee3cf66382bad85b500ff8d94856d70bd7",
+        "stock": "d9d8b8b226801f8c615e69e9485b0ff54ad25702e9838059faf84785efaa9d81"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor/PathTracing/Unity.PathTracing.Editor.gen.csproj",
+      "sha256": {
+        "cached": "97509f41fdfee25f1b8a44621582206f07e3219b30b6bb70195d8d0334d1cde7",
+        "shared": "ac40482635da48a1bfe67f273cd7d4ff283b23b415d576a788c784c7bf23589a",
+        "stock": "bd424deff3fdda8292fcedd04501adb9fe859101540a77c21005d127c9e60c3b"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor/UnifiedRayTracing/Unity.Rendering.LightTransport.Editor.gen.csproj",
+      "sha256": {
+        "cached": "af3c893104496475a865f7ad42fc04e62225666b330589a711f42bfebeb592ac",
+        "shared": "fcc8a541bfa2c365639e36623ad2aa978a83df7ebbb03bf6fee926ce97e1c4e4",
+        "stock": "ddd99b4018efa9ec77c851a9ccc9d86e37ac47c9d981a24314b3fbbd7524d2fd"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Editor/Unity.RenderPipelines.Core.Editor.gen.csproj",
+      "sha256": {
+        "cached": "cd4851bc814fe99a0d3a52936df57a7f9c59d5d64fb21eee21a9b8d9a89f3516",
+        "shared": "602b17db9a1c4c004be7f5b00c1bb418eff242353ad192c12db596ddd2337740",
+        "stock": "294992cb764139f77e2f019aaa18ef4c4596fe8bb38eacf7ef34892b8b7554aa"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime-PrivateShared/Unity.RenderPipelines.Core.Runtime.Shared.gen.csproj",
+      "sha256": {
+        "cached": "e3565fa4ac62f660f8b3664b03cf77a2840991fa9df16423de25d74a6c336ef3",
+        "shared": "7f84ed214b07da021fb478bd80ad04e5a5c4bd811a9bc1105f33263abb3032d1",
+        "stock": "22bbaf7924633864024d036cf088292340740564bd0d8c499afbb5d54c1bfa8d"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/GPUDriven/Unity.RenderPipelines.GPUDriven.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "bb094c95a61bf6e232e87d3c2bc011efc963cdf84dc4be8082cb346f7c2f8d48",
+        "shared": "5c170b293966715f9c2bd42c37027454fb73862d5359f20602f973c1b086433e",
+        "stock": "c44ced537f59e87ead124db6197b460a9bc33e001da5557d880c7c2192a73bf3"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/InternalBridge/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "8ad0991646988b1fec86643a73bef0b0c5a7fa5df2dd686302da137a919a2cbf",
+        "shared": "b4eea4fa527970a20b8d02bcb5071bff2300c499ff92751d1602f9fd3c524b9d",
+        "stock": "2ef2c41726771f449233ef239140529ed7d548610f16ea6a41f0368de49bc282"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/Lighting/DynamicAmbientProbe/Unity.DynamicAmbientProbe.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "e94b90cb124a7f7d6b4c59cf40a9c0cda39806a6fd14035f4847d7518635e1e7",
+        "shared": "dc370b9daea43151aa44160c0a51f70e93b960286cea38c5cad457817dc741d8",
+        "stock": "076543d531962fde39fd7d034733dcf3f0f8ecd525a43f40d414cd36289d547e"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/Lighting/ShadowMapCache/Unity.RenderPipelines.Core.ShadowMapCache.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "7150842e4ec5669858734e81a32249607b7b0beab315b0948103e335db4fa5cb",
+        "shared": "b7df8c067c70f7a694a4a5677189c544522cb37c8d2634380954d141130512d0",
+        "stock": "e8867199fc79cddb3f655c10a369fb692762ea7edb6c380021d5bf1544cfacfd"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/Lighting/SurfaceCache/Unity.SurfaceCache.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "89a5922ede86e00242793b96fed05b1e4a3a14622af70105695abee8301777df",
+        "shared": "6736294bcf2c85ebd74f6cdb309c018e931af899dca8336ee3c69b0094d947e4",
+        "stock": "08b00d26776c1bbf8e394c1511e3988a94fc15c09027367d0785f327201146a6"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/ObjectDispatcher/Unity.InternalAPIEngineBridge.ObjectDispatcher.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "84a802c2cb3d5e4db561d5a50037e95863cab5fb8c337ce297baee2be1b90d8c",
+        "shared": "6e214acbefac888bf4da0e3e58ae73ec2b3c9b315f6268b260a215cdab3aaf6b",
+        "stock": "cbd95cd7b5971ed3a58923bad7c14c34df69127b7b74eec0cb694dadaacf5a39"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/PathTracing/Unity.PathTracing.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "2f40a9ac9dc86b126ebd8dedd41afa19559d921fdf716378d5c538209426e2eb",
+        "shared": "4254b693ff5e0fd8ee2f358ffc94ae2240ee7db79b61752bdbaf52f31165db23",
+        "stock": "ba4552123ae9147f0e3219bdc86e4a47be82fabe50d1270d37484b9994171b03"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/UnifiedRayTracing/Unity.UnifiedRayTracing.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "d3adc7a4a2684772c1a1a97d71b4a58420c5dbb52b09e3c450ddc82b35c1b533",
+        "shared": "b1bebec7235b3b5e3e4e7dd335bd696aa36eec98640220928df3a1ac244dc5f5",
+        "stock": "ab66e71b01e59f885944fc9baf70e5f0916d768440a9d066be8d9bcf6f3a3bb2"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Runtime/Unity.RenderPipelines.Core.Runtime.gen.csproj",
+      "sha256": {
+        "cached": "a85f639a02188de71e3064235cc8e2a87e8af4859618d6e97b833ffafe0e07e8",
+        "shared": "9c4537f4c29e0b7c4b7eba5b5a9f207bf333edae9e3448e757f4569d17848a98",
+        "stock": "e812aca622855b96c01c6e0c73df2c29012a4fe221a898e44d6e311afe13234c"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "ShaderLibrary/Unity.RenderPipelines.Core.ShaderLibrary.gen.csproj",
+      "sha256": {
+        "cached": "aa3a280bd5aba95b4d3ce28223ab60df1d5dea05e7347fcda8a2075c5e9a8a13",
+        "shared": "8fd8ed19a120ab80fb22bcc251d8b14ca2363aba878e56af2bd4b4c84923577d",
+        "stock": "d45cbfb0a07bc7b7c171280e9a2e71a29c6fd72ccdfd4b5a8ffb5238f94404af"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Tests/Editor/PathTracing/Unity.PathTracing.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "567850eaea154c3e31d766e630305ba538bf28dbd16ec90090b7ee611030da49",
+        "shared": "2bdf28fdb6df282b4c1a96405343826c5419d4109d344aea528d9750fda4be08",
+        "stock": "b56c5903386845acaca166c2187920188b12fa01c26f9e752438cda7b5e52b72"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Tests/Editor/UnifiedRayTracing/Unity.UnifiedRayTracing.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "b3a7d2784b2b5daf0909a774625c8e404c18eb968603f471a2771306aba25b24",
+        "shared": "663312c7df77b47ae5710499f35573b87ef633b2d2cfc7ebd0bec31447bc8b97",
+        "stock": "6a8f94da40acf806d9d61aa48018eac6d329ba8bc5e563d4af511df41448213b"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Tests/Editor/Unity.RenderPipelines.Core.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "37aaddf7b91df83dbb9bc8b4f54a64398511af79e77680ecb606e4551c624b3a",
+        "shared": "09c8c77957a2919a1fd06c519c3c9d0d4c3af4df3c6c54277c2b9c7dcc83abc0",
+        "stock": "4e40c2e4ad0cd3d38ad12845c9b199831e9717b88709da68cfddf3cd2a6854e4"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Tests/Runtime/PathTracing/Unity.PathTracing.Runtime.Tests.gen.csproj",
+      "sha256": {
+        "cached": "99a7f57411337586c113c12f2b108e4c552f6fc0077b5c28a56eb4ef9282f6e6",
+        "shared": "6085e50b3999cd49833ef3e1b139f2c3e2821b1a560dfc6374cd711140e3653c",
+        "stock": "3fe56a18810d93e5fadbb7c7831b33a5018faa8c18391601cb31a00bb8ce38fb"
+      }
+    },
+    {
+      "package": "com.unity.render-pipelines.core",
+      "relative": "Tests/Runtime/Unity.RenderPipelines.Core.Runtime.Tests.gen.csproj",
+      "sha256": {
+        "cached": "99153398dba782fac19df1f95dc78b1689116cb5d7a2db22efeb8dd2e2aa32c7",
+        "shared": "a4f189e45d07633f5f5bd7d7448ae70c710fc8d5fd82376b42ab8db80397f131",
+        "stock": "815c09506b856104de85f69a753947ce0c0322a0d959a276901d38a243374ae6"
+      }
+    },
+    {
+      "package": "com.unity.scriptablebuildpipeline",
+      "relative": "Editor/Unity.ScriptableBuildPipeline.Editor.gen.csproj",
+      "sha256": {
+        "cached": "7bb2ab426ebded69f01c6b093592430bf2f0cfe777e23c73fe3f544a3b22d466",
+        "shared": "4e375db98cc13aaaab533f897e03fd026974fb628ded614a0642a3d00ad8d6d8",
+        "stock": "d0a4bef508eebbb6f1ef79ebdc018f024208698b302264cad03a00166583f03f"
+      }
+    },
+    {
+      "package": "com.unity.scriptablebuildpipeline",
+      "relative": "Runtime/Unity.ScriptableBuildPipeline.gen.csproj",
+      "sha256": {
+        "cached": "bccac6b20df9a222e5066cfadac067cf6417bd7a912a5d728659f0a86dfa7589",
+        "shared": "de1e371c3069d88b8676fb9b3e5c1b0b6387dd62de56fdb6ed570012eec595e6",
+        "stock": "c120b1beed12df523d43cc1b29e71a8478ff64849182450bea5424c441325f2d"
+      }
+    },
+    {
+      "package": "com.unity.scriptablebuildpipeline",
+      "relative": "Tests/Editor/Unity.ScriptableBuildPipeline.Editor.Tests.gen.csproj",
+      "sha256": {
+        "cached": "b24d97ae1459157de7f98579c1b76fca70b9cd592accaf03b1eea22aa1b4a4be",
+        "shared": "7b2bd78bfee25057f56f6aadf0bf787666ec72fa795258ae97dd1163697a4f0b",
+        "stock": "136e076b0e7237dd9d40c0eba427cc2d2fd62310b12b897648cacfb46050c8c4"
+      }
+    },
+    {
+      "package": "com.unity.scriptablebuildpipeline",
+      "relative": "Tests/Runtime/TestAssets/Unity.ScriptableBuildPipelineTests.Runtime.Tests.gen.csproj",
+      "sha256": {
+        "cached": "b69b68bc5283451e063c2c4a8e66e5cbb0649033350b290f67f8acca97b5412a",
+        "shared": "75874cb52c6826f5da18546cf1a6246e012473be773184d82eca35a0ce1ac557",
+        "stock": "30da14324810c16faff99faa7fac299aefb50652684620a93416cd1a328599bf"
+      }
+    },
+    {
+      "package": "com.unity.scriptablebuildpipeline",
+      "relative": "Tests/Runtime/Unity.ScriptableBuildPipeline.Tests.gen.csproj",
+      "sha256": {
+        "cached": "4a3c5d4ffd944fc19b4b5811476878080a5f898e1dcfdb95086be48546dd57c7",
+        "shared": "1b51add1b1dc094528460abbc566d57f7cbdd19fc033f739183fd6fe97b089ba",
+        "stock": "fc701225a90a2ad338dc55f0ec96b704ecdc3568f1dd884e03b270c52f0ac4cd"
+      }
+    },
+    {
+      "package": "com.unity.sdk.linux-x86_64",
+      "relative": "Editor/Unity.Sysroot.Linux_x86_64.gen.csproj",
+      "sha256": {
+        "cached": "7abace60ee0871c3a1e7302750dea4040ac0a0bdc4ecc1c7cc6cde68f7597e9f",
+        "shared": "a72324fa1f3f6e5300a9c715e959787ec8913392717c4ac005b58d9a28741941",
+        "stock": "fbdc3f20d8e3ecfa92eac5d4546069455f4505812b371cf1dbc8fdd0ffe335c5"
+      }
+    },
+    {
+      "package": "com.unity.sdk.linux-x86_64",
+      "relative": "Tests/Editor/Unity.Sysroot.Linux_x86_64.EditorTests.gen.csproj",
+      "sha256": {
+        "cached": "7be195a91b9fd21f854d312e0573d62a1e5b5f75ff0cb0c56ae5f646812e08f1",
+        "shared": "5fee78833d45dd2cb527c438fd0ba41f86be7e463b3cc3c52a35f85e3bd77e7c",
+        "stock": "1e7e731ab4bf788ff4b2fff040ef69aa6ec3d838242987c0c239c64ff8b71546"
+      }
+    },
+    {
+      "package": "com.unity.sysroot.base",
+      "relative": "Editor/Unity.SysrootPackage.Editor.gen.csproj",
+      "sha256": {
+        "cached": "70cabcc7ca17a92e88b154546c8b84a2f2a64c6005a40922dd9d66a38752141f",
+        "shared": "f336933c3b0a773e26f0bde148241df1aed341c8f7371e0e4c0a63c1853d307a",
+        "stock": "601382c23cfa5295d754c21258ca46274aef346978f3fd66d4c70eb36938513c"
+      }
+    },
+    {
+      "package": "com.unity.sysroot.base",
+      "relative": "Tests/Editor/Unity.Sysroot.EditorTests.gen.csproj",
+      "sha256": {
+        "cached": "6b58c2305bdbc8f6f6c8f875e7ac1cde65969bb027c585e16ab4dbd73ebfa5f6",
+        "shared": "f17a36ec4fd2209e2dc4f62761549a62db53c7a23e7eee21002677b609346d40",
+        "stock": "7354cde2071c96336393f02687c3344b4f385640cc58fb727d3b85133abc8eb2"
+      }
+    },
+    {
+      "package": "com.unity.test-framework",
+      "relative": "UnityEditor.TestRunner/UnityEditor.TestRunner.gen.csproj",
+      "sha256": {
+        "cached": "08e5d0cb312bc11f6dbd9060a81fd93f9df62c40f13da7beb538f82a46edfc12",
+        "shared": "4bc6f51ae37d6825b8967b4105ca743a5e09aee3a9ed521c62bde817d0b3fc68",
+        "stock": "becedd92727b51de7e3e58532d1289c9f9d4d9b3dc2e1f374773a59285a5f2fc"
+      }
+    },
+    {
+      "package": "com.unity.test-framework",
+      "relative": "UnityEngine.TestRunner/UnityEngine.TestRunner.gen.csproj",
+      "sha256": {
+        "cached": "5074e5c0dc3948f0a92377614ed191e013c421b3c7e8a739bfe46780e663f612",
+        "shared": "21c9620995e6526894b3a8eefba0530c04b603cc54df1ff24955c13eb67d35b2",
+        "stock": "846863da457fc5cc16f41ef8266dff2bfbfa4d2520e77623b3bd4f73194391f2"
+      }
+    },
+    {
+      "package": "com.unity.test-framework.performance",
+      "relative": "Editor/Unity.PerformanceTesting.Editor.gen.csproj",
+      "sha256": {
+        "cached": "f318bd7aaa717d1c0311702858a69168a4ebb8099cc6ee37cd8d6d4aec6cd904",
+        "shared": "471e9460e45ff6c71953cea3bee69c9f536c8937beac006f961d51f2af672c08",
+        "stock": "196c57867814fa5a23043f1616f672f0d3c34021f365b15f2af1379222f62824"
+      }
+    },
+    {
+      "package": "com.unity.test-framework.performance",
+      "relative": "Runtime/Unity.PerformanceTesting.gen.csproj",
+      "sha256": {
+        "cached": "dd53e196c3e918c2eb4688a6fd91021054293bd1a315dc2fdc24c05279248f87",
+        "shared": "d397a3c3e358f0e91dce32a4ada0e3aafd15f86ea47e4707eee5315d6c4dfe6c",
+        "stock": "5baf4b9ab0ef5a2639f68bedbc1ce3c88ce6887e1f170aa11fd03c477146ae2b"
+      }
+    },
+    {
+      "package": "com.unity.timeline",
+      "relative": "Editor/Unity.Timeline.Editor.gen.csproj",
+      "sha256": {
+        "cached": "e6e72da6eedd157fbd94dab3e0f927b0510ad595ff4d0bb3e4ae4aa1ef76655d",
+        "shared": "be641f056158e7b27be447271457a8e6dd0b39ecf47c2bf5f13d1f28c235633f",
+        "stock": "e337a43503ecc45728610f85323d6e70d08281a11ffbd46912055f643dece8e4"
+      }
+    },
+    {
+      "package": "com.unity.timeline",
+      "relative": "Runtime/Unity.Timeline.gen.csproj",
+      "sha256": {
+        "cached": "828ddcfe5af10f8723cafcf5be312ed1e33ce2959c203c8b8fcde6083202bf1b",
+        "shared": "7bac0d69a7d54a8ea2f9a4c13f847fedb4979f3cf6822afae75cc2c940112bf3",
+        "stock": "bc1aeb582d566c6f8635bf8e068aea6349ae8fec34dff3b2eb47441c178530c8"
+      }
+    },
+    {
+      "package": "com.unity.toolchain.linux-x86_64-linux",
+      "relative": "Editor/Unity.Toolchain.Linux-x86_64-Linux.gen.csproj",
+      "sha256": {
+        "cached": "452a89e31a797909da53eb8a3f25bc533beee12eeab9091aadc90c47cd2b25c2",
+        "shared": "c3bc1fae0e1ec028b145d3b71b8b6f5b956cee2eaf26b2df5fc82b60a38f9d60",
+        "stock": "c0643859f30f9ad90853cda9e9cb4a303288f7e5edcd8b19f50f479da1377d71"
+      }
+    },
+    {
+      "package": "com.unity.toolchain.linux-x86_64-linux",
+      "relative": "Tests/Editor/Unity.Toolchain.Linux-x86_64-Linux.EditorTests.gen.csproj",
+      "sha256": {
+        "cached": "602d6989c8d955070f72cc419377e07f9d29e3b8642a5468fdc48d95d408bc75",
+        "shared": "9999fcf34122d3cc6aa6ac330c3814be235a09f02ffc82697ad6326650f74f39",
+        "stock": "d925205d9bb46af6d6f4fbeccfd1f39a3bb8ef0ac8917ba27db81710d76af00f"
+      }
+    }
+  ],
+  "expected_files_per_arm": 11504,
+  "identity_sha256": "0ffef412e9b4445ea07333b73ec416e0b043e7f8606ad2f107833fa487df8f72",
+  "original_attempt": 1,
+  "original_head": "da987295fc1aff5adced2d6cff5a364f926ebf0c",
+  "original_run_id": "52866024452",
+  "product_head": "42ce6ecffc23f61229542f9f89cc61e82f81008c",
+  "product_tree": "555a516fd1f8b7a0bdbae0d048439f8705e19331",
+  "root": "/home/i/.cache/tl942-route-cost-jobs-52866024452-1"
+}
