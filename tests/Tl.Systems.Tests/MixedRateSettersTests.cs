@@ -269,6 +269,40 @@ public sealed class MixedRateSettersTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void APlaybackThatEndsMidStepLeavesTheNextOnesValueInPlace(bool dense)
+    {
+        var manifest = LibraryBake.Manifest(["first", "second"], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
+        var parts = new[] { new TypedTimeline { Name = "first", Duration = 2, Tracks = { Light(0, 2, 1) } }, new TypedTimeline { Name = "second", Duration = 24, Tracks = { Light(0, 2, 2), Light(2, 24, 4) } } }.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        }).ToArray();
+        using var world = new TimelineWorld(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(Rows, 2);
+        using var store = new KindStore(world, players) { DenseEnabled = dense };
+        var lights = new Lit[Rows];
+        var glares = new Glare[Rows];
+        var seen = new List<int>();
+        for (var row = 0; row < Rows; row++)
+            for (ushort line = 1; line < 3; line++)
+            {
+                players.Start(row, line);
+                players.SetSpeed(row, line, 24);
+            }
+        for (var i = 0; i < 5; i++)
+        {
+            world.Tick(players, true);
+            new LitSystem { Lits = lights, Glares = glares }.Run(world, players, true);
+            Assert.All(lights, lit => Assert.Equal(lights[0].Amount, lit.Amount));
+            seen.Add(lights[0].Amount);
+        }
+        Assert.Equal([3, 3, 4, 4, 4], seen);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
     {
         using var game = new Game(dense, changing: false);
