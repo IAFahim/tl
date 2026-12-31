@@ -4,6 +4,38 @@ namespace Tl.Core.Tests;
 
 public sealed class DisposedTableTests
 {
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(4, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, PlaybackTable.MaxSlots)]
+    public void DisposedInstanceKeyQueriesThrowEvenWithoutKeys(int entity, int slot)
+    {
+        using var players = new PlaybackTable(4);
+        Assert.Equal(0u, players.InstanceKeyOf(entity, slot));
+        players.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => players.InstanceKeyOf(entity, slot));
+    }
+
+    [Fact]
+    public void AKeyedPlayCanBeRetiredBeforeDisposingTheTable()
+    {
+        using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "v1.tlib")));
+        using var players = new PlaybackTable(4);
+        players.Start(1, 1, 0, 77);
+        world.ApplyRequests(players);
+        Assert.Equal(1, players.SlotCountOf(1));
+        Assert.Equal(77u, players.InstanceKeyOf(1, 0));
+        Assert.Equal(0u, players.InstanceKeyOf(0, 0));
+        players.StopInstance(1, 77);
+        world.ApplyRequests(players);
+        Assert.Equal(0, players.SlotCountOf(1));
+        Assert.Equal(0u, players.InstanceKeyOf(1, 0));
+        players.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => players.InstanceKeyOf(1, 0));
+    }
+
     [Fact]
     public void ADisposedTableThrows()
     {

@@ -340,7 +340,9 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public int SlotCountOf(int entity) => Alive._counts[entity];
 
-    public uint InstanceKeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
+    public uint InstanceKeyOf(int entity, int slot) => Alive.KeyOf(entity, slot);
+
+    uint KeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
 
     internal void SetKey(int entity, int slot, uint key)
     {
@@ -588,7 +590,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         }
 
         public bool StartsPending => _table._kinds != null;
-        public uint InstanceKeyOf(int slot) => _table.InstanceKeyOf(_entity, slot);
+        public uint InstanceKeyOf(int slot) => _table.KeyOf(_entity, slot);
         public void SetInstanceKey(int slot, uint key)
         {
             if (key != 0 || HasSide(slot)) _table.SetKey(_entity, slot, key);
