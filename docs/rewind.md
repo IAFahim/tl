@@ -195,8 +195,6 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 When you go backward at tick zero of a non-looping successor, `While<T>` samples the last tick of the predecessor kept in that slot's history. In Unity the entity must still have the entry buffers and active components the predecessor requires. An instance key identifies a playback for requests. When going backward across a fresh start or an unavailable predecessor ends the last contribution, the running `While<T>` kind writes the default value.
 
-Known gap ([#982](https://github.com/IAFahim/tl/issues/982)): an `OnDemandTable` can write the default value where the engine keeps the predecessor's, for a playback that goes backward slower than 1x and stands on tick zero before its first crossing.
-
 ## What the buffer doesn't cover
 
 - Values that tl doesn't change and you don't name with `Keep`. Take a snapshot of those yourself.
