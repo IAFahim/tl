@@ -99,7 +99,7 @@ The library is the package `Tl.Testing`, from version 5.1.0 on. Add it to your t
 dotnet add package Tl.Testing
 ```
 
-xUnit, NUnit and MSTest work.
+xUnit, NUnit and MSTest work. A project that references more than one of them gets the test in each, so it runs whichever adapter you installed. With the adapters of two frameworks it runs twice.
 
 | Call | What it does |
 |---|---|

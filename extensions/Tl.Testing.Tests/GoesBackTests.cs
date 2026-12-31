@@ -249,7 +249,7 @@ public sealed class GoesBackTests
     public void TlAddsTheTestsItself()
     {
         var added = Here.GetType("Tl.Generated.Tl_Testing_Tests.EveryClipGoesBack")!;
-        var cases = (IEnumerable<object[]>)added.GetMethod("Cases")!.Invoke(null, null)!;
+        var cases = (IEnumerable<object[]>)added.GetProperty("Cases")!.GetValue(null)!;
         var names = cases.Select(static one => (string)one[0]).ToList();
         Assert.Equal(13, names.Count);
         Assert.Contains("every clip has a proof", names);
