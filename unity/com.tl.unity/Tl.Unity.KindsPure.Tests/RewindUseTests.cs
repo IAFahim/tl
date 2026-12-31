@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Tl.Unity;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
 namespace KindPure
@@ -410,6 +411,200 @@ namespace KindPure
             Assert.Less(Bytes(true) - Bytes(false), 200 * Ticks);
         }
 
+        static unsafe void Scribble(byte* bytes, int size, Random random)
+        {
+            for (var i = random.Next(6) == 0 ? size : random.Next(1, 4); i > 0; i--) bytes[random.Next(size)] = (byte)random.Next(4);
+        }
+
+        static unsafe void Mix(ref ulong hash, byte* bytes, long size)
+        {
+            for (var i = 0L; i < size; i++) hash = (hash ^ bytes[i]) * 1099511628211;
+            hash = (hash ^ (ulong)size) * 1099511628211;
+        }
+
+        abstract class Kept
+        {
+            public abstract void Keep(TlRewindBuffer buffer, EntityManager entities, Entity row);
+            public abstract void Edit(EntityManager entities, Entity row, Random random);
+            public abstract void Look(EntityManager entities, Entity row, ref ulong hash);
+        }
+
+        sealed unsafe class KeptValue<T> : Kept where T : unmanaged, IComponentData
+        {
+            public override void Keep(TlRewindBuffer buffer, EntityManager entities, Entity row)
+            {
+                if (row == Entity.Null) buffer.Keep<T>();
+                else entities.AddComponent<T>(row);
+            }
+
+            public override void Edit(EntityManager entities, Entity row, Random random)
+            {
+                var value = entities.GetComponentData<T>(row);
+                Scribble((byte*)&value, sizeof(T), random);
+                entities.SetComponentData(row, value);
+            }
+
+            public override void Look(EntityManager entities, Entity row, ref ulong hash)
+            {
+                var value = entities.GetComponentData<T>(row);
+                Mix(ref hash, (byte*)&value, sizeof(T));
+            }
+        }
+
+        sealed unsafe class KeptList<T> : Kept where T : unmanaged, IBufferElementData
+        {
+            public override void Keep(TlRewindBuffer buffer, EntityManager entities, Entity row)
+            {
+                if (row == Entity.Null) buffer.Keep<T>();
+                else entities.AddBuffer<T>(row);
+            }
+
+            public override void Edit(EntityManager entities, Entity row, Random random)
+            {
+                var list = entities.GetBuffer<T>(row);
+                var what = random.Next(12);
+                if (what == 0) list.Clear();
+                else if (what == 1) for (var i = random.Next(200); i > 0; i--) list.Add(default);
+                else if (what < 4) list.Add(default);
+                else if (what == 4 && list.Length != 0) list.RemoveAt(random.Next(list.Length));
+                else if (what == 5) list.Insert(random.Next(list.Length + 1), default);
+                if (list.Length != 0) Scribble((byte*)list.GetUnsafePtr() + (long)random.Next(list.Length) * sizeof(T), sizeof(T), random);
+            }
+
+            public override void Look(EntityManager entities, Entity row, ref ulong hash)
+            {
+                var list = entities.GetBuffer<T>(row, true);
+                Mix(ref hash, (byte*)list.GetUnsafeReadOnlyPtr(), (long)list.Length * sizeof(T));
+            }
+        }
+
+        [Test]
+        public void ValuesOfEverySizeComeBackAtEveryTick([Range(1, 6)] int seed, [Values(false, true)] bool inTurns)
+        {
+            const int Ticks = 120;
+            var random = new Random(seed);
+            using var host = new Host(1);
+            var kept = new Kept[]
+            {
+                new KeptValue<Rewind1>(), new KeptValue<Rewind3>(), new KeptValue<Rewind6>(), new KeptValue<Rewind20>(), new KeptValue<Rewind65>(), new KeptValue<Rewind68>(), new KeptValue<Rewind130>(),
+                new KeptValue<Rewind256>(), new KeptValue<Rewind300>(), new KeptValue<Rewind1030>(),
+                new KeptList<RewindItem1>(), new KeptList<RewindItem3>(), new KeptList<RewindItem6>(), new KeptList<RewindItem40>(),
+            };
+            var rows = new Entity[new[] { 2, 7, 60, 33 }[seed % 4]];
+            for (var i = 0; i < rows.Length; i++)
+            {
+                rows[i] = host.Entities.CreateEntity();
+                foreach (var part in kept) part.Keep(default, host.Entities, rows[i]);
+            }
+            var buffer = TlRewindBuffer.Create(host.Entities, 1000);
+            foreach (var part in kept) part.Keep(buffer, host.Entities, Entity.Null);
+            ulong[] Look()
+            {
+                var hashes = new ulong[kept.Length];
+                for (var k = 0; k < kept.Length; k++)
+                    foreach (var row in rows) kept[k].Look(host.Entities, row, ref hashes[k]);
+                return hashes;
+            }
+            var seen = new List<ulong[]>();
+            void Play()
+            {
+                while (seen.Count < Ticks)
+                {
+                    foreach (var row in rows)
+                    {
+                        if (inTurns) kept[seen.Count * kept.Length / Ticks].Edit(host.Entities, row, random);
+                        else if (random.Next(3) == 0) kept[random.Next(kept.Length)].Edit(host.Entities, row, random);
+                        else if (random.Next(5) == 0) kept[random.Next(3)].Edit(host.Entities, row, random);
+                        if (seed % 2 == 0 && random.Next(40) == 0)
+                        {
+                            if (host.Entities.HasComponent<RewindTeam>(row)) host.Entities.RemoveComponent<RewindTeam>(row);
+                            else host.Entities.AddComponent<RewindTeam>(row);
+                        }
+                    }
+                    host.Tick();
+                    seen.Add(Look());
+                }
+            }
+            var frame = host.Game.World.CreateSystem<RewindFrameSystem>();
+            Play();
+            for (var round = 0; round < 3; round++)
+            {
+                for (var tick = Ticks; tick > 0; tick--)
+                {
+                    if (round != 0) frame.Update(host.Game.World.Unmanaged);
+                    Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                    Assert.AreEqual(seen[tick - 1], Look(), "back to tick " + tick);
+                }
+                for (var i = 0; i < 40; i++)
+                {
+                    var tick = random.Next(1, Ticks + 1);
+                    if (round != 0) frame.Update(host.Game.World.Unmanaged);
+                    if (random.Next(4) == 0) buffer.Return(host.Entities);
+                    Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                    Assert.AreEqual(seen[tick - 1], Look(), "tick " + tick);
+                }
+                var from = random.Next(20, Ticks - 20);
+                buffer.Rewind(host.Entities, from);
+                Assert.AreEqual(seen[from - 1], Look(), "played on from tick " + from);
+                seen.RemoveRange(from, Ticks - from);
+                Play();
+            }
+        }
+
+        [Test]
+        public unsafe void AListOfMillionsComesBack()
+        {
+            const int Length = 3_000_000;
+            using var host = new Host(1);
+            var row = host.Entities.CreateEntity(typeof(RewindItem1));
+            var buffer = TlRewindBuffer.Create(host.Entities, 100).Keep<RewindItem1>();
+            var list = host.Entities.GetBuffer<RewindItem1>(row);
+            list.ResizeUninitialized(Length);
+            UnsafeUtility.MemClear(list.GetUnsafePtr(), Length);
+            host.Tick();
+            for (byte t = 1; t <= 6; t++)
+            {
+                list = host.Entities.GetBuffer<RewindItem1>(row);
+                if (t != 3) list[t] = new RewindItem1 { V = t };
+                if (t != 2) list[Length - t] = new RewindItem1 { V = t };
+                host.Tick();
+            }
+            for (var t = 6; t >= 0; t--)
+            {
+                Assert.IsTrue(buffer.GoTo(host.Entities, t + 1));
+                list = host.Entities.GetBuffer<RewindItem1>(row, true);
+                Assert.AreEqual(Length, list.Length);
+                for (var i = 1; i <= 6; i++)
+                {
+                    Assert.AreEqual(i <= t && i != 3 ? i : 0, list[i].V, "front " + i + " at " + t);
+                    Assert.AreEqual(i <= t && i != 2 ? i : 0, list[Length - i].V, "back " + i + " at " + t);
+                }
+            }
+        }
+
+        [Test]
+        public unsafe void AFieldThatChangesCostsItselfAndNotItsWholeComponent()
+        {
+            const int Ticks = 1000, Rows = 100;
+            using var host = new Host(1);
+            var rows = new Entity[Rows];
+            for (var i = 0; i < Rows; i++) rows[i] = host.Entities.CreateEntity(typeof(Rewind256));
+            var buffer = TlRewindBuffer.Create(host.Entities, 2 * Ticks).Keep<Rewind256>();
+            host.Tick();
+            var before = buffer.NativeBytes;
+            for (var t = 1; t <= Ticks; t++)
+            {
+                foreach (var row in rows)
+                {
+                    var value = host.Entities.GetComponentData<Rewind256>(row);
+                    value.V[7] = t;
+                    host.Entities.SetComponentData(row, value);
+                }
+                host.Tick();
+            }
+            Assert.Less(buffer.NativeBytes - before, 32L * Ticks * Rows);
+        }
+
         [Test]
         public void ADestroyedGroupComesBackWhole()
         {
@@ -686,6 +881,27 @@ namespace KindPure
             }
         }
     }
+
+    [DisableAutoCreation]
+    public partial struct RewindFrameSystem : ISystem
+    {
+        public void OnUpdate(ref SystemState state) { }
+    }
+
+    public struct Rewind1 : IComponentData { public byte V; }
+    public unsafe struct Rewind3 : IComponentData { public fixed byte V[3]; }
+    public unsafe struct Rewind6 : IComponentData { public fixed short V[3]; }
+    public unsafe struct Rewind20 : IComponentData { public fixed int V[5]; }
+    public unsafe struct Rewind65 : IComponentData { public fixed byte V[65]; }
+    public unsafe struct Rewind68 : IComponentData { public fixed int V[17]; }
+    public unsafe struct Rewind130 : IComponentData { public fixed short V[65]; }
+    public unsafe struct Rewind256 : IComponentData { public fixed int V[64]; }
+    public unsafe struct Rewind300 : IComponentData { public fixed int V[75]; }
+    public unsafe struct Rewind1030 : IComponentData { public fixed short V[515]; }
+    public struct RewindItem1 : IBufferElementData { public byte V; }
+    public unsafe struct RewindItem3 : IBufferElementData { public fixed byte V[3]; }
+    public unsafe struct RewindItem6 : IBufferElementData { public fixed short V[3]; }
+    public unsafe struct RewindItem40 : IBufferElementData { public fixed int V[10]; }
 
     public struct RewindTrail : IBufferElementData
     {

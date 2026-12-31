@@ -88,16 +88,7 @@ namespace Tl.Unity
     internal static unsafe class RewindBytes
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool Same(byte* a, byte* b, int size)
-        {
-            if ((size & 3) != 0 || size > 64) return UnsafeUtility.MemCmp(a, b, size) == 0;
-            var differs = 0u;
-            for (var i = 0; i < size; i += 4) differs |= *(uint*)(a + i) ^ *(uint*)(b + i);
-            return differs == 0;
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static void Copy(byte* to, byte* from, int size)
+        static void Copy(byte* to, byte* from, int size)
         {
             if ((size & 3) != 0 || size > 64)
             {
@@ -107,21 +98,294 @@ namespace Tl.Unity
             for (var i = 0; i < size; i += 4) *(uint*)(to + i) = *(uint*)(from + i);
         }
 
-        internal static RewindRows Differ(byte* live, byte* shadow, int size, RewindRows rows, int* index)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static ulong Differ(byte* a, byte* b, int count, int shift, int bytes)
         {
-            if (index == null && UnsafeUtility.MemCmp(live, shadow, (long)rows.Length * size) == 0) return default;
-            var differs = default(RewindRows);
-            while (rows.Next(out var row))
-                if (!Same(live + (long)(index == null ? row : index[row]) * size, shadow + (long)row * size, size)) differs |= RewindRows.One(row);
+            var differs = 0ul;
+            var i = 0;
+            if (shift == 2)
+            {
+                for (; i + 2 <= count; i += 2)
+                {
+                    var both = *(ulong*)(a + i * 4) ^ *(ulong*)(b + i * 4);
+                    if (both != 0) differs |= ((uint)both != 0 ? 1ul : 0ul) << i | (both >> 32 != 0 ? 2ul : 0ul) << i;
+                }
+                if (i < count) differs |= *(uint*)(a + i * 4) != *(uint*)(b + i * 4) ? 1ul << i : 0ul;
+            }
+            else if (shift == 1) for (; i < count; i++) differs |= *(ushort*)(a + i * 2) != *(ushort*)(b + i * 2) ? 1ul << i : 0ul;
+            else if (shift == 0) for (; i < count; i++) differs |= a[i] != b[i] ? 1ul << i : 0ul;
+            else for (; i < count; i++) differs |= UnsafeUtility.MemCmp(a + ((long)i << shift), b + ((long)i << shift), math.min(1 << shift, bytes - (i << shift))) != 0 ? 1ul << i : 0ul;
             return differs;
         }
 
-        internal static int Alike(byte* a, byte* b, int count, int size)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static byte* Pack(byte* to, byte* from, ulong units, int shift, int bytes)
         {
-            long at = 0, end = (long)count * size;
-            while (at + 8 <= end && *(ulong*)(a + at) == *(ulong*)(b + at)) at += 8;
-            while (at < end && a[at] == b[at]) at++;
-            return (int)(at / size);
+            if (shift == 2)
+            {
+                for (; units != 0; units &= units - 1, to += 4) *(uint*)to = ((uint*)from)[math.tzcnt(units)];
+                return to;
+            }
+            for (; units != 0; units &= units - 1, to += 1 << shift)
+            {
+                var at = math.tzcnt(units) << shift;
+                UnsafeUtility.MemCpy(to, from + at, math.min(1 << shift, bytes - at));
+            }
+            return to;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static void Unpack(byte* to, byte* from, ulong units, ulong take, int shift, int bytes)
+        {
+            if (shift == 2)
+            {
+                if (take == units) for (; units != 0; units &= units - 1, from += 4) ((uint*)to)[math.tzcnt(units)] = *(uint*)from;
+                else
+                    for (; take != 0; take &= take - 1)
+                    {
+                        var unit = math.tzcnt(take);
+                        ((uint*)to)[unit] = ((uint*)from)[math.countbits(units & (1ul << unit) - 1ul)];
+                    }
+                return;
+            }
+            for (; take != 0; take &= take - 1)
+            {
+                var unit = math.tzcnt(take);
+                UnsafeUtility.MemCpy(to + (unit << shift), from + (math.countbits(units & (1ul << unit) - 1ul) << shift), math.min(1 << shift, bytes - (unit << shift)));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static void SetMask(byte* masks, int at, int bytes, ulong mask)
+        {
+            if (bytes == 1) masks[at] = (byte)mask;
+            else if (bytes == 2) ((ushort*)masks)[at] = (ushort)mask;
+            else if (bytes >= 4) ((uint*)masks)[at * bytes >> 2] = (uint)mask;
+            if (bytes == 8) ((uint*)masks)[at * 2 + 1] = (uint)(mask >> 32);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static ulong MaskAt(byte* masks, int at, int bytes)
+            => bytes == 0 ? 1ul : bytes == 1 ? masks[at] : bytes == 2 ? ((ushort*)masks)[at] : bytes == 4 ? ((uint*)masks)[at] : ((uint*)masks)[at * 2] | (ulong)((uint*)masks)[at * 2 + 1] << 32;
+
+        internal static void Record(RewindWorld* world, RewindBlock* block, RewindTrack* track, in RewindUnits units, byte* live, int* index, RewindRows rows, RewindRows fresh, int tick, bool keeps, bool only, ulong* differs)
+        {
+            var size = units.Size;
+            if (index == null && UnsafeUtility.MemCmp(live, track->Shadow, (long)rows.Length * size) == 0) return;
+            var changed = default(RewindRows);
+            var rest = rows;
+            while (rest.Next(out var row))
+            {
+                differs[row] = Differ(live + (long)(index == null ? row : index[row]) * size, track->Shadow + (long)row * size, units.Count, units.Shift, size);
+                if (differs[row] != 0) changed |= RewindRows.One(row);
+            }
+            if (changed.None) return;
+            var record = changed.Without(fresh);
+            if (keeps && !record.None)
+            {
+                var whole = only && track->Since > (long)RewindWorld.KeyAfter * rows.Count * size;
+                if (whole)
+                {
+                    (record, track->Since) = (rows.Without(fresh), 0);
+                    rest = record;
+                    while (rest.Next(out var row)) differs[row] = units.All;
+                }
+                var count = 0;
+                rest = record;
+                while (rest.Next(out var row)) count += math.countbits(differs[row]);
+                int head = RewindRows.BytesOf(block->Rows), heads = head + units.MasksOf(record.Count);
+                var masks = world->Write(block, track, tick, heads + (count << units.Shift));
+                record.Save(masks, block->Rows);
+                var values = masks + heads;
+                masks += head;
+                for (var i = 0; record.Next(out var row); i++)
+                {
+                    SetMask(masks, i, units.MaskBytes, differs[row]);
+                    values = Pack(values, track->Shadow + (long)row * size, differs[row], units.Shift, size);
+                }
+            }
+            while (changed.Next(out var row)) Copy(track->Shadow + (long)row * size, live + (long)(index == null ? row : index[row]) * size, size);
+        }
+
+        internal static bool Touched(RewindBlock* block, RewindTrack* track, RewindPage* page, int from, int to, RewindRows rows, int* index)
+        {
+            ref var marks = ref track->Values;
+            int first = marks.After(math.min(from, to)), end = marks.After(math.max(from, to));
+            if (index == null) return first < end;
+            for (; first < end; first++)
+                if (!(RewindRows.Load(RewindPage.Find(ref page, marks.At(first)->Place), block->Rows) & rows).None) return true;
+            return false;
+        }
+
+        static RewindRows Between(in RewindMarks<RewindOldValues> marks, int from, int to, RewindPage* page, int held, RewindRows rows, RewindRows all)
+        {
+            var at = marks.After(from);
+            if (to - at > RewindWorld.Scan) return rows;
+            for (; at < to && all != rows; at++) all |= RewindRows.Load(RewindPage.Find(ref page, marks.At(at)->Place), held) & rows;
+            return all;
+        }
+
+        internal static void Columns(RewindBlock* block, RewindTrack* track, RewindPage* page, in RewindUnits units, int from, int to, RewindRows rows, RewindRows all, byte* into, int* index, ulong* done)
+        {
+            ref var marks = ref track->Values;
+            int at = marks.After(to), end = marks.Count, size = units.Size, head = RewindRows.BytesOf(block->Rows);
+            if (from < to) all = Between(in marks, from, at, page, block->Rows, rows, all);
+            else if (all.None) end = marks.After(from);
+            if (at == end && all.None) return;
+            UnsafeUtility.MemClear(done, (long)rows.Length * sizeof(ulong));
+            for (var left = rows; at < end && !left.None; at++)
+            {
+                var masks = RewindPage.Find(ref page, marks.At(at)->Place);
+                var held = RewindRows.Load(masks, block->Rows);
+                if ((held & left).None) continue;
+                masks += head;
+                var values = masks + units.MasksOf(held.Count);
+                for (var i = 0; held.Next(out var row); i++)
+                {
+                    var mask = MaskAt(masks, i, units.MaskBytes);
+                    var take = left.Has(row) ? mask & ~done[row] : 0ul;
+                    if (take != 0)
+                    {
+                        var shown = into + (long)(index == null ? row : index[row]) * size;
+                        if (take == units.All) Copy(shown, values, size);
+                        else Unpack(shown, values, mask, take, units.Shift, size);
+                        done[row] |= take;
+                        if (done[row] == units.All) left = left.Without(RewindRows.One(row));
+                    }
+                    values += (long)math.countbits(mask) << units.Shift;
+                }
+            }
+            if (into == track->Shadow) return;
+            while (all.Next(out var row))
+            {
+                byte* shown = into + (long)(index == null ? row : index[row]) * size, now = track->Shadow + (long)row * size;
+                if (done[row] == 0) Copy(shown, now, size);
+                else Unpack(shown, now, ~0ul, units.All & ~done[row], units.Shift, size);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static uint Bits(int from, int to) => from >= 32 || to <= from ? 0u : (to >= 32 ? ~0u : (1u << to) - 1u) & ~0u << from;
+
+        static uint Changed(byte* old, byte* now, int word, int length, int alike, int shift)
+        {
+            int first = word << 5, same = math.clamp(alike - first, 0, 32);
+            var at = (long)first << shift;
+            return Bits(same, length - first) | (uint)Differ(old + at, now + at, same, shift, int.MaxValue);
+        }
+
+        internal static int Old(byte* into, in RewindUnits units, byte* old, int length, byte* now, int count, bool whole)
+        {
+            int shift = math.min(2, units.Shift), parts = units.Size >> shift, held = length * parts, alike = math.min(length, count) * parts, words = held + 31 >> 5, first = 0;
+            var head = new RewindOld { Length = length };
+            if (!whole)
+            {
+                while (first < words && Changed(old, now, first, held, alike, shift) == 0) first++;
+                while (first < words && Changed(old, now, words - 1, held, alike, shift) == 0) words--;
+                words -= first;
+                whole = first >= RewindOld.All || words >= RewindOld.All;
+                if (!whole) (head.First, head.Words) = (words == 0 ? (ushort)0 : (ushort)first, (ushort)words);
+            }
+            if (whole)
+            {
+                head.Words = RewindOld.All;
+                if (into != null)
+                {
+                    *(RewindOld*)into = head;
+                    UnsafeUtility.MemCpy(into + sizeof(RewindOld), old, (long)held << shift);
+                }
+                return sizeof(RewindOld) + (held << shift) + 3 & ~3;
+            }
+            var values = sizeof(RewindOld) + words * sizeof(uint);
+            if (into != null) *(RewindOld*)into = head;
+            for (var i = 0; i < words; i++)
+            {
+                var mask = Changed(old, now, first + i, held, alike, shift);
+                if (into != null)
+                {
+                    ((uint*)(into + sizeof(RewindOld)))[i] = mask;
+                    Pack(into + values, old + ((long)(first + i) << 5 + shift), mask, shift, int.MaxValue);
+                }
+                values += math.countbits(mask) << shift;
+            }
+            return values + 3 & ~3;
+        }
+
+        internal static void Buffers<T>(RewindBlock* block, RewindTrack* track, RewindPage* page, in RewindUnits units, int from, int to, RewindRows rows, RewindRows all, ref T into) where T : unmanaged, IRewindBuffers
+        {
+            ref var marks = ref track->Values;
+            int at = marks.After(to), end = marks.Count, shift = math.min(2, units.Shift), parts = units.Size >> shift, head = RewindRows.BytesOf(block->Rows);
+            if (from < to) all = Between(in marks, from, at, page, block->Rows, rows, all);
+            else if (all.None) end = marks.After(from);
+            if (at == end && all.None) return;
+            var missing = stackalloc int[RewindWorld.Room];
+            var done = stackalloc uint*[RewindWorld.Room];
+            RewindRows left = rows, untouched = rows;
+            for (; at < end && !left.None; at++)
+            {
+                var data = RewindPage.Find(ref page, marks.At(at)->Place);
+                var held = RewindRows.Load(data, block->Rows);
+                if ((held & left).None) continue;
+                data += head;
+                while (held.Next(out var row))
+                {
+                    var old = (RewindOld*)data;
+                    data += sizeof(RewindOld);
+                    var bit = RewindRows.One(row);
+                    var wanted = left.Has(row);
+                    if (wanted && untouched.Has(row))
+                    {
+                        untouched = untouched.Without(bit);
+                        into.Resize(row, old->Length);
+                        missing[row] = old->Length * parts;
+                        var bytes = (long)(missing[row] + 31 >> 5) * sizeof(uint);
+                        done[row] = (uint*)UnsafeUtility.Malloc(math.max(4, bytes), 4, Allocator.Temp);
+                        UnsafeUtility.MemClear(done[row], bytes);
+                    }
+                    var whole = old->Words == RewindOld.All;
+                    int first = whole ? 0 : old->First, words = whole ? old->Length * parts + 31 >> 5 : old->Words, length = wanted ? into.Length(row) * parts : 0;
+                    var masks = (uint*)data;
+                    if (!whole) data += (long)words * sizeof(uint);
+                    var start = data;
+                    for (var i = 0; i < words; i++)
+                    {
+                        var mask = whole ? Bits(0, old->Length * parts - (i << 5)) : masks[i];
+                        var word = first + i;
+                        if (word << 5 < length)
+                        {
+                            var take = mask & ~done[row][word] & Bits(0, length - (word << 5));
+                            if (take != 0)
+                            {
+                                Unpack(into.At(row) + ((long)word << 5 + shift), data, mask, take, shift, int.MaxValue);
+                                done[row][word] |= take;
+                                missing[row] -= math.countbits(take);
+                            }
+                        }
+                        data += (long)math.countbits(mask) << shift;
+                    }
+                    data = start + (data - start + 3 & ~3L);
+                    if (wanted && missing[row] == 0) left = left.Without(bit);
+                }
+            }
+            if (into.Shadow) return;
+            all &= left;
+            while (all.Next(out var row))
+            {
+                var now = track->Shadow + (long)row * track->Room * units.Size;
+                if (untouched.Has(row))
+                {
+                    var length = track->Lengths == null ? 0 : track->Lengths[row];
+                    into.Resize(row, length);
+                    if (length != 0) UnsafeUtility.MemCpy(into.At(row), now, (long)length * units.Size);
+                    continue;
+                }
+                var held = into.Length(row) * parts;
+                for (var word = 0; word << 5 < held; word++)
+                {
+                    var place = (long)word << 5 + shift;
+                    Unpack(into.At(row) + place, now + place, ~0ul, Bits(0, held - (word << 5)) & ~done[row][word], shift, int.MaxValue);
+                }
+            }
         }
 
         internal static RewindRows Spread(v128 bits, RewindRows rows, int* index)
@@ -133,87 +397,27 @@ namespace Tl.Unity
             return on;
         }
 
-        internal static RewindRows Found(in RewindMarks marks, int tick, RewindRows rows)
-        {
-            var found = default(RewindRows);
-            for (var i = marks.After(tick); i < marks.Count; i++)
-            {
-                found |= marks.At(i)->Rows & rows;
-                if (found == rows) break;
-            }
-            return found;
-        }
-
-        internal static RewindRows Then(in RewindMarks marks, int tick, RewindRows now)
+        internal static RewindRows Then(in RewindMarks<RewindOldRows> marks, int tick, RewindRows now)
         {
             var at = marks.After(tick);
             return at < marks.Count ? marks.At(at)->Rows : now;
-        }
-
-        internal static void Columns(RewindTrack* track, int tick, RewindRows rows, int size, byte* to, int* index)
-        {
-            ref var marks = ref track->Values;
-            for (var i = marks.After(tick); i < marks.Count && !rows.None; i++)
-            {
-                var mark = marks.At(i);
-                var take = mark->Rows & rows;
-                if (take.None) continue;
-                rows = rows.Without(take);
-                var whole = take == mark->Rows;
-                for (var n = 0; take.Next(out var row); n++)
-                    Copy(to + (long)(index == null ? row : index[row]) * size, mark->Data + (long)(whole ? n : mark->Rows.Before(row)) * size, size);
-            }
-            if (to == track->Shadow) return;
-            while (rows.Next(out var row)) Copy(to + (long)(index == null ? row : index[row]) * size, track->Shadow + (long)row * size, size);
-        }
-
-        internal static void Buffers<T>(RewindTrack* track, int tick, RewindRows rows, int size, ref T to) where T : unmanaged, IRewindBuffers
-        {
-            ref var marks = ref track->Values;
-            var missing = stackalloc int[RewindWorld.Room];
-            var untouched = rows;
-            for (var i = marks.After(tick); i < marks.Count && !rows.None; i++)
-            {
-                var mark = marks.At(i);
-                if ((mark->Rows & rows).None) continue;
-                var olds = (RewindOld*)mark->Data;
-                var from = mark->Data + (long)mark->Rows.Count * sizeof(RewindOld);
-                var all = mark->Rows;
-                for (; all.Next(out var row); from += (long)(olds->Length - olds->Kept) * size, olds++)
-                {
-                    if (!rows.Has(row)) continue;
-                    if (untouched.Has(row))
-                    {
-                        untouched = untouched.Without(RewindRows.One(row));
-                        to.Resize(row, missing[row] = olds->Length);
-                    }
-                    if (missing[row] > olds->Kept)
-                    {
-                        to.Write(row, olds->Kept, missing[row] - olds->Kept, from, size);
-                        missing[row] = olds->Kept;
-                    }
-                    if (missing[row] == 0) rows = rows.Without(RewindRows.One(row));
-                }
-            }
-            if (to.Shadow) return;
-            while (rows.Next(out var row))
-            {
-                if (untouched.Has(row)) to.Resize(row, missing[row] = track->Lengths == null ? 0 : track->Lengths[row]);
-                if (missing[row] != 0) to.Write(row, 0, missing[row], track->Shadow + (long)row * track->Room * size, size);
-            }
         }
     }
 
     internal struct RewindOld
     {
-        internal int Length, Kept;
+        internal const ushort All = ushort.MaxValue;
+
+        internal int Length;
+        internal ushort First, Words;
     }
 
     internal unsafe interface IRewindBuffers
     {
         bool Shadow { get; }
+        int Length(int row);
         void Resize(int row, int length);
-        void Write(int row, int first, int count, byte* from, int size);
+        byte* At(int row);
     }
 
     internal unsafe struct RewindChunkBuffers : IRewindBuffers
@@ -223,22 +427,25 @@ namespace Tl.Unity
 
         public readonly bool Shadow => false;
 
+        public int Length(int row) => Into.GetBufferLength(Index == null ? row : Index[row]);
+
         public void Resize(int row, int length) => Into.ResizeUninitialized(Index == null ? row : Index[row], length);
 
-        public void Write(int row, int first, int count, byte* from, int size)
-            => UnsafeUtility.MemCpy((byte*)Into.GetUnsafePtr(Index == null ? row : Index[row]) + (long)first * size, from, (long)count * size);
+        public byte* At(int row) => (byte*)Into.GetUnsafePtr(Index == null ? row : Index[row]);
     }
 
     internal unsafe struct RewindShadowBuffers : IRewindBuffers
     {
         [NativeDisableUnsafePtrRestriction] internal RewindTrack* Track;
+        internal int Size;
 
         public readonly bool Shadow => true;
 
+        public int Length(int row) => Track->Lengths[row];
+
         public void Resize(int row, int length) => Track->Lengths[row] = length;
 
-        public void Write(int row, int first, int count, byte* from, int size)
-            => UnsafeUtility.MemCpy(Track->Shadow + ((long)row * Track->Room + first) * size, from, (long)count * size);
+        public byte* At(int row) => Track->Shadow + (long)row * Track->Room * Size;
     }
 
     [BurstCompile]
@@ -317,9 +524,10 @@ namespace Tl.Unity
             var block = World->Blocks[at];
             if (block == null || block->Used.None) return;
             World->Age(block);
+            var differs = stackalloc ulong[RewindWorld.Room];
             if (RewindGroups.Stands(block, in Storage))
             {
-                Record(block, block->Chunk, block->Live, null, true);
+                Record(block, block->Chunk, block->Live, null, true, differs);
                 block->Seen = Version - 1;
                 return;
             }
@@ -335,15 +543,15 @@ namespace Tl.Unity
                 if (!groups.Chunk.Has(ref DestroyedHandle)) alive |= groups.Rows;
                 if (groups.Chunk.Has(ref DisabledHandle)) off |= groups.Rows;
                 single = groups.Rows;
-                Record(block, groups.Chunk, groups.Rows, groups.Straight ? null : index, single == groups.Live, true);
+                Record(block, groups.Chunk, groups.Rows, groups.Straight ? null : index, single == groups.Live, differs, true);
             }
             groups.Keep(block, Version);
             block->Live = groups.Live;
             off = block->Off.Without(alive) | off & alive;
             if (Keeps)
             {
-                if (alive != block->Is) block->Lived.Add(World, new RewindMark { Tick = Tick, Rows = block->Is });
-                if (off != block->Off) block->Hidden.Add(World, new RewindMark { Tick = Tick, Rows = block->Off });
+                if (alive != block->Is) block->Lived.Add(World, new RewindOldRows { Tick = Tick, Rows = block->Is });
+                if (off != block->Off) block->Hidden.Add(World, new RewindOldRows { Tick = Tick, Rows = block->Off });
             }
             var ended = block->Is.Without(alive);
             while (ended.Next(out var row)) block->Ended[row] = Tick;
@@ -364,7 +572,7 @@ namespace Tl.Unity
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         bool Holds(ArchetypeChunk chunk, int type) => chunk.Has(ref *Handle(type));
 
-        void Record(RewindBlock* block, ArchetypeChunk chunk, RewindRows rows, int* index, bool only, bool always = false)
+        void Record(RewindBlock* block, ArchetypeChunk chunk, RewindRows rows, int* index, bool only, ulong* differs, bool always = false)
         {
             var fresh = block->New & rows;
             for (var i = 0; i < block->Tracks; i++)
@@ -379,12 +587,12 @@ namespace Tl.Unity
                     var owned = track->Has.With(rows, has);
                     if (owned != track->Has)
                     {
-                        if (Keeps) track->Owned.Add(World, new RewindMark { Tick = Tick, Rows = track->Has });
+                        if (Keeps) track->Owned.Add(World, new RewindOldRows { Tick = Tick, Rows = track->Has });
                         track->Has = owned;
                     }
                     if (!has)
                     {
-                        if (type.Shape == RewindShape.Buffer && track->Lengths != null) Lose(block, track, rows, fresh, type.Size);
+                        if (type.Shape == RewindShape.Buffer && track->Lengths != null) Lose(block, track, rows, fresh, in type.Units);
                         continue;
                     }
                 }
@@ -394,7 +602,7 @@ namespace Tl.Unity
                     var on = track->On.Without(rows) | RewindBytes.Spread(chunk.GetEnableableBits(ref *handle), rows, index);
                     if (on != track->On)
                     {
-                        if (Keeps) track->Switched.Add(World, new RewindMark { Tick = Tick, Rows = track->On });
+                        if (Keeps) track->Switched.Add(World, new RewindOldRows { Tick = Tick, Rows = track->On });
                         track->On = on;
                     }
                 }
@@ -402,60 +610,51 @@ namespace Tl.Unity
                 if (type.Shape == RewindShape.Buffer)
                 {
                     var buffers = chunk.GetUntypedBufferAccessor(ref *handle);
-                    Buffers(block, track, ref buffers, rows, fresh, index, type.Size, only);
+                    Buffers(block, track, ref buffers, rows, fresh, index, in type.Units, only);
                     continue;
                 }
                 var live = (byte*)NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(chunk.GetDynamicComponentDataArrayReinterpret<byte>(ref *handle, type.Size));
-                var changed = RewindBytes.Differ(live, track->Shadow, type.Size, rows, index);
-                if (changed.None) continue;
-                var record = changed.Without(fresh);
-                if (Keeps && !record.None)
-                {
-                    if (only && track->Since > RewindWorld.KeyAfter * rows.Count * type.Size) (record, track->Since) = (rows.Without(fresh), 0);
-                    var count = record.Count;
-                    var data = World->Write(block, Tick, count * type.Size);
-                    track->Since += count * type.Size + sizeof(RewindMark);
-                    track->Values.Add(World, new RewindMark { Tick = Tick, Rows = record, Data = data });
-                    for (; record.Next(out var row); data += type.Size) RewindBytes.Copy(data, track->Shadow + (long)row * type.Size, type.Size);
-                }
-                while (changed.Next(out var row)) RewindBytes.Copy(track->Shadow + (long)row * type.Size, live + (long)(index == null ? row : index[row]) * type.Size, type.Size);
+                RewindBytes.Record(World, block, track, in type.Units, live, index, rows, fresh, Tick, Keeps, only, differs);
             }
         }
 
-        void Lose(RewindBlock* block, RewindTrack* track, RewindRows rows, RewindRows fresh, int size)
+        void Lose(RewindBlock* block, RewindTrack* track, RewindRows rows, RewindRows fresh, in RewindUnits units)
         {
             var changed = default(RewindRows);
             while (rows.Next(out var row)) if (track->Lengths[row] != 0) changed |= RewindRows.One(row);
             if (changed.None) return;
-            Old(block, track, changed.Without(fresh), size, null);
+            var nothing = default(UnsafeUntypedBufferAccessor);
+            Old(block, track, changed.Without(fresh), in units, ref nothing, null, true);
             while (changed.Next(out var row)) track->Lengths[row] = 0;
         }
 
-        void Old(RewindBlock* block, RewindTrack* track, RewindRows record, int size, int* kept)
+        void Old(RewindBlock* block, RewindTrack* track, RewindRows record, in RewindUnits units, ref UnsafeUntypedBufferAccessor live, int* index, bool whole)
         {
             if (!Keeps || record.None) return;
-            var bytes = record.Count * sizeof(RewindOld);
-            var rows = record;
-            while (rows.Next(out var row)) bytes += ((track->Lengths == null ? 0 : track->Lengths[row]) - (kept == null ? 0 : kept[row])) * size;
-            var data = World->Write(block, Tick, bytes);
-            track->Since += bytes + sizeof(RewindMark);
-            track->Values.Add(World, new RewindMark { Tick = Tick, Rows = record, Data = data });
-            var olds = (RewindOld*)data;
-            data += record.Count * sizeof(RewindOld);
-            for (; record.Next(out var row); olds++)
+            int head = RewindRows.BytesOf(block->Rows), bytes = head;
+            var into = (byte*)null;
+            for (var pass = 0; pass < 2; pass++)
             {
-                *olds = new RewindOld { Length = track->Lengths == null ? 0 : track->Lengths[row], Kept = kept == null ? 0 : kept[row] };
-                var tail = (long)(olds->Length - olds->Kept) * size;
-                if (tail == 0) continue;
-                UnsafeUtility.MemCpy(data, track->Shadow + ((long)row * track->Room + olds->Kept) * size, tail);
-                data += tail;
+                var rows = record;
+                while (rows.Next(out var row))
+                {
+                    var at = index == null ? row : index[row];
+                    int length = track->Lengths == null ? 0 : track->Lengths[row], count = whole ? 0 : live.GetBufferLength(at);
+                    var part = RewindBytes.Old(into, in units, track->Shadow + (long)row * track->Room * units.Size, length, count == 0 ? null : (byte*)live.GetUnsafeReadOnlyPtr(at), count, whole);
+                    if (into == null) bytes += part;
+                    else into += part;
+                }
+                if (into != null) return;
+                into = World->Write(block, track, Tick, bytes);
+                record.Save(into, block->Rows);
+                into += head;
             }
         }
 
-        void Buffers(RewindBlock* block, RewindTrack* track, ref UnsafeUntypedBufferAccessor live, RewindRows rows, RewindRows fresh, int* index, int size, bool only)
+        void Buffers(RewindBlock* block, RewindTrack* track, ref UnsafeUntypedBufferAccessor live, RewindRows rows, RewindRows fresh, int* index, in RewindUnits units, bool only)
         {
             var changed = default(RewindRows);
-            var kept = stackalloc int[RewindWorld.Room];
+            var size = units.Size;
             int most = 0, held = 0;
             var rest = rows;
             while (rest.Next(out var row))
@@ -464,18 +663,15 @@ namespace Tl.Unity
                 var length = live.GetBufferLength(at);
                 var old = track->Lengths == null ? 0 : track->Lengths[row];
                 held += old;
-                var now = length == 0 ? null : (byte*)live.GetUnsafeReadOnlyPtr(at);
-                var then = track->Shadow + (long)row * track->Room * size;
-                if (length == old && (length == 0 || UnsafeUtility.MemCmp(now, then, (long)length * size) == 0)) continue;
-                kept[row] = RewindBytes.Alike(now, then, math.min(length, old), size);
+                if (length == old && (length == 0 || UnsafeUtility.MemCmp(live.GetUnsafeReadOnlyPtr(at), track->Shadow + (long)row * track->Room * size, (long)length * size) == 0)) continue;
                 changed |= RewindRows.One(row);
                 most = math.max(most, length);
             }
             if (changed.None) return;
             var record = changed.Without(fresh);
-            var whole = only && !record.None && track->Since > RewindWorld.KeyAfter * (held * size + rows.Count * sizeof(RewindOld));
+            var whole = only && !record.None && track->Since > RewindWorld.KeyAfter * ((long)held * size + rows.Count * sizeof(RewindOld));
             if (whole) (record, track->Since) = (rows.Without(fresh), 0);
-            Old(block, track, record, size, whole ? null : kept);
+            Old(block, track, record, in units, ref live, index, whole);
             if (track->Lengths == null) track->Lengths = (int*)World->Take((long)block->Rows * sizeof(int));
             if (most > track->Room)
             {
@@ -491,11 +687,11 @@ namespace Tl.Unity
             {
                 var at = index == null ? row : index[row];
                 var length = track->Lengths[row] = live.GetBufferLength(at);
-                var same = kept[row];
-                if (length != same) UnsafeUtility.MemCpy(track->Shadow + ((long)row * track->Room + same) * size, (byte*)live.GetUnsafeReadOnlyPtr(at) + (long)same * size, (long)(length - same) * size);
+                if (length != 0) UnsafeUtility.MemCpy(track->Shadow + (long)row * track->Room * size, live.GetUnsafeReadOnlyPtr(at), (long)length * size);
             }
         }
     }
+
     [BurstCompile]
     internal unsafe struct RewindFrameJob : IJob
     {
@@ -667,20 +863,22 @@ namespace Tl.Unity
         {
             var block = World->Blocks[at];
             if (block == null || block->Used.None) return;
+            var done = stackalloc ulong[RewindWorld.Room];
             if (RewindGroups.Stands(block, in Storage))
             {
                 if (Last && block->Alone) return;
-                Land(block, block->Chunk, block->Live, null, block->Alone);
+                Land(block, block->Chunk, block->Live, null, block->Alone, done);
                 return;
             }
             var chunks = stackalloc ArchetypeChunk[RewindWorld.Room];
             var index = stackalloc int[RewindWorld.Room];
             var groups = new RewindGroups(block, in Storage, chunks, index);
-            while (groups.Next()) Land(block, groups.Chunk, groups.Rows, groups.Straight ? null : index, false);
+            while (groups.Next()) Land(block, groups.Chunk, groups.Rows, groups.Straight ? null : index, false, done);
         }
 
-        void Land(RewindBlock* block, ArchetypeChunk chunk, RewindRows rows, int* index, bool alone)
+        void Land(RewindBlock* block, ArchetypeChunk chunk, RewindRows rows, int* index, bool alone, ulong* done)
         {
+            var page = block->PageAfter(math.min(From, To));
             for (var i = 0; i < block->Tracks; i++)
             {
                 var track = block->Track + i;
@@ -700,15 +898,15 @@ namespace Tl.Unity
                     while (turn.Next(out var row)) chunk.SetComponentEnabled(ref *handle, index == null ? row : index[row], on.Has(row));
                 }
                 if (type.Size == 0 || Last) continue;
-                var found = World->Looking && chunk.DidChange(ref *handle, World->Landed) ? rows : RewindBytes.Found(in track->Values, math.min(From, To), rows) | RewindBytes.Then(in track->Owned, To, track->Has).Without(RewindBytes.Then(in track->Owned, From, track->Has)) & rows;
-                if (found.None) continue;
+                var all = World->Looking && chunk.DidChange(ref *handle, World->Landed) ? rows : RewindBytes.Then(in track->Owned, To, track->Has).Without(RewindBytes.Then(in track->Owned, From, track->Has)) & rows;
+                if (all.None && !RewindBytes.Touched(block, track, page, From, To, rows, index)) continue;
                 if (type.Shape == RewindShape.Buffer)
                 {
                     var into = new RewindChunkBuffers { Into = chunk.GetUntypedBufferAccessor(ref *handle), Index = index };
-                    RewindBytes.Buffers(track, To, found, type.Size, ref into);
+                    RewindBytes.Buffers(block, track, page, in type.Units, From, To, rows, all, ref into);
                     continue;
                 }
-                RewindBytes.Columns(track, To, found, type.Size, (byte*)NativeArrayUnsafeUtility.GetUnsafePtr(chunk.GetDynamicComponentDataArrayReinterpret<byte>(ref *handle, type.Size)), index);
+                RewindBytes.Columns(block, track, page, in type.Units, From, To, rows, all, (byte*)NativeArrayUnsafeUtility.GetUnsafePtr(chunk.GetDynamicComponentDataArrayReinterpret<byte>(ref *handle, type.Size)), index, done);
             }
         }
 
@@ -732,16 +930,17 @@ namespace Tl.Unity
         {
             var block = World->Blocks[at];
             if (block == null) return;
+            var done = stackalloc ulong[RewindWorld.Room];
+            var page = block->PageAfter(Tick);
             for (var i = 0; i < block->Tracks; i++)
             {
                 var track = block->Track + i;
                 ref var type = ref World->Types.ElementAt(track->Type);
-                var found = RewindBytes.Found(in track->Values, Tick, block->Used);
-                if (!found.None && type.Shape == RewindShape.Column) RewindBytes.Columns(track, Tick, found, type.Size, track->Shadow, null);
-                else if (!found.None)
+                if (type.Shape == RewindShape.Column) RewindBytes.Columns(block, track, page, in type.Units, World->Latest, Tick, block->Used, default, track->Shadow, null, done);
+                else
                 {
-                    var into = new RewindShadowBuffers { Track = track };
-                    RewindBytes.Buffers(track, Tick, found, type.Size, ref into);
+                    var into = new RewindShadowBuffers { Track = track, Size = type.Size };
+                    RewindBytes.Buffers(block, track, page, in type.Units, World->Latest, Tick, block->Used, default, ref into);
                 }
                 track->On = RewindBytes.Then(in track->Switched, Tick, track->On);
                 var has = RewindBytes.Then(in track->Owned, Tick, track->Has);

@@ -14,9 +14,29 @@ namespace Tl.Unity
     internal struct RewindType
     {
         internal ComponentType Type;
-        internal int Size;
+        internal RewindUnits Units;
         internal RewindShape Shape;
         internal bool Switches, Grows;
+
+        internal readonly int Size => Units.Size;
+    }
+
+    internal readonly struct RewindUnits
+    {
+        internal readonly int Size, Shift, Count, MaskBytes;
+        internal readonly ulong All;
+
+        internal RewindUnits(int size)
+        {
+            this = default;
+            if (size == 0) return;
+            (Size, Shift) = (size, math.min(2, math.tzcnt(size)));
+            while ((Count = (size - 1 >> Shift) + 1) > 64 || Shift < 3 && Count << Shift != size) Shift++;
+            All = ~0ul >> 64 - Count;
+            MaskBytes = Count == 1 ? 0 : Count <= 8 ? 1 : Count <= 16 ? 2 : Count <= 32 ? 4 : 8;
+        }
+
+        internal readonly int MasksOf(int rows) => rows * MaskBytes + 3 & ~3;
     }
 
     internal struct RewindRows
@@ -33,16 +53,35 @@ namespace Tl.Unity
         internal readonly int Lowest => A != 0 ? math.tzcnt(A) : 64 + math.tzcnt(B);
         internal readonly int Length => B != 0 ? 128 - math.lzcnt(B) : 64 - math.lzcnt(A);
         internal readonly bool Has(int row) => ((row < 64 ? A >> row : B >> row - 64) & 1ul) != 0;
-        internal readonly int Before(int row) => row < 64 ? math.countbits(A & (1ul << row) - 1ul) : math.countbits(A) + math.countbits(B & (1ul << row - 64) - 1ul);
+        internal static int BytesOf(int rows) => (rows + 31 >> 5) * sizeof(uint);
+
+        internal readonly unsafe void Save(byte* to, int rows)
+        {
+            var words = (uint*)to;
+            for (var i = 0; i << 5 < rows; i++) words[i] = (uint)((i < 2 ? A : B) >> ((i & 1) << 5));
+        }
+
+        internal static unsafe RewindRows Load(byte* from, int rows)
+        {
+            var words = (uint*)from;
+            var a = words[0] | (rows > 32 ? (ulong)words[1] << 32 : 0ul);
+            return rows <= 64 ? new RewindRows(a, 0ul) : new RewindRows(a, words[2] | (rows > 96 ? (ulong)words[3] << 32 : 0ul));
+        }
+
         internal readonly RewindRows Without(RewindRows other) => new RewindRows(A & ~other.A, B & ~other.B);
         internal readonly RewindRows With(RewindRows rows, bool value) => value ? this | rows : Without(rows);
 
         internal bool Next(out int row)
         {
-            row = Lowest;
-            if (None) return false;
-            if (row < 64) A &= A - 1;
-            else B &= B - 1;
+            if (A != 0)
+            {
+                row = math.tzcnt(A);
+                A &= A - 1;
+                return true;
+            }
+            row = 64 + math.tzcnt(B);
+            if (B == 0) return false;
+            B &= B - 1;
             return true;
         }
 
@@ -54,20 +93,34 @@ namespace Tl.Unity
         public override readonly int GetHashCode() => 0;
     }
 
-    internal unsafe struct RewindMark
+    internal interface IRewindMark
+    {
+        int When { get; }
+    }
+
+    internal struct RewindOldRows : IRewindMark
     {
         internal int Tick;
         internal RewindRows Rows;
-        internal byte* Data;
+
+        public readonly int When => Tick;
     }
 
-    internal unsafe struct RewindMarks
+    internal struct RewindOldValues : IRewindMark
     {
-        RewindMark* _items;
+        internal int Tick;
+        internal uint Place;
+
+        public readonly int When => Tick;
+    }
+
+    internal unsafe struct RewindMarks<T> where T : unmanaged, IRewindMark
+    {
+        T* _items;
         int _first, _room;
         internal int Count;
 
-        internal readonly RewindMark* At(int index) => _items + (_first + index & _room - 1);
+        internal readonly T* At(int index) => _items + (_first + index & _room - 1);
 
         internal readonly int After(int tick)
         {
@@ -75,18 +128,18 @@ namespace Tl.Unity
             while (low < high)
             {
                 var middle = low + high >> 1;
-                if (At(middle)->Tick > tick) high = middle;
+                if (At(middle)->When > tick) high = middle;
                 else low = middle + 1;
             }
             return low;
         }
 
-        internal void Add(RewindWorld* world, RewindMark mark)
+        internal void Add(RewindWorld* world, T mark)
         {
             if (Count == _room)
             {
                 var room = math.max(4, _room * 2);
-                var items = (RewindMark*)world->Take((long)room * sizeof(RewindMark));
+                var items = (T*)world->Take((long)room * sizeof(T));
                 for (var i = 0; i < Count; i++) items[i] = *At(i);
                 Free(world);
                 _items = items;
@@ -97,16 +150,18 @@ namespace Tl.Unity
 
         internal void Drop(int oldest)
         {
-            while (Count != 0 && At(0)->Tick <= oldest)
+            while (Count != 0 && At(0)->When <= oldest)
             {
                 _first = _first + 1 & _room - 1;
                 Count--;
             }
         }
 
+        internal void Cut(int tick) => Count = After(tick);
+
         internal void Free(RewindWorld* world)
         {
-            world->Give(_items, (long)_room * sizeof(RewindMark));
+            world->Give(_items, (long)_room * sizeof(T));
             _items = null;
             (_first, _room) = (0, 0);
         }
@@ -116,8 +171,15 @@ namespace Tl.Unity
     {
         internal RewindPage* Next, Before;
         internal int First, Last, Used, Size;
+        internal uint Start;
 
         internal byte* Data => (byte*)UnsafeUtility.AddressOf(ref this) + sizeof(RewindPage);
+
+        internal static byte* Find(ref RewindPage* page, uint place)
+        {
+            while (place - page->Start >= (uint)page->Size >> 2) page = page->Next;
+            return page->Data + ((long)(place - page->Start) << 2);
+        }
     }
 
     internal unsafe struct RewindTrack
@@ -126,7 +188,8 @@ namespace Tl.Unity
         internal byte* Shadow;
         internal int* Lengths;
         internal RewindRows Has, On;
-        internal RewindMarks Values, Owned, Switched;
+        internal RewindMarks<RewindOldValues> Values;
+        internal RewindMarks<RewindOldRows> Owned, Switched;
     }
 
     internal unsafe struct RewindBlock
@@ -136,11 +199,18 @@ namespace Tl.Unity
         internal int* Born, Ended;
         internal RewindTrack* Track;
         internal RewindRows Used, Live, New, Is, Off;
-        internal RewindMarks Lived, Hidden;
+        internal RewindMarks<RewindOldRows> Lived, Hidden;
         internal RewindPage* First, Last;
         internal ArchetypeChunk Chunk;
         internal uint Order, Checked, Seen;
         internal bool Straight, Alone;
+
+        internal readonly RewindPage* PageAfter(int tick)
+        {
+            var page = Last;
+            while (page != null && page->Before != null && page->Before->Last > tick) page = page->Before;
+            return page;
+        }
     }
 
     internal unsafe struct RewindFrame
@@ -163,7 +233,7 @@ namespace Tl.Unity
 
     internal unsafe struct RewindWorld
     {
-        internal const int Room = 128, KeyAfter = 4, IdShift = 13;
+        internal const int Room = 128, KeyAfter = 4, Scan = 4, IdShift = 13;
         internal const int IdPages = 1 << 27 - IdShift;
 
         internal int Ticks, Frames;
@@ -356,9 +426,9 @@ namespace Tl.Unity
             Give(block, sizeof(RewindBlock));
         }
 
-        internal byte* Write(RewindBlock* block, int tick, int bytes)
+        internal byte* Write(RewindBlock* block, RewindTrack* track, int tick, int bytes)
         {
-            bytes = bytes + 7 & ~7;
+            bytes = bytes + 3 & ~3;
             var page = block->Last;
             if (page == null || page->Used + bytes > page->Size)
             {
@@ -367,12 +437,18 @@ namespace Tl.Unity
                 page = (RewindPage*)Take(sizeof(RewindPage) + size);
                 (page->Size, page->First) = (size, tick);
                 page->Before = block->Last;
-                if (block->Last != null) block->Last->Next = page;
+                if (block->Last != null)
+                {
+                    block->Last->Next = page;
+                    page->Start = block->Last->Start + ((uint)block->Last->Size >> 2);
+                }
                 else block->First = page;
                 block->Last = page;
             }
             if (page->Used == 0) page->First = tick;
             page->Last = tick;
+            track->Values.Add((RewindWorld*)UnsafeUtility.AddressOf(ref this), new RewindOldValues { Tick = tick, Place = page->Start + ((uint)page->Used >> 2) });
+            track->Since += bytes + sizeof(RewindOldValues);
             var data = page->Data + page->Used;
             page->Used += bytes;
             return data;
@@ -432,24 +508,22 @@ namespace Tl.Unity
             }
             var last = block->Last;
             if (last != null && last->First > tick) last->Used = 0;
-            Cut(ref block->Lived, tick, last);
-            Cut(ref block->Hidden, tick, last);
+            block->Lived.Cut(tick);
+            block->Hidden.Cut(tick);
             for (var i = 0; i < block->Tracks; i++)
             {
-                Cut(ref block->Track[i].Values, tick, last);
-                Cut(ref block->Track[i].Owned, tick, last);
-                Cut(ref block->Track[i].Switched, tick, last);
+                ref var values = ref block->Track[i].Values;
+                var kept = values.After(tick);
+                if (kept < values.Count)
+                {
+                    var used = (long)(values.At(kept)->Place - last->Start) << 2;
+                    if (used < last->Used) last->Used = (int)used;
+                }
+                values.Cut(tick);
+                block->Track[i].Owned.Cut(tick);
+                block->Track[i].Switched.Cut(tick);
             }
             if (last != null && last->Last > tick) last->Last = tick;
-        }
-
-        static void Cut(ref RewindMarks marks, int tick, RewindPage* page)
-        {
-            while (marks.Count != 0 && marks.At(marks.Count - 1)->Tick > tick)
-            {
-                var data = marks.At(--marks.Count)->Data;
-                if (data != null && page != null && data >= page->Data && data < page->Data + page->Used) page->Used = (int)(data - page->Data);
-            }
         }
     }
 }

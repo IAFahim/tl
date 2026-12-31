@@ -206,7 +206,7 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## What the buffer costs
 
-A tick stores the old value of what changed in it, and nothing else. Of a `DynamicBuffer` it stores only the part from the first item that differs, so a list that grows costs what was added. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
+A tick stores the old value of what changed in it, in pieces of 4 bytes, and nothing else. A component where one `float` changed costs that `float` and a few bytes that say where it was, however large the component is. The same goes for the items of a `DynamicBuffer`, and a list that grows costs what was added. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
 
 Without a buffer nothing is stored and a tick costs what it did. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#what-going-back-in-time-costs) has the figures for whole fights and for looping tests, in .NET and Unity: recording a tick, going back, returning, playing again, and the memory of all of it next to full snapshots.
 
