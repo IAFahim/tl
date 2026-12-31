@@ -425,7 +425,7 @@ internal unsafe struct KindBlocks
     bool SharesSetter(Playback* slots, int count)
     {
         ulong paced = 0, once = 0, twice = 0;
-        for (var i = 0; i < count; i++)
+        for (var i = 0; Pack->Setters != 0 && i < count; i++)
         {
             ref var s = ref slots[i];
             if (s.Timeline == 0 || (s.Flags & (Paused | Ended)) != 0) continue;
