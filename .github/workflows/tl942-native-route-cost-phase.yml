@@ -24,7 +24,7 @@ jobs:
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.deleted == false && github.event.forced == false &&
-      github.event.before == '8d642fe1f55ce3dc51334a8d69ffa3d91c5f154f' &&
+      github.event.before == 'da987295fc1aff5adced2d6cff5a364f926ebf0c' &&
       github.event.after == github.sha && github.run_attempt == '1'
     runs-on: [self-hosted, unity]
     timeout-minutes: 30
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
       - name: One exact Editor phase
         shell: bash
         env:
@@ -49,13 +49,13 @@ jobs:
           unset TL_COST_RUN_TOKEN
           test -f "eng/unity/picked-route-cost/phase.py"
           test ! -L "eng/unity/picked-route-cost/phase.py"
-          test "$(git hash-object "eng/unity/picked-route-cost/phase.py")" = "3e4f25c67bf730f0391ac804d0b21753f93f4e55"
+          test "$(git hash-object "eng/unity/picked-route-cost/phase.py")" = "d3990525af8d300ef4cfc05c18cfaf1ae3bc3610"
           test -f "eng/unity/picked-route-cost/verify.py"
           test ! -L "eng/unity/picked-route-cost/verify.py"
-          test "$(git hash-object "eng/unity/picked-route-cost/verify.py")" = "4dcd8667b5c247a35a6d5dced79c9ecff8c2b2cf"
+          test "$(git hash-object "eng/unity/picked-route-cost/verify.py")" = "fc96c6d8ae0624bf32bbe9d0864436b9a0fb5799"
           test -f "eng/unity/picked-route-cost/Bench.cs"
           test ! -L "eng/unity/picked-route-cost/Bench.cs"
-          test "$(git hash-object "eng/unity/picked-route-cost/Bench.cs")" = "94e1277168391318087cc40cb0a8694410580cf0"
+          test "$(git hash-object "eng/unity/picked-route-cost/Bench.cs")" = "0b91c3e74bb1680fde39880156723b25313635e3"
           test -f "eng/unity/picked-route-cost/Tl.Unity.PickedRouteCost.asmdef"
           test ! -L "eng/unity/picked-route-cost/Tl.Unity.PickedRouteCost.asmdef"
           test "$(git hash-object "eng/unity/picked-route-cost/Tl.Unity.PickedRouteCost.asmdef")" = "322fc2374a65eabe6742c8d6fa62e0e52f164a82"

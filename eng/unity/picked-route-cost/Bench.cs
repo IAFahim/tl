@@ -256,34 +256,33 @@ namespace RouteCost
             return sum;
         }
 
-        [BurstCompile]
-        struct AllocationControl : IJob
+        static ulong AllocationControl(int number)
         {
-            public int Number;
-            public NativeArray<ulong> Sink;
-            public void Execute()
+            ulong sink=0;
+            for(int i=0;i<number;i++)
             {
-                for(int i=0;i<Number;i++)
+                var cell=new NativeArray<ulong>(1,Allocator.TempJob);
+                try
                 {
-                    var cell=new NativeArray<ulong>(1,Allocator.TempJob);
                     cell[0]=(ulong)(i+1);
-                    Sink[0]+=cell[0];
-                    cell.Dispose();
+                    sink+=cell[0];
                 }
+                finally { cell.Dispose(); }
             }
+            return sink;
         }
 
-        static long Calibrate(ref ProfilerRecorder recorder,NativeArray<ulong> sink,int number)
+        static long Calibrate(ref ProfilerRecorder recorder,int number)
         {
-            sink[0]=0;
-            new AllocationControl { Number=number,Sink=sink }.Run();
-            sink[0]=0;
+            var expected=(ulong)(number*(number+1)/2);
+            Require(AllocationControl(number)==expected,"allocation warm result mismatch");
             recorder.Reset(); recorder.Start();
             Require(recorder.IsRunning,"calibration recorder did not start");
-            new AllocationControl { Number=number,Sink=sink }.Run();
-            recorder.Stop();
+            ulong sink;
+            try { sink=AllocationControl(number); }
+            finally { recorder.Stop(); }
             Capture(ref recorder,out long count,out _);
-            Require(sink[0]==(ulong)(number*(number+1)/2),"allocation calibration result mismatch");
+            Require(sink==expected,"allocation calibration result mismatch");
             return count;
         }
 
@@ -342,8 +341,7 @@ namespace RouteCost
             var recorder=CreateRecorder(writer);
             try
             {
-                using var sink=new NativeArray<ulong>(1,Allocator.TempJob);
-                long zero=Calibrate(ref recorder,sink,0), one=Calibrate(ref recorder,sink,1), four=Calibrate(ref recorder,sink,4);
+                long zero=Calibrate(ref recorder,0), one=Calibrate(ref recorder,1), four=Calibrate(ref recorder,4);
                 Row(writer,$"CAL zero={zero} one={one} four={four}");
                 Require(one>zero && four-zero==4*(one-zero),"native allocation recorder calibration failed");
                 for(int i=0;i<Shapes.Length;i++)

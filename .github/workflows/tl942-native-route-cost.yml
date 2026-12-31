@@ -21,7 +21,7 @@ jobs:
       github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
       github.event.sender.login == 'IAFahim' && github.event.created == false &&
       github.event.deleted == false && github.event.forced == false &&
-      github.event.before == '8d642fe1f55ce3dc51334a8d69ffa3d91c5f154f' &&
+      github.event.before == 'da987295fc1aff5adced2d6cff5a364f926ebf0c' &&
       github.event.after == github.sha && github.run_attempt == '1'
     uses: ./.github/workflows/tl942-native-route-cost-phase.yml
     with:

@@ -8,7 +8,9 @@ import subprocess
 import shutil
 import time
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from xml.parsers import expat
+import stat
 
 ARMS = {
     "stock": "67985c9b6cc96f0f3194c1d8e2ace41979c6666a",
@@ -30,6 +32,110 @@ SHAPES = {
     "sparse2-adjacent": (1024, 2, 32),
     "sparse2-far": (1024, 2, 32),
 }
+
+COMMENT_PROOF_PREVIOUS_SHA = "161fa52e3785c614a4a159c7ebddc5ea2dd6a18781a4bf0500abb40742f34938"
+COMMENT_TOKEN = b"__TL_COMMENT_ARM_ROOT__"
+COMMENT_MAX_FILE = 4 * 1024 * 1024
+COMMENT_MAX_TOTAL = 64 * 1024 * 1024
+COMMENT_PATHS = frozenset(tuple(x.split("/", 1)) for x in """
+com.unity.burst/Runtime/Unity.Burst.gen.csproj
+com.unity.collections/Unity.Collections/Unity.Collections.gen.csproj
+com.unity.entities.graphics/Editor/Unity.Entities.Graphics.Editor.gen.csproj
+com.unity.entities.graphics/Unity.Entities.Graphics.PerformanceTests/Unity.Entities.Graphics.PerformanceTests.gen.csproj
+com.unity.entities.graphics/Unity.Entities.Graphics.SurfaceCache.Tests/Unity.Entities.Graphics.SurfaceCache.Tests.gen.csproj
+com.unity.entities.graphics/Unity.Entities.Graphics.Tests/Unity.Entities.Graphics.Tests.gen.csproj
+com.unity.entities.graphics/Unity.Entities.Graphics/Unity.Entities.Graphics.gen.csproj
+com.unity.entities/DocCodeSamples.Tests/DocCodeSamples.gen.csproj
+com.unity.entities/Unity.Burst.Tests/Unity.Burst.Tests.gen.csproj
+com.unity.entities/Unity.Core.Editor/Unity.Core.Editor.gen.csproj
+com.unity.entities/Unity.Deformations/Unity.Deformations.gen.csproj
+com.unity.entities/Unity.Entities.Build/Unity.Entities.Build.gen.csproj
+com.unity.entities/Unity.Entities.CodeGen.Tests/Unity.Entities.CodeGen.Tests.gen.csproj
+com.unity.entities/Unity.Entities.CodeGen/Unity.Entities.CodeGen.gen.csproj
+com.unity.entities/Unity.Entities.Editor.PerformanceTests/Unity.Entities.Editor.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Entities.Editor.Tests/Unity.Entities.Editor.Tests.gen.csproj
+com.unity.entities/Unity.Entities.Editor/ContentProvider/Selection/Unity.Entities.Editor.Properties.gen.csproj
+com.unity.entities/Unity.Entities.Editor/Unity.Entities.Editor.gen.csproj
+com.unity.entities/Unity.Entities.Editor/Unity.InternalAPIEditorBridge.002/Unity.InternalAPIEditorBridge.002.gen.csproj
+com.unity.entities/Unity.Entities.Editor/Unity.InternalAPIEngineBridge.002/Unity.InternalAPIEngineBridge.002.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.EndToEnd.Tests/Unity.Entities.Hybrid.EndToEnd.Tests.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.HybridComponents/Unity.Entities.Hybrid.HybridComponents.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.PerformanceTests/Unity.Entities.Hybrid.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.Tests/Baking/ExcludedAssemblyTest/Unity.Entities.Hybrid.Tests.ExcludedAssembly.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.Tests/Baking/SeparateAssembly/Unity.Entities.Hybrid.Tests.SeparateAssembly.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid.Tests/Unity.Entities.Hybrid.Tests.gen.csproj
+com.unity.entities/Unity.Entities.Hybrid/Unity.Entities.Hybrid.gen.csproj
+com.unity.entities/Unity.Entities.PerformanceTests/Unity.Entities.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Entities.TestComponents/Unity.Entities.TestComponents.gen.csproj
+com.unity.entities/Unity.Entities.Tests/Content/ContentDeliveryTests/Unity.Entities.ContentDelivery.Tests.gen.csproj
+com.unity.entities/Unity.Entities.Tests/ExplicitlyDisabledSystem/Unity.Entities.Tests.ExplicitlyDisabledSystem.gen.csproj
+com.unity.entities/Unity.Entities.Tests/InAnotherAssembly/Unity.Entities.Tests.InAnotherAssembly.gen.csproj
+com.unity.entities/Unity.Entities.Tests/InAnotherEmptyAssembly/Unity.Entities.Tests.InAnotherEmptyAssembly.gen.csproj
+com.unity.entities/Unity.Entities.Tests/Unity.Entities.Tests.gen.csproj
+com.unity.entities/Unity.Entities.UI.Editor/Unity.Entities.UI.Editor.gen.csproj
+com.unity.entities/Unity.Entities.UI/Unity.Entities.UI.gen.csproj
+com.unity.entities/Unity.Entities/Unity.Entities.gen.csproj
+com.unity.entities/Unity.Mathematics.Extensions.Hybrid/Unity.Mathematics.Extensions.Hybrid.gen.csproj
+com.unity.entities/Unity.Mathematics.Extensions.Tests/Unity.Mathematics.Extensions.Tests.gen.csproj
+com.unity.entities/Unity.Mathematics.Extensions/Unity.Mathematics.Extensions.gen.csproj
+com.unity.entities/Unity.Scenes.Editor.PerformanceTests/Unity.Scenes.Editor.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Scenes.Editor.Tests/TypeDependencyCacheTestAssembly/TypeDependencyCacheTestAssembly.gen.csproj
+com.unity.entities/Unity.Scenes.Editor.Tests/Unity.Scenes.Editor.Tests.gen.csproj
+com.unity.entities/Unity.Scenes.Editor/Unity.Scenes.Editor.gen.csproj
+com.unity.entities/Unity.Scenes.Hybrid.Tests/Editmode/Content/Unity.Scenes.Hybrid.Tests.Editmode.Content.gen.csproj
+com.unity.entities/Unity.Scenes.Hybrid.Tests/Editmode/Unity.Scenes.Hybrid.Tests.gen.csproj
+com.unity.entities/Unity.Scenes.Hybrid.Tests/Playmode/Unity.Scenes.Hybrid.Tests.Playmode.gen.csproj
+com.unity.entities/Unity.Scenes.PerformanceTests/Unity.Scenes.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Scenes.Tests/Unity.Scenes.Tests.gen.csproj
+com.unity.entities/Unity.Scenes/Unity.Scenes.gen.csproj
+com.unity.entities/Unity.Transforms.Hybrid.Tests/Unity.Transforms.Hybrid.Tests.gen.csproj
+com.unity.entities/Unity.Transforms.Hybrid/Unity.Transforms.Hybrid.gen.csproj
+com.unity.entities/Unity.Transforms.PerformanceTests/Unity.Transforms.PerformanceTests.gen.csproj
+com.unity.entities/Unity.Transforms.Tests/Jobs/Unity.Transforms.Tests.Jobs.gen.csproj
+com.unity.entities/Unity.Transforms.Tests/Unity.Transforms.Tests.gen.csproj
+com.unity.entities/Unity.Transforms/Unity.Transforms.gen.csproj
+com.unity.nuget.mono-cecil/Tests/Editor/Unity.Nuget.Mono-Cecil.gen.csproj
+com.unity.profiling.core/Runtime/Unity.Profiling.Core.gen.csproj
+com.unity.render-pipelines.core/Editor-PrivateShared/Unity.RenderPipelines.Core.Editor.Shared.gen.csproj
+com.unity.render-pipelines.core/Editor/CLI/Unity.RenderPipelines.Core.Editor.CLI.gen.csproj
+com.unity.render-pipelines.core/Editor/InternalBridge/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Editor.gen.csproj
+com.unity.render-pipelines.core/Editor/PathTracing/Unity.PathTracing.Editor.gen.csproj
+com.unity.render-pipelines.core/Editor/UnifiedRayTracing/Unity.Rendering.LightTransport.Editor.gen.csproj
+com.unity.render-pipelines.core/Editor/Unity.RenderPipelines.Core.Editor.gen.csproj
+com.unity.render-pipelines.core/Runtime-PrivateShared/Unity.RenderPipelines.Core.Runtime.Shared.gen.csproj
+com.unity.render-pipelines.core/Runtime/GPUDriven/Unity.RenderPipelines.GPUDriven.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/InternalBridge/Unity.InternalAPIEngineBridge.RenderPipelines.Core.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/Lighting/DynamicAmbientProbe/Unity.DynamicAmbientProbe.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/Lighting/ShadowMapCache/Unity.RenderPipelines.Core.ShadowMapCache.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/Lighting/SurfaceCache/Unity.SurfaceCache.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/ObjectDispatcher/Unity.InternalAPIEngineBridge.ObjectDispatcher.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/PathTracing/Unity.PathTracing.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/UnifiedRayTracing/Unity.UnifiedRayTracing.Runtime.gen.csproj
+com.unity.render-pipelines.core/Runtime/Unity.RenderPipelines.Core.Runtime.gen.csproj
+com.unity.render-pipelines.core/ShaderLibrary/Unity.RenderPipelines.Core.ShaderLibrary.gen.csproj
+com.unity.render-pipelines.core/Tests/Editor/PathTracing/Unity.PathTracing.Editor.Tests.gen.csproj
+com.unity.render-pipelines.core/Tests/Editor/UnifiedRayTracing/Unity.UnifiedRayTracing.Editor.Tests.gen.csproj
+com.unity.render-pipelines.core/Tests/Editor/Unity.RenderPipelines.Core.Editor.Tests.gen.csproj
+com.unity.render-pipelines.core/Tests/Runtime/PathTracing/Unity.PathTracing.Runtime.Tests.gen.csproj
+com.unity.render-pipelines.core/Tests/Runtime/Unity.RenderPipelines.Core.Runtime.Tests.gen.csproj
+com.unity.scriptablebuildpipeline/Editor/Unity.ScriptableBuildPipeline.Editor.gen.csproj
+com.unity.scriptablebuildpipeline/Runtime/Unity.ScriptableBuildPipeline.gen.csproj
+com.unity.scriptablebuildpipeline/Tests/Editor/Unity.ScriptableBuildPipeline.Editor.Tests.gen.csproj
+com.unity.scriptablebuildpipeline/Tests/Runtime/TestAssets/Unity.ScriptableBuildPipelineTests.Runtime.Tests.gen.csproj
+com.unity.scriptablebuildpipeline/Tests/Runtime/Unity.ScriptableBuildPipeline.Tests.gen.csproj
+com.unity.sdk.linux-x86_64/Editor/Unity.Sysroot.Linux_x86_64.gen.csproj
+com.unity.sdk.linux-x86_64/Tests/Editor/Unity.Sysroot.Linux_x86_64.EditorTests.gen.csproj
+com.unity.sysroot.base/Editor/Unity.SysrootPackage.Editor.gen.csproj
+com.unity.sysroot.base/Tests/Editor/Unity.Sysroot.EditorTests.gen.csproj
+com.unity.test-framework.performance/Editor/Unity.PerformanceTesting.Editor.gen.csproj
+com.unity.test-framework.performance/Runtime/Unity.PerformanceTesting.gen.csproj
+com.unity.test-framework/UnityEditor.TestRunner/UnityEditor.TestRunner.gen.csproj
+com.unity.test-framework/UnityEngine.TestRunner/UnityEngine.TestRunner.gen.csproj
+com.unity.timeline/Editor/Unity.Timeline.Editor.gen.csproj
+com.unity.timeline/Runtime/Unity.Timeline.gen.csproj
+com.unity.toolchain.linux-x86_64-linux/Editor/Unity.Toolchain.Linux-x86_64-Linux.gen.csproj
+com.unity.toolchain.linux-x86_64-linux/Tests/Editor/Unity.Toolchain.Linux-x86_64-Linux.EditorTests.gen.csproj
+""".strip().splitlines())
 
 def need(ok, message):
     if not ok:
@@ -332,6 +438,176 @@ def packages(probe, output):
     need(set(recorded) == set(lock["dependencies"]) - {"com.tl.unity"}, "missing actual package bytes")
     write_json(output, recorded)
 
+def comment_only_bytes(data, prefix):
+    need(prefix.startswith(b"/") and COMMENT_TOKEN not in data and data.count(prefix) == 1,
+         "expected exactly one current arm-root comment prefix")
+    found = data.index(prefix)
+    after = found + len(prefix)
+    parser = expat.ParserCreate(namespace_separator="|")
+    depth, matches = 0, []
+
+    def reject(*_):
+        raise ValueError("unexpected XML document type or external entity")
+
+    def start(_name, _attrs):
+        nonlocal depth
+        depth += 1
+
+    def end(_name):
+        nonlocal depth
+        depth -= 1
+
+    def comment(_):
+        pos = parser.CurrentByteIndex
+        stop = data.find(b"-->", pos + 4)
+        need(data[pos:pos + 4] == b"<!--" and stop >= 0, "unexpected XML comment span")
+        if pos + 4 <= found and after <= stop:
+            matches.append((depth, pos + 4, stop))
+
+    parser.StartDoctypeDeclHandler = reject
+    parser.ExternalEntityRefHandler = reject
+    parser.EntityDeclHandler = reject
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    parser.CommentHandler = comment
+    parser.Parse(data, True)
+    need(depth == 0 and len(matches) == 1 and matches[0][0] == 0,
+         "current arm prefix not in the exact observed top-level XML comment context")
+    _, a, b = matches[0]
+    left = found == a or data[found - 1:found] in (b" ", b";", b"\t", b"\r", b"\n") or data[a:found] == b"file://"
+    right = after == b or data[after:after + 1] in (b"/", b";", b" ", b"\t", b"\r", b"\n")
+    need((left, right) == (False, True), "current comment prefix boundary differs from prior actual observation")
+    result = data[:found] + COMMENT_TOKEN + data[after:]
+    need(result.count(COMMENT_TOKEN) == 1 and len(result) == len(data) - len(prefix) + len(COMMENT_TOKEN),
+         "unexpected single comment-prefix replacement")
+    return result
+
+
+def package_differences(dep_bytes):
+    need(set(dep_bytes) == set(ARMS) and len(COMMENT_PATHS) == 97, "unexpected package comparison arms or identity list")
+    stock = dep_bytes["stock"]
+    need(len(stock) == 30 and sum(len(p["files"]) for p in stock.values()) == 11504,
+         "resolved package file inventory differs from previously verified graph scope")
+    for arm in ARMS:
+        need(set(dep_bytes[arm]) == set(stock), "resolved package names differ")
+    different = set()
+    for pkg, first in stock.items():
+        need(set(first) == {"source", "version", "files"}, "unexpected resolved package manifest fields")
+        for arm in ARMS:
+            other = dep_bytes[arm][pkg]
+            need(set(other) == set(first) and other["source"] == first["source"] and other["version"] == first["version"] and
+                 set(other["files"]) == set(first["files"]), "resolved package metadata or file paths differ")
+        for rel, _ in first["files"].items():
+            hashes = [dep_bytes[arm][pkg]["files"][rel] for arm in ARMS]
+            need(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes), "invalid raw resolved package SHA")
+            if len(set(hashes)) > 1:
+                different.add((pkg, rel))
+    need(different == COMMENT_PATHS, "actual package differences do not match the exact previously proven 97 generated paths")
+    return sorted(different)
+
+
+def read_comment_file(package, rel, expected):
+    relative = PurePosixPath(rel)
+    need(not relative.is_absolute() and ".." not in relative.parts and str(relative) == rel,
+         "invalid previously proven generated path")
+    owned_directory(package)
+    path = package / rel
+    owned_directory(path.parent)
+    st = path.lstat()
+    need(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and st.st_nlink == 1 and
+         0 <= st.st_size <= COMMENT_MAX_FILE and path.resolve(strict=True) == path,
+         "nonregular, nonowned, linked or oversized current generated file")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as handle:
+        opened = os.fstat(handle.fileno())
+        need((opened.st_dev, opened.st_ino, opened.st_size, opened.st_uid, opened.st_nlink) ==
+             (st.st_dev, st.st_ino, st.st_size, st.st_uid, st.st_nlink), "current generated file identity changed")
+        data = handle.read(COMMENT_MAX_FILE + 1)
+        final = os.fstat(handle.fileno())
+        need(len(data) == st.st_size and final.st_size == st.st_size and final.st_mtime_ns == st.st_mtime_ns and
+             final.st_ctime_ns == st.st_ctime_ns and hashlib.sha256(data).hexdigest() == expected,
+             "current generated file differs from its raw package manifest")
+    return data
+
+
+def current_package_dir(scratch, arm, name):
+    cache = Path(scratch) / arm / "project" / "Library" / "PackageCache"
+    owned_directory(cache)
+    matches = [p for p in cache.iterdir() if p.name == name or p.name.startswith(name + "@")]
+    need(len(matches) == 1, "ambiguous or missing exact resolved package")
+    owned_directory(matches[0])
+    return matches[0]
+
+
+def comment_package_proof(scratch, raw, output):
+    dep_bytes, hashes, locks = {}, {}, {}
+    for arm in ARMS:
+        source = raw / arm / "packages-ready.json"
+        hashes[arm] = digest_file(source, "sha256")
+        dep_bytes[arm] = json.loads(source.read_text(encoding="utf-8"))
+        locks[arm] = package_lock(raw / arm / "packages-lock.json", str(scratch), arm)
+    need(all(lock == locks["stock"] for lock in locks.values()), "resolved package graphs differ before measurements")
+    identities = package_differences(dep_bytes)
+    rows, directories, total = [], {}, 0
+    for pkg, rel in identities:
+        row = {"package": pkg, "relative": rel, "arms": {}}
+        normalized = {}
+        for arm in ARMS:
+            key = arm, pkg
+            if key not in directories:
+                directories[key] = current_package_dir(scratch, arm, pkg)
+            expected = dep_bytes[arm][pkg]["files"][rel]
+            try:
+                data = read_comment_file(directories[key], rel, expected)
+                norm = comment_only_bytes(data, str(Path(scratch) / arm).encode())
+            except (ValueError, OSError, expat.ExpatError) as error:
+                raise ValueError("current generated comment proof failed for " + pkg + "/" + rel + " in " + arm + ": " + type(error).__name__) from error
+            total += len(data)
+            need(total <= COMMENT_MAX_TOTAL, "current generated byte bound exceeded")
+            normalized[arm] = norm
+            row["arms"][arm] = {"raw_sha256": expected, "raw_bytes": len(data), "normalized_sha256": hashlib.sha256(norm).hexdigest(),
+                                 "normalized_bytes": len(norm), "replacements": 1, "context": "comment-noncontent",
+                                 "left_boundary": False, "right_boundary": True}
+        need(all(normalized[arm] == normalized["stock"] for arm in ARMS),
+             "current generated file differs beyond its exact comment prefix: " + pkg + "/" + rel)
+        rows.append(row)
+    receipt = {"prior_proof_sha256": COMMENT_PROOF_PREVIOUS_SHA, "raw_package_manifest_sha256": hashes,
+               "exact_file_count": 11504, "comment_rows": rows, "raw_bytes_verified": total}
+    write_json(output, receipt)
+    verify_comment_package_receipt(raw, scratch, dep_bytes)
+
+
+def verify_comment_package_receipt(raw, scratch, dep_bytes):
+    identities = package_differences(dep_bytes)
+    path = raw / "cached" / "packages-comment-proof.json"
+    receipt_sha = digest_file(path, "sha256")
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    need(receipt["prior_proof_sha256"] == COMMENT_PROOF_PREVIOUS_SHA and receipt["exact_file_count"] == 11504 and
+         receipt["raw_package_manifest_sha256"] == {a: digest_file(raw / a / "packages-ready.json", "sha256") for a in ARMS},
+         "current comment proof does not bind exact raw package manifests")
+    rows = receipt["comment_rows"]
+    need([(r["package"], r["relative"]) for r in rows] == identities, "current comment receipt identities incomplete")
+    total = 0
+    for row in rows:
+        pkg, rel = row["package"], row["relative"]
+        arms = row["arms"]
+        need(set(arms) == set(ARMS), "current comment receipt arm set incomplete")
+        normalized = set()
+        for arm, v in arms.items():
+            before, after = v["raw_bytes"], v["normalized_bytes"]
+            need(isinstance(before, int) and 0 < before <= COMMENT_MAX_FILE and isinstance(after, int) and
+                 after == before - len(str(Path(scratch) / arm).encode()) + len(COMMENT_TOKEN) and
+                 v["raw_sha256"] == dep_bytes[arm][pkg]["files"][rel] and re.fullmatch(r"[0-9a-f]{64}", v["normalized_sha256"]) and
+                 v["replacements"] == 1 and v["context"] == "comment-noncontent" and v["left_boundary"] is False and v["right_boundary"] is True,
+                 "current comment proof raw hash, span or byte identity differs")
+            total += before
+            normalized.add((v["normalized_sha256"], after))
+        need(len(normalized) == 1, "normalized current generated byte identities differ")
+    need(0 < total <= COMMENT_MAX_TOTAL and total == receipt["raw_bytes_verified"], "current comment proof byte count differs")
+    return {"receipt_sha256": receipt_sha, "exact_known_comment_files": len(rows), "raw_bytes_verified": total,
+            "prior_proof_sha256": COMMENT_PROOF_PREVIOUS_SHA, "all_other_raw_package_bytes_equal": True}
+
+
 def stats(rows):
     return {"min": min(rows), "median": statistics.median(rows), "max": max(rows)}
 
@@ -394,8 +670,11 @@ def matrix_summary(out, scratch, receipts, phases):
                  (arm != "cached" or type_count + lookup_count == 0), "unexpected compile/runtime diagnostic")
             warnings[arm + "/" + str(rep)] = dict(compiler=compiler_count, type_handle=type_count, lookup=lookup_count)
     need(all(v == packages["stock"] for v in packages.values()), "resolved package graphs differ")
-    for group in (tracked_sources, helpers, dep_bytes):
+    for group in (tracked_sources, helpers):
         need(all(v == group["stock"] for v in group.values()), "one-variable source/package byte contract violated")
+    package_comment_receipt = verify_comment_package_receipt(out, scratch, dep_bytes)
+    need(files.get("cached/packages-comment-proof.json") == package_comment_receipt["receipt_sha256"],
+         "current comment proof missing from immutable phase chain")
     need(all(v == profiles["stock", 1] for v in profiles.values()), "job, clock, runtime, CPU or marker environment differs")
     need(all(v == calibrations["stock/1"] for v in calibrations.values()), "incomparable native marker calibration")
     need(len({loaded[arm + "/1"]["product"]["sha256"] for arm in ARMS}) == 3,
@@ -403,7 +682,7 @@ def matrix_summary(out, scratch, receipts, phases):
     result = {
         "qualification": "Receipt completeness only; matched performance and actual native allocation scope need review.",
         "scope": "Thread CPU and wall for synchronous Pick plus CompleteAllTrackedJobs; managed current-thread bytes. Separate warmed main-thread UnsafeUtility.Malloc sample counts and marker duration, calibrated by zero/one/four allocations. Process Unity allocator pool before/after deltas are not per-call bytes or peak. Zero marker calls are allowed after successful calibration.",
-        "shapes": {}, "calibration": calibrations, "raw_sha256": files,
+        "shapes": {}, "calibration": calibrations, "raw_sha256": files, "package_comment_receipt": package_comment_receipt,
         "environment": dict(profiles["stock", 1][0], unity="7000.0.0b2", burst=True, burst_safety=False,
                             job_debugger=False, leak_detection="Disabled"),
         "marker": profiles["stock", 1][1], "native_diagnostics": warnings, "loaded_assemblies": loaded,

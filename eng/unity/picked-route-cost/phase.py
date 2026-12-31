@@ -16,6 +16,8 @@ PRODUCT = "42ce6ecffc23f61229542f9f89cc61e82f81008c"
 PRODUCT_TREE = "555a516fd1f8b7a0bdbae0d048439f8705e19331"
 FAILED = "8d642fe1f55ce3dc51334a8d69ffa3d91c5f154f"
 FAILED_TREE = "a0899e0d0674b16d14760806972e44005ea5e6d1"
+PREVIOUS = "da987295fc1aff5adced2d6cff5a364f926ebf0c"
+PREVIOUS_TREE = "7583ec507eda0cf48adb40b0d64d8d4de8ab25b9"
 PINS = {
     "stock": ("bd5a20faed631d61b3dacaf4958e36b9a51280d2", "c29b3b7c98fd8381306a7cdfb88e906013281da3", v.ARMS["stock"]),
     "shared": ("505408fe1ba7af494943203f478194915ee8edf5", "85706ba771f6b4e9ab0e0e92a0d3aaa0a94f0efc", v.ARMS["shared"]),
@@ -79,24 +81,25 @@ def guard():
     v.need(e.get("GITHUB_EVENT_NAME") == "push" and e.get("GITHUB_REF") == BRANCH and
            e.get("GITHUB_REPOSITORY") == "IAFahim/tl" and e.get("GITHUB_REPOSITORY_ID") == "1359567809" and
            e.get("GITHUB_ACTOR") == e.get("GITHUB_TRIGGERING_ACTOR") == "IAFahim" and e.get("GITHUB_RUN_ATTEMPT") == "1",
-           "unexpected validation-only metadata repair push")
+           "unexpected validation-only receipt-path repair push")
     event = json.loads(Path(e["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     v.need(event.get("created") is False and event.get("forced") is False and event.get("deleted") is False and
-           event.get("before") == FAILED and event.get("after") == e["GITHUB_SHA"] and event.get("ref") == BRANCH and
+           event.get("before") == PREVIOUS and event.get("after") == e["GITHUB_SHA"] and event.get("ref") == BRANCH and
            event.get("sender", {}).get("login") == "IAFahim" and event.get("repository", {}).get("id") == 1359567809,
            "wrong exact nonforce repair push identity")
-    v.need(git("rev-parse", "HEAD") == e["GITHUB_SHA"] and git("show", "-s", "--format=%P", "HEAD") == FAILED and
+    v.need(git("rev-parse", "HEAD") == e["GITHUB_SHA"] and git("show", "-s", "--format=%P", "HEAD") == PREVIOUS and
+           git("show", "-s", "--format=%P", PREVIOUS) == FAILED and git("rev-parse", PREVIOUS+"^{tree}") == PREVIOUS_TREE and
            git("show", "-s", "--format=%P", FAILED) == PRODUCT and git("rev-parse", FAILED+"^{tree}") == FAILED_TREE and
            git("rev-parse", PRODUCT+"^{tree}") == PRODUCT_TREE, "wrong validation branch repair ancestry")
     repair = sorted((".github/workflows/tl942-native-route-cost.yml",
-                     ".github/workflows/tl942-native-route-cost-phase.yml", "eng/unity/picked-route-cost/phase.py"))
+                     ".github/workflows/tl942-native-route-cost-phase.yml", "eng/unity/picked-route-cost/phase.py", "eng/unity/picked-route-cost/verify.py", BENCH))
     for options in ((), ("--diff-filter=M",)):
-        v.need(sorted(git("diff", *options, "--name-only", FAILED, "HEAD").splitlines()) == repair,
-               "unexpected metadata-only repair paths")
+        v.need(sorted(git("diff", *options, "--name-only", PREVIOUS, "HEAD").splitlines()) == repair,
+               "unexpected validation fixture-only repair paths")
     for options in ((), ("--diff-filter=A",)):
         v.need(sorted(git("diff", *options, "--name-only", PRODUCT, "HEAD").splitlines()) == PATHS,
                "unexpected validation-only source paths")
-    v.need(git("hash-object", BENCH) == "94e1277168391318087cc40cb0a8694410580cf0" and
+    v.need(git("hash-object", BENCH) == "0b91c3e74bb1680fde39880156723b25313635e3" and
            git("hash-object", ASMDEF) == "322fc2374a65eabe6742c8d6fa62e0e52f164a82",
            "previously reviewed workload source changed")
     run = e["GITHUB_RUN_ID"]
@@ -338,10 +341,10 @@ def editor_phase(scratch, arm, phase, rep, budget):
     process = subprocess.run(command)
     if phase == "import":
         v.owned_directory(probe/"Packages")
-        for source, name in (("packages-lock.json", "packages-lock.json"), ("manifest.json", "manifest-ready.json")):
+        for source, receipt_name in (("packages-lock.json", "packages-lock.json"), ("manifest.json", "manifest-ready.json")):
             path = probe/"Packages"/source
             if path.is_file() and not path.is_symlink():
-                exact_file_copy(path, armraw/name)
+                exact_file_copy(path, armraw/receipt_name)
     v.need(process.returncode == 0 and log.is_file() and log.stat().st_size > 0, "Editor execution failed or timed out")
     budget.remaining()
     v.sample_gate(scratch, REPO, armraw/(name+".postflight.json"), "post", kind)
@@ -359,6 +362,8 @@ def editor_phase(scratch, arm, phase, rep, budget):
         v.helper(raw/"own-source-tree.txt", probe/"Assets"/"RouteCost"/"Editor", armraw/"helper-ready.json")
         v.packages(probe, armraw/"packages-ready.json")
         v.write_json(armraw/"dll-ready.json", dlls(probe))
+        if arm == "cached":
+            v.comment_package_proof(scratch, raw, armraw/"packages-comment-proof.json")
     else:
         v.need("[ScriptCompilation] Requested script compilation because:" not in text, "warm measurement requested script compilation")
         v.need(arm != "cached" or ("creates a type handle during OnUpdate" not in text and
