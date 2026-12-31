@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using static System.ComponentModel.EditorBrowsableState;
 using static Tl.PlaybackFlags;
 using static Tl.PlaybackMotion;
 using static Tl.KindEntryFlags;
@@ -135,27 +136,32 @@ public static unsafe class KindRules
     [Unity.Burst.BurstDiscard]
     internal static void CountManagedRun(ref int count) => Interlocked.Increment(ref count);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static int SetterPredecessor(KindCrossing* copies, int samples, int sample)
+    [EditorBrowsable(Never)]
+    public static int SetterPredecessor(KindCrossing* copies, int samples, int sample, out int laps)
     {
-        if (sample + 1 >= samples || copies[sample + 1].Slot != copies[sample].Slot) return -1;
-        ref readonly var next = ref copies[sample + 1];
-        return KindScore.Listed(next.Flags) ? next.Timeline : 0;
+        for (laps = 0; sample + 1 < samples && copies[sample + 1].Slot == copies[sample].Slot; sample++)
+        {
+            ref readonly var at = ref copies[sample];
+            ref readonly var next = ref copies[sample + 1];
+            if (!KindScore.Listed(next.Flags) || next.Timeline != at.Timeline) return laps != 0 ? at.Timeline : KindScore.Listed(next.Flags) ? next.Timeline : 0;
+            if (at.Tick == 0) laps++;
+        }
+        return -1;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static bool SetPredecessor(ref Playback sample, LibraryTimeline* timelines, int count, int predecessor)
     {
         if ((uint)(predecessor - 1) >= (uint)count) return false;
         var timeline = timelines + predecessor - 1;
-        if (timeline->Next != sample.Timeline || timeline->Duration == 0) return false;
+        if ((timeline->Next != sample.Timeline && (predecessor != sample.Timeline || timeline->Loop == 0)) || timeline->Duration == 0) return false;
         sample.Timeline = (ushort)predecessor;
         sample.Tick = (ushort)(timeline->Duration - 1);
         sample.Flags &= ~(Began | ReenterPending);
         return true;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     [MethodImpl(Inline)]
     public static Playback SetterDirection(Playback sample, bool sets)
     {
@@ -163,19 +169,21 @@ public static unsafe class KindRules
         return sample;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     [MethodImpl(Inline)]
     public static bool SetterBoundary(in Playback sample, LibraryTimeline* timelines)
-        => sample.Tick == 0 && (sample.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && timelines[sample.Timeline - 1].Loop == 0;
+        => sample.Tick == 0 && (sample.Flags & Reverse) != 0 && ((sample.Flags & HasSideState) != 0 || timelines[sample.Timeline - 1].Loop > 1);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    internal static int Predecessor(bool keeps, LibraryTimeline* timelines, ushort timeline, in MotionHistory history, int laps = 0)
+        => keeps ? history.Before(timeline, laps) : timelines[timeline - 1].Loop != 0 ? timeline : 0;
+
+    [EditorBrowsable(Never)]
     [MethodImpl(NoInlining)]
     public static bool SetPredecessor<TRows>(ref Playback sample, in KindTables tables, KindCrossing* copies, int samples, int q, TRows rows, int row)
         where TRows : struct, IKindRows
     {
-        if (!tables.Handovers) return false;
-        var previous = SetterPredecessor(copies, samples, q);
-        if (previous < 0) previous = rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples).Predecessor;
+        var previous = SetterPredecessor(copies, samples, q, out var laps);
+        if (previous < 0) previous = Predecessor(tables.Handovers, tables.Timelines, sample.Timeline, rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples), laps);
         return SetPredecessor(ref sample, tables.Timelines, tables.TimelineCount, previous);
     }
 
@@ -204,7 +212,7 @@ public static unsafe class KindRules
 
     public const int MaxSampleSlots = PlaybackTable.MaxSlots * 16;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static int Depth(KindCrossing* copies, int samples)
     {
         var depth = 1;
@@ -250,7 +258,7 @@ public static unsafe class KindRules
                 var tick = s->Tick + dir;
                 if ((uint)tick >= tl->Duration)
                 {
-                    if ((flags & HasSideState) != 0 || tl->Loop == 0 || tl->Duration == 0) goto slow;
+                    if ((flags & HasSideState) != 0 || tl->Loop == 0 || tl->Duration == 0 || t.Handovers && tl->Loop > 1) goto slow;
                     tick = tick < 0 ? (int)tl->Duration - 1 : 0;
                 }
                 s->Tick = (ushort)tick;
@@ -271,7 +279,22 @@ public static unsafe class KindRules
         return live;
     }
 
-    static bool Paced(in Playback s) => s.Rate != 0 && !PlaybackRules.Once(in s);
+    [MethodImpl(Inline)]
+    internal static bool Paced(in Playback s) => s.Rate != 0 && !PlaybackRules.Once(in s);
+
+    internal static Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
+    {
+        ref var s = ref slots[slot];
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
+        if (next == samples || copies[next].Slot != slot) return s;
+        at = next;
+        while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
+        still = copies[at].Substep != step;
+        return copies[at].AsPlayback();
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && s.Rate > (s.Phase & 15);
 
     static bool Leaves(in KindTables t, Playback* s, int stepDir)
         => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
@@ -533,7 +556,7 @@ public static unsafe class KindRules
     }
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindCrossing
 {

@@ -42,7 +42,7 @@ public unsafe struct LibraryTimeline
     public ushort Id;              // 1-based, manifest order
     public ushort Channel;         // 0 = none, else 1-up per tl.project.json order
     public ushort Next;            // TimelineId value, 0 = none
-    public byte Loop;              // 0/1
+    public byte Loop;              // 0 = no, 1 = loops, 2 = loops and a set value holds on the last tick
     public byte Hold;              // 0/1
     public uint Duration;
     public int StageCount;

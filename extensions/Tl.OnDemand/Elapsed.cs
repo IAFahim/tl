@@ -1,3 +1,4 @@
+using static Tl.KindRules;
 using static Tl.OnDemandTraits;
 using static Tl.PlaybackRules;
 
@@ -72,17 +73,11 @@ internal unsafe struct Elapsed
         for (var i = 0; i < Count && !plan->Adds; i++)
         {
             if (Slots[i].Timeline == 0 || !KindScore.Listed(Slots[i].Flags)) continue;
-            var place = default(Piece);
-            var still = !Moves(Slots[i].Flags);
-            if (still) Stands(i, plan->Sets, out place);
-            for (var step = 0; ; step++)
+            for (var (step, still) = (0, false); !still; step++)
             {
-                if ((still || At(i, Ticks, step, plan, out place, out still)) && plan->Has(place.Row))
-                {
-                    var run = plan->Lasts[plan->Find(place.Row, place.To)];
-                    if ((still ? run.Spans : run.Pulses) != 0) return false;
-                }
-                if (still) break;
+                if (!(Moves(Slots[i].Flags) ? At(i, Ticks, step, plan, out var place, out still) : (still = true) & Stands(i, plan->Sets, out place)) || !plan->Has(place.Row)) continue;
+                var run = plan->Lasts[plan->Find(place.Row, place.To)];
+                if ((still ? run.Spans : run.Pulses) != 0) return false;
             }
         }
         return true;
@@ -117,10 +112,10 @@ internal unsafe struct Elapsed
 
     readonly bool Stands(int slot, bool sets, out Piece place)
     {
-        var s = KindRules.SetterDirection(Slots[slot], sets);
+        var s = SetterDirection(Slots[slot], sets);
         place = new() { Row = Motion.RowOf(in s), To = Motion.PlaceOf(in s) };
-        if (!sets || !KindRules.SetterBoundary(in s, Motion.Rules)) return true;
-        if (!KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, slot)).History.Predecessor)) return false;
+        if (!sets || !SetterBoundary(in s, Motion.Rules)) return true;
+        if (!SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Predecessor(Motion.Keeps, Motion.Rules, s.Timeline, Side.Get(SparseRows.Key(Entity, slot)).History))) return false;
         (place.Row, place.To) = (s.Timeline - 1, s.Tick);
         return true;
     }

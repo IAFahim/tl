@@ -104,7 +104,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         Epoch = world.PlaybackEpoch;
         var view = world._view;
         var count = view.TimelineCount;
-        Motion = new() { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count };
+        Motion = new() { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count, Keeps = keep };
         for (var t = 0; t < count; t++)
         {
             var from = view.Timelines[t];

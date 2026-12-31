@@ -58,6 +58,7 @@ internal unsafe struct KindBlocks
     internal int Words, Step, Turned, Lead, FewRows, CrowdRows;
     internal ushort Clock;
     internal bool Mixes, Deepens, Crowded, Settled;
+    bool _laps;
     internal long Bytes;
     long _first, _later;
     internal ulong Keeps;
@@ -117,7 +118,8 @@ internal unsafe struct KindBlocks
         for (int w = 0, load = 0; host.Phases && w < Words && load <= 10 * p->Timelines; w++)
             if (Packed[w] != 0 && (load += Chunks[w].Load) > 10 * p->Timelines) p->Aim();
         Step++;
-        if (by == 0 || back != p->Backward) Turned = Step;
+        if (by == 0 || back != p->Backward || _laps != Still.Handovers) Turned = Step;
+        _laps = Still.Handovers;
         Lead = by;
         for (var w = 0; Deepens && w < Words; w++) Sides[w].Deep = 0;
         Deepens = false;
@@ -253,7 +255,14 @@ internal unsafe struct KindBlocks
         public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance) => null;
         public void Purge(int row, byte slot) { }
 
-        public MotionHistory HistoryOf(int row, int slot) => Host.HistoryOf(row, At[slot]);
+        public readonly MotionHistory HistoryOf(int row, int slot) => Host.HistoryOf(row, At[slot]);
+
+        internal readonly MotionHistory Left(int row, int slot)
+        {
+            for (var i = 0; i < Count; i++)
+                if (Items[i].Slot == At[slot]) return Items[i].History;
+            return HistoryOf(row, slot);
+        }
 
         void Push(int slot, in MotionHistory history, bool clears)
         {
@@ -297,6 +306,24 @@ internal unsafe struct KindBlocks
     }
 
     [MethodImpl(Inline)]
+    readonly bool Counts(Playback* s) => Still.Handovers && Tls[s->Timeline - 1].Loop > ((s->Flags & HasSideState) != 0 ? 0 : 1);
+
+    [MethodImpl(Inline)]
+    readonly int Lap(Playback* s, bool back)
+        => !Counts(s) ? Never : (s->Flags & Reverse) != 0 == back ? Pack->Duration[s->Timeline - 1] - s->Tick : Math.Max(1, (int)s->Tick);
+
+    bool Fresh<THost>(in Quiet<THost> rows, int row, Playback* hot, int count, bool back) where THost : struct, IPackHost
+    {
+        for (var i = 0; i < count + rows.Samples; i++)
+        {
+            var s = i < count ? hot[i] : rows.Copies[i - count].AsPlayback();
+            if (s.Timeline != 0 && s.Rate == 0 && s.Tick == 0 && (s.Flags & Reverse) != 0 != back && KindScore.Listed(s.Flags) && Counts(&s)
+                && (i >= count || rows.Left(row, i).Before(s.Timeline, 0) != s.Timeline)) return true;
+        }
+        return false;
+    }
+
+    [MethodImpl(Inline)]
     int Wait(Playback* s, int step)
     {
         var f = s->Flags;
@@ -310,6 +337,7 @@ internal unsafe struct KindBlocks
         var reverse = (f & Reverse) != 0;
         int due = Pack->CalmOf(t, reverse, s->Tick, step < 0);
         if (due == ushort.MaxValue) due = Never;
+        due = Math.Min(due, Lap(s, step < 0));
         return (f & HasSideState) == 0 ? due : Math.Min(due, reverse == step < 0 ? Pack->Duration[t] - s->Tick : Pack->Holds && s->Tick != 0 ? s->Tick : s->Tick + 1);
     }
 
@@ -336,15 +364,15 @@ internal unsafe struct KindBlocks
             if (s->Timeline != 0 && ((byte)(s->Flags & ~Reverse) | s->Rate) == 0)
             {
                 var at = p->At(s->Timeline - 1, s->Flags != 0, s->Tick, back);
-                int calm = p->Calm[at];
+                int lap = Lap(s, back), calm = Math.Min(lap, p->Calm[at]);
                 if (calm != ushort.MaxValue) due = Math.Min(due, calm);
-                acts |= stays ? ((PackEdge)p->Edges[at] & PackEdge.Outside) != 0 : calm == 1;
+                acts |= stays ? ((PackEdge)p->Edges[at] & PackEdge.Outside) != 0 || s->Tick == 0 && lap == 1 : calm == 1;
                 continue;
             }
             runs = false;
             var wait = Wait(s, step);
             due = Math.Min(due, wait);
-            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (p->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & ((s->Flags & HasSideState) != 0 ? PackEdge.Outside | PackEdge.Holds : PackEdge.Outside)) != 0 : wait == 1;
+            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (p->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & ((s->Flags & HasSideState) != 0 ? PackEdge.Outside | PackEdge.Holds : PackEdge.Outside)) != 0 || s->Tick == 0 && Lap(s, back) == 1 : wait == 1;
         }
         for (var i = 0; stays && !(runs && !acts) && i < n; i++)
         {
@@ -432,7 +460,7 @@ internal unsafe struct KindBlocks
             var kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask & Pack->Setters;
             twice |= once & kinds;
             once |= kinds;
-            if (s.Rate != 0 && !PlaybackRules.Once(in s)) paced |= kinds;
+            if (KindRules.Paced(in s)) paced |= kinds;
         }
         return (paced & twice) != 0;
     }
@@ -479,7 +507,7 @@ internal unsafe struct KindBlocks
             if ((s->Flags & ~Reverse) == 0 && s->Rate == 0 && Pack->Duration[t] != 0)
             {
                 var reverse = s->Flags != 0;
-                int calm = Pack->CalmOf(t, reverse, s->Tick, back);
+                var calm = Math.Min(Lap(s, back), Pack->CalmOf(t, reverse, s->Tick, back));
                 if (calm > 1 && Pack->First[reverse ? t + Pack->Timelines : t] != 0)
                 {
                     s->Tick = Beside(s, back);
@@ -491,19 +519,16 @@ internal unsafe struct KindBlocks
             }
             hot[count] = *s;
             at[count++] = (byte)i;
-            if (s->Rate != 0 && !PlaybackRules.Once(in *s))
+            if (KindRules.Paced(in *s))
             {
-                var reverse = (s->Flags & Reverse) != 0;
-                var to = s->Tick + (reverse != back ? -1 : 1) * PlaybackRules.Crossings(in *s);
-                var idles = (s->Flags & ~(Reverse | HasSideState)) == 0 && !PlaybackRules.Owing(in *s) && (uint)to < Pack->Duration[t] && (Pack->EdgeOf(t, reverse, (ushort)to, back) & PackEdge.Idles) != 0;
-                if (idles || !rated && SharesSetter(slots, n))
+                if (!rated && SharesSetter(slots, n))
                 {
                     Copy(saved, slots, i + 1);
                     return false;
                 }
                 rated = true;
             }
-            if ((s->Flags & HasSideState) == 0 && Tls[t].Next == 0) continue;
+            if ((s->Flags & HasSideState) == 0 && Tls[t].Next == 0 && !Counts(s)) continue;
             edge |= s->Tick + 1 >= Tls[t].Duration || s->Tick == 0;
         }
         var kept = edge && !rated ? Histories : 0;
@@ -512,7 +537,7 @@ internal unsafe struct KindBlocks
         var none = default(NoPulseSink);
         PackEdge seen = 0;
         live |= KindRules.TickEntity(in Still, hot, count, ref rows, entity, step, ref none);
-        if (rows.Count > kept || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
+        if (rows.Count > kept || Still.Handovers && Pack->Setters != 0 && Fresh(in rows, entity, hot, count, back) || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
         {
             Copy(saved, slots, n);
             return false;
@@ -574,7 +599,7 @@ internal unsafe struct KindBlocks
         for (var i = 0; i < n; i++)
         {
             if (slots[i].Timeline == 0) continue;
-            if (slots[i].Rate != 0 && !PlaybackRules.Once(in slots[i])) (cold, from) = (true, Math.Min(from, i));
+            if (KindRules.Paced(in slots[i])) (cold, from) = (true, Math.Min(from, i));
             cold |= (slots[i].Flags & (Began | ReenterPending)) == Began;
         }
         if (samples != 0) (from, depth) = (Math.Min(from, copies[0].Slot), KindRules.Depth(copies, samples));

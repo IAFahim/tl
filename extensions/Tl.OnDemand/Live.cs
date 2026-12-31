@@ -1,6 +1,6 @@
 using static Tl.OnDemandTraits;
 using static Tl.PlaybackFlags;
-using static Tl.PlaybackPace;
+using static Tl.KindRules;
 
 namespace Tl;
 
@@ -56,7 +56,7 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
     public void Combine()
     {
         var samples = (int)In.Tape->Samples;
-        var depth = KindRules.Depth(In.Tape->Crossings, samples);
+        var depth = Depth(In.Tape->Crossings, samples);
         var listed = false;
         for (var step = 0; step < depth; step++)
         {
@@ -86,9 +86,9 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             moved |= !still && !hidden && (s.Timeline == 0 ? q < samples : (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s)));
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             if (still) s.Flags &= ~Began;
-            var seen = KindRules.SetterDirection(s, Mine->Sets);
-            var before = Mine->Sets && KindRules.SetterBoundary(in seen, In.Plan.Motion.Rules);
-            if (before && !KindRules.SetPredecessor(ref seen, in In.Plan.Rules, copies, samples, q, In.Side, In.Side.Entity)) continue;
+            var seen = SetterDirection(s, Mine->Sets);
+            var before = Mine->Sets && SetterBoundary(in seen, In.Plan.Motion.Rules);
+            if (before && !SetPredecessor(ref seen, in In.Plan.Rules, copies, samples, q, In.Side, In.Side.Entity)) continue;
             var row = before ? seen.Timeline - 1 : In.Plan.Motion.RowOf(in seen);
             if (!Mine->Has(row)) continue;
             ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];

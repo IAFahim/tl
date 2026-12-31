@@ -336,7 +336,7 @@ All offsets inside the section are relative to `KindOffset`.
 
 Kind entry (40 bytes): `NameOffset u32`, `NameLength u32` (into strings),
 `ValueBytes u32`, `EntryBytes u32`, `Capacity u32`, `Accepts u8`, `Mode u8`,
-`Flags u16` (bit 0 `FoldsPulses`, else zero), `Order i32`, `GroupNameOffset u32`, `GroupNameLength u32` (0 when
+`Flags u16` (1 = `FoldsPulses`, 2 = `Sets`, else zero), `Order i32`, `GroupNameOffset u32`, `GroupNameLength u32` (0 when
 none), `GroupCapacity u32`.
 
 Feeder entry (32 bytes): `Kind u16`, `Trigger u8` (`0` Span, `1` Start, `2` End,

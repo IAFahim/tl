@@ -71,7 +71,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindScore _score;
     SparseRows<KindCrossingRow> _crossings;
     KindCrossingRow* _crossingPool;
-    bool _sampled, _rated;
+    bool _sampled;
     ulong** _listed;
     KindValues* _values;
     uint* _spanMeta;
@@ -81,7 +81,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindPulseBuffer* _pulseHits;
     KindPulseValues* _pulseValues, _capturedPulses;
     ulong _capturedPulseMask;
-    ulong* _closedEntity, _crossed;
+    ulong* _closedEntity;
     ulong _tablePulses, _boundKinds, _reachable, _tickTablePulses, _slowPulseMask;
     bool _hasClosed;
     readonly Dictionary<(string, int), (nint Routes, int Part)> _joined = new();
@@ -352,17 +352,17 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
 
-    public bool HasSamples => _rated;
+    public bool HasSamples => _sampled;
 
     public ulong* Playing => _players.PlayingBits;
 
-    public int SamplesOf(int entity) => _sampled && (_crossed[entity >> 6] >> entity & 1) != 0 ? _crossings.Get((uint)entity + 1).Count : 0;
+    public int SamplesOf(int entity) => _sampled ? _crossings.Get((uint)entity + 1).Count : 0;
 
     [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public int SetterPredecessor(int entity, int slot) => new Rows { Store = this }.HistoryOf(entity, slot).Predecessor;
+    [EditorBrowsable(Hide)]
+    public int SetterPredecessor(int entity, int slot, ushort timeline, int laps) => KindRules.Predecessor(_t.Handovers, _tls, timeline, new Rows { Store = this }.HistoryOf(entity, slot), laps);
 
     public ulong* ListedOf(int kind) => _listed[kind];
 
@@ -508,13 +508,6 @@ public sealed unsafe partial class KindStore : IDisposable
         return row.Items;
     }
 
-    void Cross(int entity, ushort samples)
-    {
-        _crossings.GetOrAdd((uint)entity + 1).Count = samples;
-        _crossed[entity >> 6] |= 1ul << entity;
-        _sampled = true;
-    }
-
     void ReturnCrossings(KindCrossingRow row)
     {
         if (row.Items == null) return;
@@ -600,8 +593,8 @@ public sealed unsafe partial class KindStore : IDisposable
 
         public void Sampled(int entity, ushort samples)
         {
-            Store._rated = true;
-            if (samples != 0) Store.Cross(entity, samples);
+            if (samples != 0) Store._crossings.GetOrAdd((uint)entity + 1).Count = samples;
+            Store._sampled = true;
         }
 
         public void ClearSlot(int row, int slot) => Store._players.ClearSlot(row, slot);
@@ -650,7 +643,7 @@ public sealed unsafe partial class KindStore : IDisposable
                 if (count == 0) continue;
                 var crossings = m.Saving ? CrossingsOf(i) : ReserveCrossings(i, count);
                 m.Io(crossings, (long)count * sizeof(KindCrossing));
-                if (install) Cross(i, count);
+                if (install) _crossings.GetOrAdd((uint)i + 1).Count = count;
             }
         m.Io(_closedEntity, _players.PlayingWords * 8L);
         m.Io(ref _hasClosed);
@@ -664,7 +657,7 @@ public sealed unsafe partial class KindStore : IDisposable
             ImageQueue(m, _queues + k);
         }
         ImagePending(m);
-        if (install) (_sampled, _rated, DroppedPulses) = (sampled, true, dropped);
+        if (install) (_sampled, DroppedPulses) = (sampled, dropped);
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -855,9 +848,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void ClearSamples()
     {
-        _rated = false;
         if (!_sampled) return;
-        Clear(_crossed, (nuint)_players.PlayingWords * 8);
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
         _sampled = false;
     }
@@ -1234,7 +1225,6 @@ public sealed unsafe partial class KindStore : IDisposable
         _pulseValues = Zeroed<KindPulseValues>(kindCap);
         var words = _players.PlayingWords;
         _closedEntity = Zeroed<ulong>(words);
-        _crossed = Zeroed<ulong>(words);
         _t = new KindTables
         {
             Timelines = _tls,
@@ -1392,9 +1382,8 @@ public sealed unsafe partial class KindStore : IDisposable
         _sampled = false;
         Free4(_values, _spanMeta, _pulseBase, _pulseBits);
         Free4(_pulseMasks, _pulseHits, _pulseValues, _closedEntity);
-        AlignedFree(_crossed);
         _pulseBits = null;
-        _pulseMasks = _closedEntity = _crossed = _mask = _closure = null;
+        _pulseMasks = _closedEntity = _mask = _closure = null;
         _ranks = null;
         _pairStart = _windowBase = _pulseBase = null;
         _pairs = _spanMeta = null;

@@ -220,7 +220,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
-        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, KeepHandovers ? &history : null);
+        if (Now != head->Anchor)
+        {
+            _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
+            if (history.Empty && _side.Get(Key(entity, i)).Key == 0) slot.Flags &= ~HasSideState;
+        }
         return IsLive(in slot);
     }
 
@@ -238,9 +242,9 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         *_view.RowOf<TRow>(head) = row;
         for (var i = 0; i < head->Count; i++)
         {
-            var side = Sided(in slots[i]) || KeepHandovers && slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
+            var side = Sided(in slots[i]) || KeepHandovers && slots[i].Timeline != 0 && Remembers(_plan.Motion.Rules + slots[i].Timeline - 1);
             var history = side ? HistoryOf(ref _side, entity, i) : default;
-            _plan.Motion.Settle(ref slots[i], ticks, KeepHandovers ? &history : null);
+            _plan.Motion.Settle(ref slots[i], ticks, &history);
             if (side) SetHistory(entity, i, ref slots[i], in history);
         }
         head->Anchor = Now;
@@ -410,13 +414,13 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         }
     }
 
-    static int DueOf(Head* head)
+    int DueOf(Head* head)
     {
         var due = 0;
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = SideDue(in slots[i]);
+            var at = SideDue(in slots[i], KeepHandovers ? _plan.Motion.Rules : null);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;

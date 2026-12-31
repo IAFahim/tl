@@ -429,7 +429,7 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Sets = sets, Steady = sets && Steady(apply), Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+        return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Sets = sets, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
     }
 
     static string? Keeps(IMethodSymbol? method)
@@ -450,14 +450,6 @@ internal static partial class SystemReader
             set.Add(path);
         }
         return null;
-    }
-
-    static bool Steady(IMethodSymbol apply)
-    {
-        if (apply.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax) return false;
-        var sets = syntax.Body?.Statements.Select(static s => (s as ExpressionStatementSyntax)?.Expression) ?? [syntax.ExpressionBody?.Expression];
-        return sets.All(e => e is AssignmentExpressionSyntax set && set.IsKind(SyntaxKind.SimpleAssignmentExpression)
-            && !set.Right.DescendantNodesAndSelf().Any(n => n is AssignmentExpressionSyntax || n is IdentifierNameSyntax id && apply.Parameters.Any(p => p.RefKind == RefKind.Ref && p.Name == id.Identifier.ValueText)));
     }
 
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)

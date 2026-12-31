@@ -536,7 +536,7 @@ internal sealed partial class SystemEmitter
             if (!spanless) W(lists ? $"var __listed = __own && (({(kind.Accepts == 2 ? "__g0 | __g1 | __g2" : "__g0 | __g2")}) >> __bit & 1) != 0;" : "var __listed = false;");
             W("var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
             Open(BatchLoop);
-            if (!spanless) W(Rewinds(kind) ? $"var __down = sizeof(TCrossing) > 1 && __len == 0{(lists ? " && !__own" : "")}; var __sj = __down ? __sk - 1 - __batch.Substep : __batch.Substep;" : "var __sj = __batch.Substep;");
+            if (!spanless) W("var __sj = __batch.Substep;");
             if (!kind.Each)
             {
                 W($"{value} __total = default;");
@@ -580,7 +580,6 @@ internal sealed partial class SystemEmitter
         if (!feed)
         {
             EmitTotal(kind, tail);
-            if (Rewinds(kind)) W("if (__has && __down) break;");
             Close();
             W(spanless ? "__lst[__row >> 6] &= ~(1ul << (__row & 63));" : "if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));");
             if (kind.Group.Length == 0) W("if (__len != 0) __kt->Clear(__row);");
@@ -635,7 +634,7 @@ internal sealed partial class SystemEmitter
         {
             W("var __moved = false; " + SetterAny(Rated));
             Open("for (int __i = 0, __p = 0; __i < __cnt; __i++)");
-            W(SetterState("__pb", "__copies", Rated));
+            W(SetterState("__pb", "__copies", "__score", Rated));
         }
         else
         {
@@ -646,9 +645,8 @@ internal sealed partial class SystemEmitter
             W("var __i = __sample ? __copies[__q].Slot : __q - __smp;");
             W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         }
-        if (holds) W(SetterMoves("__pb", "__score", Rated));
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
-        if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i)"));
+        if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i, __pb.Timeline, __laps)"));
     }
 
     void EmitPlaybackWalkClose(KindDecl kind, bool feed = false)
