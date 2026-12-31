@@ -19,3 +19,4 @@ The games, their timelines and the kinds are those of `tests/Tl.Systems.Tests/Pa
 
 - Operations that only one host has, or that have tests of their own: save and restore, direct writes to playbacks and components, clip parameters, worker threads.
 - What [still differs on purpose](../../../docs/playback-control.md#host-differences) and would hide everything else: disabling one kind of a group, a library without kinds, a pulse to a kind the library doesn't hold, and a library that is replaced while pulses still wait for a system that did not run.
+- What a game does after a row holds 65,535 entries. The .NET store stops there with an error and Unity has no such limit, so the game ends early. The summary counts it apart from the games that are the same.

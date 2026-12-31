@@ -51,6 +51,25 @@ public sealed class GoesBackTests
         Assert.DoesNotContain("\"Plain\"", added);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void EveryTestFrameworkOfAMixedProjectSeesTheAddedTest(bool nunit, bool mstest)
+    {
+        var others = new List<MetadataReference> { Built("Tl.Testing", Rules), Built("Quiet.Clips", Library) };
+        if (nunit) others.Add(Built("nunit.framework", "namespace NUnit.Framework; public sealed class TestCaseSourceAttribute(string source) : System.Attribute { public string Source => source; }"));
+        if (mstest) others.Add(Built("MSTest.TestFramework", "namespace Microsoft.VisualStudio.TestTools.UnitTesting; public sealed class TestClassAttribute : System.Attribute; public sealed class TestMethodAttribute : System.Attribute; public sealed class DynamicDataAttribute(string source) : System.Attribute { public string Source => source; }"));
+
+        var added = Added([.. others])!;
+
+        Assert.Contains("[global::Xunit.Theory", added);
+        Assert.Equal(nunit, added.Contains("[global::NUnit.Framework.TestCaseSource(", StringComparison.Ordinal));
+        Assert.Equal(mstest, added.Contains("UnitTesting.TestClass]", StringComparison.Ordinal));
+        Assert.Equal(mstest, added.Contains("UnitTesting.DynamicData(", StringComparison.Ordinal));
+        Assert.Single(added.Split("void Forward_and_back(").Skip(1));
+    }
+
     [Fact]
     public void ATestProjectWithoutTheTestLibraryGetsNoTest()
     {
