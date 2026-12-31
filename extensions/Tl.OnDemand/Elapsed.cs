@@ -71,19 +71,16 @@ internal unsafe struct Elapsed
             var s = KindRules.SetterDirection(Slots[i], plan->Sets);
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
-            if (PlaybackRules.Moves(s.Flags))
+            var until = PlaybackRules.Moves(s.Flags) ? Motion.Crossings(in s, Ticks) : 0;
+            if (until != 0)
             {
-                var until = Motion.Crossings(in s, Ticks);
                 for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
                     if (Motion.Locate(in s, crossing, out var pulsed) && plan->Has(pulsed.Row) && plan->Lasts[plan->Find(pulsed.Row, pulsed.To)].Pulses != 0) return false;
-                if (until != 0)
-                {
-                    if (!Motion.Locate(in s, until, out var place)) continue;
-                    row = place.Row;
-                    at = place.To;
-                }
+                if (!Motion.Locate(in s, until, out var place)) continue;
+                row = place.Row;
+                at = place.To;
             }
-            else if (plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules))
+            if (until == 0 && plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules))
             {
                 if (!KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, KindRules.Predecessor(Motion.Keeps, Motion.Rules, s.Timeline, Side.Get(SparseRows.Key(Entity, i)).History))) continue;
                 (row, at) = (s.Timeline - 1, s.Tick);
