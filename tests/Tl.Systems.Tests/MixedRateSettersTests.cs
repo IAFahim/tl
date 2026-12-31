@@ -297,7 +297,7 @@ public sealed class MixedRateSettersTests
             Assert.All(lights, lit => Assert.Equal(lights[0].Amount, lit.Amount));
             seen.Add(lights[0].Amount);
         }
-        Assert.Equal([3, 3, 4, 4, 4], seen);
+        Assert.Equal([3, 4, 4, 4, 4], seen);
     }
 
     [Theory]
