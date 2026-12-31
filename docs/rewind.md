@@ -195,7 +195,9 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 When you go backward at tick zero of a non-looping successor, `While<T>` samples the last tick of the predecessor kept in that slot's history. In Unity the entity must still have the entry buffers and active components the predecessor requires. An instance key identifies a playback for requests. When going backward across a fresh start or an unavailable predecessor ends the last contribution, the running `While<T>` kind writes the default value.
 
-The same history counts the laps of a loop that sets a value on its last tick. Going backward at its tick zero, `While<T>` shows that last tick while laps remain, and then the predecessor's value or the default. A loop that goes backward past its own start counts laps below zero, so going forward again is exact too. A seek starts the count again, and so does turning history on after the loop started or publishing a changed library. No other loop is counted. Each counted loop takes about 90 to 180 bytes from its first lap on, and nothing with history off.
+The same history counts the laps of a loop that sets a value on its last tick. Going backward at its tick zero, `While<T>` shows that last tick while laps remain, and then the predecessor's value or the default. A loop that goes backward past its own start counts laps below zero, so going forward again is exact too. A seek starts the count again, and so does turning history on after the loop started or publishing a changed library. No other loop is counted.
+
+A counted loop costs nothing with history off. With it on, .NET keeps 160 to 320 bytes for it from its first lap on, and a rewind buffer about as much again. A lap stores nothing in the .NET buffer, because it follows from the clock. When all of 50,000 entities played such a loop of 60 ticks, a tick took 0.23 ms instead of 0.11 ms, and going back 8 ticks and playing them again took 5 ms instead of 2 ms.
 
 ## What the buffer doesn't cover
 
@@ -208,7 +210,7 @@ The same history counts the laps of a loop that sets a value on its last tick. G
 
 ## What the buffer costs
 
-A tick stores the old value of what changed in it, and nothing else. Of a `DynamicBuffer` it stores only the part from the first item that differs, so a list that grows costs what was added. A playback that simply runs on stores nothing at all: its place follows from the clock, and so do its laps. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
+A tick stores the old value of what changed in it, and nothing else. Of a `DynamicBuffer` it stores only the part from the first item that differs, so a list that grows costs what was added. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
 
 Without a buffer nothing is stored and a tick costs what it did. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#what-going-back-in-time-costs) has the figures for whole fights and for looping tests, in .NET and Unity: recording a tick, going back, returning, playing again, and the memory of all of it next to full snapshots.
 
