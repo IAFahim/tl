@@ -66,11 +66,7 @@ namespace Tl.Testing
             {
                 var plays = type.GetInterfaces().Where(IsPlayed).Select(one => one.GenericTypeArguments[one.GenericTypeArguments.Length - 1]).Where(one => !one.IsGenericParameter).ToList();
                 needed.UnionWith(plays);
-                foreach (var method in type.GetMethods(DeclaredStatic))
-                {
-                    foreach (var feeds in method.GetCustomAttributes<FeedsAttribute>()) fed.Add(feeds.Kind);
-                    foreach (var pulse in method.GetCustomAttributes<PulseAttribute>()) fed.Add(pulse.Kind);
-                }
+                fed.UnionWith(type.GetMethods(DeclaredStatic).SelectMany(Fed));
             }
             needed.UnionWith(types.Where(type => type.IsDefined(typeof(TlKindAttribute)) && !type.IsGenericTypeDefinition && !fed.Contains(type)));
             return needed.OrderBy(type => type.FullName, StringComparer.Ordinal).ToList();
@@ -89,6 +85,45 @@ namespace Tl.Testing
             var mode = proof.Mode == GoesBackMode.Recorded ? " [recorded]" : "";
             return $"{proof.Clip.Name} in {sample.DeclaringType!.Name}.{sample.Name}{mode}";
         }
+
+        internal static bool Runs(Type kind, Stage stage, IEnumerable<Assembly> used, params Type[] systems)
+        {
+            var left = used.SelectMany(one => one.GetTypes()).ToHashSet();
+            var next = new Stack<Type>(left.Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))).Concat(systems));
+            while (next.Count > 0)
+            {
+                var type = next.Pop();
+                if (type.IsConstructedGenericType)
+                {
+                    foreach (var one in type.GenericTypeArguments) next.Push(one);
+                    type = type.GetGenericTypeDefinition();
+                }
+                if (type == kind || type.Name == kind.Name + "Kind" && type.Namespace == kind.Namespace) return true;
+                if (!left.Remove(type)) continue;
+                foreach (var method in type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>())
+                {
+                    foreach (var fed in Fed(method)) next.Push(fed);
+                    var code = method.GetMethodBody()?.GetILAsByteArray();
+                    for (var at = 0; at + 4 <= code?.Length; at++)
+                        if (code[at + 3] is 1 or 2 or 4 or 6 or 10 or 27 or 43) Follow(method, BitConverter.ToInt32(code, at));
+                }
+            }
+            return false;
+
+            void Follow(MethodBase from, int token)
+            {
+                try
+                {
+                    var member = from.Module.ResolveMember(token, from.DeclaringType!.GetGenericArguments(), from.IsGenericMethod ? from.GetGenericArguments() : null);
+                    if ((member as Type ?? member?.DeclaringType) is { } type) next.Push(type);
+                    if (member is MethodInfo { IsGenericMethod: true } called) foreach (var one in called.GetGenericArguments()) next.Push(one);
+                }
+                catch (Exception) { }
+            }
+        }
+
+        static IEnumerable<Type> Fed(MethodBase method)
+            => method.GetCustomAttributes<FeedsAttribute>().Select(one => one.Kind).Concat(method.GetCustomAttributes<PulseAttribute>().Select(one => one.Kind));
 
         static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
 
