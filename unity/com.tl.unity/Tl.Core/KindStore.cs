@@ -361,6 +361,9 @@ public sealed unsafe partial class KindStore : IDisposable
     [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public int SetterPredecessor(int entity, int slot) => new Rows { Store = this }.HistoryOf(entity, slot).Predecessor;
+
     public ulong* ListedOf(int kind) => _listed[kind];
 
     public bool RowsAreEntities(int kind) => _tables[kind] != null && _tables[kind]->Rows == _players.EntityCapacity;

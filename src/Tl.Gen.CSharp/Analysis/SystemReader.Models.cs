@@ -183,7 +183,7 @@ internal static partial class SystemReader
         foreach (var method in type.GetMembers(feeder.MethodName).OfType<IMethodSymbol>())
         {
             if (!method.IsStatic || method.ReturnsVoid || method.Arity != 0 || method.Parameters.Length != feeder.Method.Params.Count) continue;
-            if (!method.GetAttributes().Any(static a => a.AttributeClass is { Name: "FeedsAttribute" or "PulseAttribute", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } })) continue;
+            if (!TypeAnalyzer.Feeds(method)) continue;
             var matched = true;
             for (var p = 0; p < feeder.Method.Params.Count; p++)
             {
