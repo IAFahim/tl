@@ -43,12 +43,12 @@ namespace Tl.Testing
                 Rewound(sample, proof, found, events, rate: 30, copies: 2);
                 return found;
             }
-            Backward(sample, proof, found, events, "played backward", isFirst: true);
-            Backward(sample, proof, found, events, "played backward at 30 ticks a second", rate: 30);
-            Backward(sample, proof, found, events, "played backward in a loop", loops: true);
-            Backward(sample, proof, found, events, "played backward with two at once", copies: 2);
-            Backward(sample, proof, found, events, "played backward at half speed", speed: 8);
-            Backward(sample, proof, found, events, "played backward at 2.5 times the speed", speed: 40);
+            Backward(sample, proof, found, events, "", isFirst: true);
+            Backward(sample, proof, found, events, " at 30 ticks a second", rate: 30);
+            Backward(sample, proof, found, events, " in a loop", loops: true);
+            Backward(sample, proof, found, events, " with two at once", copies: 2);
+            Backward(sample, proof, found, events, " at half speed", speed: 8);
+            Backward(sample, proof, found, events, " at 2.5 times the speed", speed: 40);
             Rewound(sample, proof, found, events);
             return found;
         }
@@ -64,13 +64,8 @@ namespace Tl.Testing
             var types = library.GetTypes().Where(type => !type.Name.StartsWith("TlCompiled_", StringComparison.Ordinal)).ToList();
             foreach (var type in types)
             {
-                var plays = type.GetInterfaces().Where(IsPlayed).Select(one => one.GenericTypeArguments[one.GenericTypeArguments.Length - 1]).Where(one => !one.IsGenericParameter).ToList();
-                needed.UnionWith(plays);
-                foreach (var method in type.GetMethods(DeclaredStatic))
-                {
-                    foreach (var feeds in method.GetCustomAttributes<FeedsAttribute>()) fed.Add(feeds.Kind);
-                    foreach (var pulse in method.GetCustomAttributes<PulseAttribute>()) fed.Add(pulse.Kind);
-                }
+                needed.UnionWith(type.GetInterfaces().Where(IsPlayed).Select(one => one.GenericTypeArguments[^1]).Where(one => !one.IsGenericParameter));
+                fed.UnionWith(type.GetMethods(DeclaredStatic).SelectMany(Fed));
             }
             needed.UnionWith(types.Where(type => type.IsDefined(typeof(TlKindAttribute)) && !type.IsGenericTypeDefinition && !fed.Contains(type)));
             return needed.OrderBy(type => type.FullName, StringComparer.Ordinal).ToList();
@@ -89,6 +84,75 @@ namespace Tl.Testing
             var mode = proof.Mode == GoesBackMode.Recorded ? " [recorded]" : "";
             return $"{proof.Clip.Name} in {sample.DeclaringType!.Name}.{sample.Name}{mode}";
         }
+
+        internal static bool Runs(Type kind, Stage stage, IEnumerable<Assembly> used, params Type[] systems)
+        {
+            var near = Users(kind.Assembly);
+            var seen = new HashSet<string>();
+            var next = new Stack<MethodBase>();
+            var isFound = false;
+            foreach (var track in used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))))
+                Add(Methods(track).Where(method => method.Name is "ExecuteActive" or "OnClipStart" or "OnClipEnd" || Fed(method).Any()));
+            Add(systems.Where(IsNear).SelectMany(Methods));
+            while (!isFound && next.Count > 0)
+            {
+                var method = next.Pop();
+                isFound |= Fed(method).Contains(kind);
+                Add(Fed(method).SelectMany(Methods).Where(IsEntry));
+                var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
+                for (var at = 1; at + 4 <= code.Length; at++)
+                {
+                    var isUse = code[at - 1] is 0x28 or 0x6F or 0x73 or 0x7E or 0x8C || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7;
+                    if (isUse && code[at + 3] is 1 or 2 or 4 or 6 or 10 or 27 or 43)
+                        try { Follow(method, code, at); }
+                        catch (Exception) { }
+                }
+            }
+            return isFound;
+
+            void Follow(MethodBase from, byte[] code, int at)
+            {
+                var member = Read(at);
+                if ((member as Type ?? member.DeclaringType) is not { } home) return;
+                isFound |= home.Name == kind.Name + "Kind" && member.Name == "Pulses" && home.Namespace == (kind.Namespace ?? "TlUnityGenerated");
+                Add(IsNear(home)
+                    ? Methods(home).Where(one => one == home.TypeInitializer || member is Type or ConstructorInfo && one.IsVirtual).Append(member as MethodBase)
+                    : home.GetGenericArguments().Concat(Given(member)).Where(IsNear).SelectMany(Methods).Where(one => one.IsVirtual));
+                if (!home.IsInterface || at < 7 || code[at - 7] != 0xFE || code[at - 6] != 0x16) return;
+                var map = ((Type)Read(at - 5)).GetInterfaceMap(home);
+                Add(map.TargetMethods.Where((_, index) => map.InterfaceMethods[index].MetadataToken == member.MetadataToken));
+
+                MemberInfo Read(int token) => from.Module.ResolveMember(BitConverter.ToInt32(code, token), from.DeclaringType!.GetGenericArguments(), Given(from))!;
+            }
+
+            bool IsNear(Type type) => near.Contains(type.Assembly.GetName().Name!) && type.DeclaringType?.Name != "TimelineJobs";
+
+            void Add(IEnumerable<MethodBase?> methods)
+            {
+                foreach (var method in methods.OfType<MethodBase>())
+                {
+                    isFound |= method.DeclaringType == kind && IsEntry(method);
+                    if ($"{method.Module} {method.DeclaringType} {method}" is { Length: < 9999 } name && seen.Add(name)) next.Push(method);
+                }
+            }
+        }
+
+        static bool IsEntry(MethodBase method) => method.Name is "Combine" or "Apply" or "Idle";
+
+        static Type[] Given(MemberInfo member) => member is MethodInfo { IsGenericMethod: true } method ? method.GetGenericArguments() : Type.EmptyTypes;
+
+        static IEnumerable<MethodBase> Methods(Type type) => type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>();
+
+        static HashSet<string> Users(Assembly library)
+        {
+            var found = new HashSet<string> { library.GetName().Name! };
+            var others = Libraries.All.Where(one => !one.IsDynamic).Select(one => (name: one.GetName().Name!, needs: one.GetReferencedAssemblies())).ToList();
+            while (others.Any(one => one.needs.Any(need => found.Contains(need.Name!)) && found.Add(one.name))) { }
+            return found;
+        }
+
+        static IEnumerable<Type> Fed(MethodBase method)
+            => method.GetCustomAttributes<FeedsAttribute>().Select(one => one.Kind).Concat(method.GetCustomAttributes<PulseAttribute>().Select(one => one.Kind));
 
         static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
 
@@ -177,7 +241,7 @@ namespace Tl.Testing
                 Walk(play, seen, events, 0, turn, problems);
                 Walk(play, seen, events, turn, 0, problems);
             }
-            Report(proof, found, how, problems);
+            Report(proof, found, "played backward" + how, problems);
         }
 
         static List<WorldState> Capture(Rehearsal play, long[] raised, int steps, int speed = 16)
@@ -200,7 +264,7 @@ namespace Tl.Testing
             {
                 at += isForward ? 1 : -1;
                 play.Step(isForward);
-                if (!isForward && events.Length != 0) NoEvents(play, events, $"while playing backward to tick {at}", problems);
+                if (!isForward) NoEvents(play, events, $"while playing backward to tick {at}", problems);
                 if (play.Look().WhatDiffers(seen[at]) is string difference) problems.Add($"{(isForward ? "forward again" : "back")} from tick {from} to {at}: {difference}");
             }
         }
@@ -232,7 +296,7 @@ namespace Tl.Testing
             {
                 if (!play.GoTo(at)) problems.Add($"the buffer could not go to tick {at}");
                 else if (play.Look().WhatDiffers(seen[at]) is string difference) problems.Add($"at tick {at}: {difference}");
-                if (events.Length != 0) NoEvents(play, events, $"while seeking to tick {at}", problems);
+                NoEvents(play, events, $"while seeking to tick {at}", problems);
             }
             foreach (var at in new[] { steps / 2, 0 })
             {
@@ -241,9 +305,9 @@ namespace Tl.Testing
                     problems.Add($"the buffer could not branch from tick {at}");
                     continue;
                 }
-                if (recorded && events.Length != 0) NoEvents(play, events, $"while seeking to tick {at}", problems);
+                if (recorded) NoEvents(play, events, $"while seeking to tick {at}", problems);
                 play.PlayOnFrom(at);
-                if (events.Length != 0) NoEvents(play, events, $"while restoring tick {at}", problems);
+                NoEvents(play, events, $"while restoring tick {at}", problems);
                 if (recorded && play.Look().WhatDiffers(seen[at]) is string restored)
                     problems.Add($"before replay from tick {at}: {restored}");
                 for (var i = at + 1; i <= steps; i++)
