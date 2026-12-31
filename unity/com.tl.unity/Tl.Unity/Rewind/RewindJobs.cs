@@ -105,12 +105,10 @@ namespace Tl.Unity
             var i = 0;
             if (shift == 2)
             {
-                for (; i + 2 <= count; i += 2)
-                {
-                    var both = *(ulong*)(a + i * 4) ^ *(ulong*)(b + i * 4);
-                    if (both != 0) differs |= ((uint)both != 0 ? 1ul : 0ul) << i | (both >> 32 != 0 ? 2ul : 0ul) << i;
-                }
-                if (i < count) differs |= *(uint*)(a + i * 4) != *(uint*)(b + i * 4) ? 1ul << i : 0ul;
+                if (X86.Sse2.IsSse2Supported)
+                    for (; i + 4 <= count; i += 4)
+                        differs |= (ulong)(uint)(X86.Sse.movemask_ps(X86.Sse2.cmpeq_epi32(X86.Sse2.loadu_si128(a + i * 4), X86.Sse2.loadu_si128(b + i * 4))) ^ 15) << i;
+                for (; i < count; i++) differs |= (*(uint*)(a + i * 4) != *(uint*)(b + i * 4) ? 1ul : 0ul) << i;
             }
             else if (shift == 1) for (; i < count; i++) differs |= *(ushort*)(a + i * 2) != *(ushort*)(b + i * 2) ? 1ul << i : 0ul;
             else if (shift == 0) for (; i < count; i++) differs |= a[i] != b[i] ? 1ul << i : 0ul;
@@ -124,6 +122,16 @@ namespace Tl.Unity
             if (shift == 2)
             {
                 for (; units != 0; units &= units - 1, to += 4) *(uint*)to = ((uint*)from)[math.tzcnt(units)];
+                return to;
+            }
+            if (shift == 1)
+            {
+                for (; units != 0; units &= units - 1, to += 2) *(ushort*)to = ((ushort*)from)[math.tzcnt(units)];
+                return to;
+            }
+            if (shift == 0)
+            {
+                for (; units != 0; units &= units - 1, to++) *to = from[math.tzcnt(units)];
                 return to;
             }
             for (; units != 0; units &= units - 1, to += 1 << shift)
@@ -151,7 +159,10 @@ namespace Tl.Unity
             for (; take != 0; take &= take - 1)
             {
                 var unit = math.tzcnt(take);
-                UnsafeUtility.MemCpy(to + (unit << shift), from + (math.countbits(units & (1ul << unit) - 1ul) << shift), math.min(1 << shift, bytes - (unit << shift)));
+                var held = math.countbits(units & (1ul << unit) - 1ul);
+                if (shift == 1) ((ushort*)to)[unit] = ((ushort*)from)[held];
+                else if (shift == 0) to[unit] = from[held];
+                else UnsafeUtility.MemCpy(to + (unit << shift), from + (held << shift), math.min(1 << shift, bytes - (unit << shift)));
             }
         }
 
@@ -174,25 +185,30 @@ namespace Tl.Unity
             if (index == null && UnsafeUtility.MemCmp(live, track->Shadow, (long)rows.Length * size) == 0) return;
             var changed = default(RewindRows);
             var rest = rows;
+            var count = 0;
             while (rest.Next(out var row))
             {
                 differs[row] = Differ(live + (long)(index == null ? row : index[row]) * size, track->Shadow + (long)row * size, units.Count, units.Shift, size);
-                if (differs[row] != 0) changed |= RewindRows.One(row);
+                if (differs[row] == 0) continue;
+                changed |= RewindRows.One(row);
+                count += math.countbits(differs[row]);
             }
             if (changed.None) return;
             var record = changed.Without(fresh);
             if (keeps && !record.None)
             {
                 var whole = only && track->Since > (long)RewindWorld.KeyAfter * rows.Count * size;
-                if (whole)
+                if (whole || record != changed)
                 {
-                    (record, track->Since) = (rows.Without(fresh), 0);
+                    if (whole) (record, track->Since) = (rows.Without(fresh), 0);
+                    count = 0;
                     rest = record;
-                    while (rest.Next(out var row)) differs[row] = units.All;
+                    while (rest.Next(out var row))
+                    {
+                        if (whole) differs[row] = units.All;
+                        count += math.countbits(differs[row]);
+                    }
                 }
-                var count = 0;
-                rest = record;
-                while (rest.Next(out var row)) count += math.countbits(differs[row]);
                 int head = RewindRows.BytesOf(block->Rows), heads = head + units.MasksOf(record.Count);
                 var masks = world->Write(block, track, tick, heads + (count << units.Shift));
                 record.Save(masks, block->Rows);
@@ -274,43 +290,60 @@ namespace Tl.Unity
             return Bits(same, length - first) | (uint)Differ(old + at, now + at, same, shift, int.MaxValue);
         }
 
-        internal static int Old(byte* into, in RewindUnits units, byte* old, int length, byte* now, int count, bool whole)
+        internal static int Scan(in RewindUnits units, byte* old, int length, byte* now, int count, bool whole, uint* masks, int room, out RewindOld head)
         {
-            int shift = units.ItemShift, parts = units.Size >> shift, held = length * parts, alike = math.min(length, count) * parts, words = held + 31 >> 5, first = 0;
-            var head = new RewindOld { Length = length };
+            int shift = units.ItemShift, parts = units.Size >> shift, held = length * parts, alike = math.min(length, count) * parts;
+            head = new RewindOld { Length = length };
             if (!whole)
             {
-                while (first < words && Changed(old, now, first, held, alike, shift) == 0) first++;
-                while (first < words && Changed(old, now, words - 1, held, alike, shift) == 0) words--;
-                words -= first;
-                whole = words != 0 && (first >= RewindOld.All || words >= RewindOld.All);
-                if (!whole) (head.First, head.Words) = (words == 0 ? (ushort)0 : (ushort)first, (ushort)words);
-            }
-            if (whole)
-            {
-                head.Words = RewindOld.All;
-                if (into != null)
+                int first = 0, used = 0, words = 0, kept = 0;
+                for (var word = 0; word << 5 < held; word++)
                 {
-                    *(RewindOld*)into = head;
-                    UnsafeUtility.MemCpy(into + sizeof(RewindOld), old, (long)held << shift);
+                    var mask = Changed(old, now, word, held, alike, shift);
+                    if ((used | (int)mask) == 0) continue;
+                    if (used == 0) first = word;
+                    if (used < room) masks[used] = mask;
+                    used++;
+                    if (mask == 0) continue;
+                    words = used;
+                    kept += math.countbits(mask);
                 }
-                return sizeof(RewindOld) + (held << shift) + 3 & ~3;
-            }
-            var values = sizeof(RewindOld) + words * sizeof(uint);
-            if (into != null) *(RewindOld*)into = head;
-            for (var i = 0; i < words; i++)
-            {
-                var mask = Changed(old, now, first + i, held, alike, shift);
-                if (into != null)
+                whole = first >= RewindOld.All || words >= RewindOld.All;
+                if (!whole)
                 {
-                    ((uint*)(into + sizeof(RewindOld)))[i] = mask;
-                    Pack(into + values, old + ((long)(first + i) << 5 + shift), mask, shift, int.MaxValue);
+                    (head.First, head.Words) = ((ushort)first, (ushort)words);
+                    return sizeof(RewindOld) + words * sizeof(uint) + (kept << shift) + 3 & ~3;
                 }
-                values += math.countbits(mask) << shift;
             }
-            return values + 3 & ~3;
+            head.Words = RewindOld.All;
+            return sizeof(RewindOld) + (held << shift) + 3 & ~3;
         }
 
+        internal static byte* Write(byte* into, in RewindUnits units, byte* old, byte* now, int count, in RewindOld head, uint* masks)
+        {
+            int shift = units.ItemShift, parts = units.Size >> shift, held = head.Length * parts, alike = math.min(head.Length, count) * parts;
+            *(RewindOld*)into = head;
+            var values = into + sizeof(RewindOld);
+            if (head.Words == RewindOld.All)
+            {
+                UnsafeUtility.MemCpy(values, old, (long)held << shift);
+                values += (long)held << shift;
+            }
+            else
+            {
+                var kept = (uint*)values;
+                values += (long)head.Words * sizeof(uint);
+                for (var i = 0; i < head.Words; i++)
+                {
+                    var word = head.First + i;
+                    kept[i] = masks == null ? Changed(old, now, word, held, alike, shift) : masks[i];
+                    values = Pack(values, old + ((long)word << 5 + shift), kept[i], shift, int.MaxValue);
+                }
+            }
+            return into + (values - into + 3 & ~3L);
+        }
+
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         internal static void Buffers<T>(RewindBlock* block, RewindTrack* track, RewindPage* page, in RewindUnits units, int from, int to, RewindRows rows, RewindRows all, ref T into) where T : unmanaged, IRewindBuffers
         {
             ref var marks = ref track->Values;
@@ -320,7 +353,9 @@ namespace Tl.Unity
             if (at == end && all.None) return;
             var missing = stackalloc int[RewindWorld.Room];
             var done = stackalloc uint*[RewindWorld.Room];
-            RewindRows left = rows, untouched = rows;
+            var near = stackalloc uint[RewindOld.Near];
+            RewindRows left = rows, untouched = rows, far = default;
+            var taken = 0;
             for (; at < end && !left.None; at++)
             {
                 var data = RewindPage.Find(ref page, marks.At(at)->Place);
@@ -338,9 +373,18 @@ namespace Tl.Unity
                         untouched = untouched.Without(bit);
                         into.Resize(row, old->Length);
                         missing[row] = old->Length * parts;
-                        var bytes = (long)(missing[row] + 31 >> 5) * sizeof(uint);
-                        done[row] = (uint*)UnsafeUtility.Malloc(math.max(4, bytes), 4, Allocator.Temp);
-                        UnsafeUtility.MemClear(done[row], bytes);
+                        var parted = missing[row] + 31 >> 5;
+                        if (parted <= RewindOld.Near - taken)
+                        {
+                            done[row] = near + taken;
+                            taken += parted;
+                        }
+                        else
+                        {
+                            done[row] = (uint*)UnsafeUtility.Malloc((long)parted * sizeof(uint), 4, Allocator.Temp);
+                            far |= bit;
+                        }
+                        UnsafeUtility.MemClear(done[row], (long)parted * sizeof(uint));
                     }
                     var whole = old->Words == RewindOld.All;
                     int first = whole ? 0 : old->First, words = whole ? old->Length * parts + 31 >> 5 : old->Words, length = wanted ? into.Length(row) * parts : 0;
@@ -386,7 +430,7 @@ namespace Tl.Unity
                     Unpack(into.At(row) + place, now + place, ~0ul, Bits(0, held - (word << 5)) & ~done[row][word], shift, int.MaxValue);
                 }
             }
-            for (var used = rows.Without(untouched); used.Next(out var row);) UnsafeUtility.Free(done[row], Allocator.Temp);
+            while (far.Next(out var row)) UnsafeUtility.Free(done[row], Allocator.Temp);
         }
 
         internal static RewindRows Spread(v128 bits, RewindRows rows, int* index)
@@ -408,6 +452,7 @@ namespace Tl.Unity
     internal struct RewindOld
     {
         internal const ushort All = ushort.MaxValue;
+        internal const int Near = 256;
 
         internal int Length;
         internal ushort First, Words;
@@ -520,6 +565,7 @@ namespace Tl.Unity
         internal uint Version;
         internal bool Keeps;
 
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Execute(int at)
         {
             var block = World->Blocks[at];
@@ -629,10 +675,13 @@ namespace Tl.Unity
             while (changed.Next(out var row)) track->Lengths[row] = 0;
         }
 
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         void Old(RewindBlock* block, RewindTrack* track, RewindRows record, in RewindUnits units, ref UnsafeUntypedBufferAccessor live, int* index, bool whole)
         {
             if (!Keeps || record.None) return;
-            int head = RewindRows.BytesOf(block->Rows), bytes = head;
+            var heads = stackalloc RewindOld[RewindWorld.Room];
+            var near = stackalloc uint[RewindOld.Near];
+            int head = RewindRows.BytesOf(block->Rows), bytes = head, taken = 0;
             var into = (byte*)null;
             for (var pass = 0; pass < 2; pass++)
             {
@@ -640,12 +689,15 @@ namespace Tl.Unity
                 while (rows.Next(out var row))
                 {
                     var at = index == null ? row : index[row];
-                    int length = track->Lengths == null ? 0 : track->Lengths[row], count = whole ? 0 : live.GetBufferLength(at);
-                    var part = RewindBytes.Old(into, in units, track->Shadow + (long)row * track->Room * units.Size, length, count == 0 ? null : (byte*)live.GetUnsafeReadOnlyPtr(at), count, whole);
-                    if (into == null) bytes += part;
-                    else into += part;
+                    var count = whole ? 0 : live.GetBufferLength(at);
+                    byte* old = track->Shadow + (long)row * track->Room * units.Size, now = count == 0 ? null : (byte*)live.GetUnsafeReadOnlyPtr(at);
+                    if (pass == 0) bytes += RewindBytes.Scan(in units, old, track->Lengths == null ? 0 : track->Lengths[row], now, count, whole, near + taken, RewindOld.Near - taken, out heads[row]);
+                    var masks = heads[row].Words <= RewindOld.Near - taken ? near + taken : null;
+                    if (masks != null) taken += heads[row].Words;
+                    if (pass != 0) into = RewindBytes.Write(into, in units, old, now, count, in heads[row], masks);
                 }
-                if (into != null) return;
+                if (pass != 0) return;
+                taken = 0;
                 into = World->Write(block, track, Tick, bytes);
                 record.Save(into, block->Rows);
                 into += head;
@@ -860,6 +912,7 @@ namespace Tl.Unity
         internal uint Version;
         internal bool Last;
 
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Execute(int at)
         {
             var block = World->Blocks[at];
@@ -927,6 +980,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal RewindWorld* World;
         internal int Tick;
 
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Execute(int at)
         {
             var block = World->Blocks[at];

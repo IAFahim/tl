@@ -234,7 +234,7 @@ namespace Tl.Unity
 
     internal unsafe struct RewindWorld
     {
-        internal const int Room = 128, KeyAfter = 4, Scan = 4, IdShift = 13;
+        internal const int Room = 128, KeyAfter = 3, Scan = 4, IdShift = 13;
         internal const int IdPages = 1 << 27 - IdShift;
 
         internal int Ticks, Frames;
