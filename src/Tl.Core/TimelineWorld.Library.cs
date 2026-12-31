@@ -393,8 +393,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         {
             var ev = kinds.Events(on)[e];
             var feeder = kinds.Feeders[ev.Feeder];
-            var kind = kinds.Kinds[feeder.Kind];
-            if (feeder.Trigger == 0 && kind.Accepts == 0 && kind.GroupNameLength == 0 && kinds.Windows(on)[ev.Window].End == tl->Duration) tl->Loop = 2;
+            if (feeder.Trigger == 0 && kinds.Kinds[feeder.Kind].Flags == 2 && kinds.Windows(on)[ev.Window].End == tl->Duration) tl->Loop = 2;
         }
     }
 

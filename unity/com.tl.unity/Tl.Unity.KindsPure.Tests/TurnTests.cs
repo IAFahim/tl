@@ -52,7 +52,7 @@ namespace KindPure
                 {
                     world.Step(!wholeWorld);
                     Assert.AreEqual(seen[step], Stamina(world), steps + " steps up, back at " + step);
-                    if (dense && wholeWorld && speed == 16 && step > (timeline == Lap ? 1 : 0)) Assert.AreEqual(1, world.DenseRows());
+                    if (dense && wholeWorld && speed == 16 && step > 0) Assert.AreEqual(1, world.DenseRows());
                 }
                 if (!wholeWorld) world.Request(0, global::Tl.RequestOp.Reverse, timeline, 0);
                 for (var step = 1; step <= steps; step++)
