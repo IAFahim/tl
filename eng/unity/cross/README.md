@@ -7,7 +7,7 @@ It runs without Unity, on the [stand-in](../standin/README.md), so it checks res
 ## Use it
 
 ```bash
-bash eng/unity/standin/src/publish.sh        # once, and after a change in the stand-in
+bash eng/unity/standin/src/publish.sh        # after a change in the stand-in
 bash eng/unity/cross/check.sh                # 260 games, about half a minute on 4 cores
 bash eng/unity/cross/check.sh 1000 40        # 40 games of each kind (1,000 of the short ones), from seed 1000
 bash eng/unity/cross/check.sh 7 1 waits      # one game: seed 7 of "waits"

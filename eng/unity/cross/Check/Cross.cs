@@ -16,6 +16,7 @@ public static class Cross
     static readonly BakeKinds Kinds = LibraryBake.Kinds(new[] { Game });
     static readonly Dictionary<string, (byte[] Bytes, bool HasKinds)> Baked = new();
     static long _steps, _back, _events;
+    static bool _full;
 
     static (byte[] Bytes, bool HasKinds) Library(PackScript script, int variant)
     {
@@ -91,7 +92,11 @@ public static class Cross
         catch (Exception error)
         {
             var inner = error is TargetInvocationException { InnerException: { } more } ? more : error;
-            if (inner.Message.Contains("more than 65,535 entries")) return null;
+            if (inner.Message.Contains("more than 65,535 entries"))
+            {
+                _full = true;
+                return null;
+            }
             return new PackFault(step, -1, "exception in " + at, inner.GetType().Name + ": " + inner.Message, inner.StackTrace ?? "");
         }
         return null;
@@ -136,24 +141,32 @@ public static class Cross
     public static void Main(string[] args)
     {
         int from = int.Parse(args[1]), count = int.Parse(args[2]);
+        if (count < 1) throw new ArgumentException("Play at least one game of each kind.");
         var faults = 0;
         foreach (var profile in args[0].Split(','))
         {
             _steps = _back = _events = 0;
+            var full = 0;
             var watch = Stopwatch.StartNew();
             var before = faults;
             var games = profile is "tight" or "gaps" ? count * 25 : count;
             for (var seed = from; seed < from + games; seed++)
             {
                 var script = PackScript.Make(profile, seed).With(reach: 0);
-                if (Play(script) is not { } fault) continue;
+                _full = false;
+                if (Play(script) is not { } fault)
+                {
+                    if (_full) full++;
+                    continue;
+                }
                 faults++;
                 Console.WriteLine($"FAILED: {profile} seed {seed}, step {fault.Step}, row {fault.Entity}, {fault.Where}\n  .NET  {fault.New}\n  Unity {fault.Old}");
                 if (faults > 3) continue;
                 var (small, last) = new PackShrinker(Play, 10).Shrink(script, fault);
                 Console.WriteLine(small.Print(last, PackLibrary.Make(small.Flavor, small.Library, 0, small.Without)));
             }
-            Console.WriteLine($"{profile}: {games - (faults - before)} of {games} games the same, {_steps} steps, {_back} of them back, {_events} events, {watch.Elapsed.TotalSeconds:0.0} s");
+            Console.WriteLine($"{profile}: {games - full - (faults - before)} of {games} games the same, {_steps} steps, {_back} of them back, {_events} events, {watch.Elapsed.TotalSeconds:0.0} s");
+            if (full != 0) Console.WriteLine($"  {full} more were the same until a row held 65,535 entries, the most .NET takes, and were not compared after that");
         }
         if (faults != 0) throw new InvalidOperationException($"{faults} games differ between .NET and Unity.");
     }

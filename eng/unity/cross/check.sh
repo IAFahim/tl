@@ -4,6 +4,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 from="${1:-0}" count="${2:-4}"
 groups=("${@:3}")
+[ "$count" -ge 1 ] 2>/dev/null || { echo "usage: check.sh [first seed] [games of each kind, at least 1] [kinds of games]" >&2; exit 2; }
+[ -f "$root/eng/unity/standin/bin/driver/standin-build.dll" ] && [ -f "$root/eng/unity/standin/bin/runner/standin-run.dll" ] || bash "$root/eng/unity/standin/src/publish.sh"
 if [ ${#groups[@]} = 0 ]; then groups=(calm,churn,shots,chains,rated,tight rewinds,events,pulses,alone,gaps again,returns,waits everything,full,long); fi
 work="$root/artifacts/cross"
 rm -rf "$work"
