@@ -303,6 +303,22 @@ public sealed class MixedRateSettersTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ASetterStaysOnBetweenItsStepsAfterASeek(bool dense)
+    {
+        using var game = new Game(dense, changing: false);
+        game.Players.SetSpeed(0, Slow, 8);
+        game.Players.Seek(0, Slow, 5);
+        game.Step();
+        for (var i = 0; i < 8; i++)
+        {
+            game.Step();
+            Assert.Equal(3, game.LightAt(0));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
     {
         using var game = new Game(dense, changing: false);

@@ -77,12 +77,12 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
     {
         var copies = In.Tape->Crossings;
         bool holds = Mine->Sets && (Code.Traits & Each) == 0, moved = false;
-        for (int n = holds ? samples : 0, p = 0; n < samples + In.Count; n++)
+        for (int n = holds ? samples : 0, p = samples - n; n < samples + In.Count; n++)
         {
             var q = n;
-            bool sampled = n < samples, still = sampled ? copies[n].Substep != step : step != 0 || In.Slots[n - samples].Rate != 0;
-            var s = sampled ? copies[n].AsPlayback() : holds ? StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still) : In.Slots[n - samples];
-            var hidden = holds ? Hides(in s, still) : still || (s.Flags & Paused) != 0;
+            var still = n < samples && copies[n].Substep != step;
+            var s = n < samples ? copies[n].AsPlayback() : StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still);
+            var hidden = !holds && still || Hides(in s, still);
             moved |= !still && !hidden && (s.Timeline == 0 ? q < samples : (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s)));
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             if (still) s.Flags &= ~Began;
@@ -93,7 +93,7 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             if (!Mine->Has(row)) continue;
             ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];
             if (run.Spans == 0) continue;
-            listed |= last && !sampled;
+            listed |= last && n >= samples;
             if (hidden) continue;
             moved |= !still;
             if (!before && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))

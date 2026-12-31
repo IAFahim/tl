@@ -82,7 +82,7 @@ public static unsafe class PlaybackRules
     internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
 
     [MethodImpl(Inline)]
-    internal static long CrossingsIn(in Playback slot, int ticks) => slot.Rate == 0 ? ticks : (slot.Phase & 15) + (long)slot.Rate * ticks >> 4;
+    internal static long CrossingsIn(in Playback slot, long ticks) => slot.Rate == 0 ? ticks : (slot.Phase & 15) + slot.Rate * ticks >> 4;
 
     internal static long CrossingTick(in Playback slot, long crossing)
         => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
@@ -537,5 +537,5 @@ internal static class PlaybackPace
     }
 
     [MethodImpl(Inline)]
-    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && ((s.Flags & ReenterPending) != 0 || s.Rate > (s.Phase & 15));
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && s.Rate > (s.Phase & 15);
 }

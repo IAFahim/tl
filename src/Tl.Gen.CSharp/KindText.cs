@@ -48,7 +48,7 @@ internal static class KindText
             + $"if ({rated}__p < __smp && {copies}[__p].Slot == __i)\n{{\n{(rated.Length == 0 ? "__sample = true; " : "")}__q = __p;\n"
             + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
             + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
-            + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || ({slot}.Flags & global::Tl.PlaybackFlags.ReenterPending) != 0 || {slot}.Rate > ({slot}.Phase & 15)));";
+            + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || {slot}.Rate > ({slot}.Phase & 15)));";
 
     internal static string SetterMoves(string slot, string score, string rated = "")
         => $"if ({rated}!__moved && !__still && !__out) __moved = {slot}.Timeline == 0 ? __q < __smp : (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;";

@@ -50,9 +50,9 @@ internal unsafe struct Motion
         fixed (Piece* at = &place)
         {
             var last = new Pieces { Items = at, Room = 1 };
-            *at = default;
+            *at = new() { Row = RowOf(in s), To = PlaceOf(in s) };
             Path(in s, 0, crossing, ref last);
-            return last.Count != 0 && at->Crossed == crossing;
+            return at->Crossed == crossing;
         }
     }
 

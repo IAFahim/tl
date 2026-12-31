@@ -155,6 +155,38 @@ public sealed class MixedRateSettersTests
         }
         Assert.Equal(expected, string.Join(" ", seen));
     }
+
+    [Fact]
+    public void APlaybackThatEndsMidStepTakesItsValueWithIt()
+    {
+        var first = Libraries.Line(4, false, null, (0, 4, new ShieldClip { Strength = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second));
+        using var table = new OnDemandTable<ArenaView>(world, 2, 2);
+        Start(table);
+        table[0].SetSpeed(Fast, 40);
+        Assert.Equal("3 2 2", string.Join(" ", Enumerable.Range(0, 3).Select(_ =>
+        {
+            table.Tick();
+            return table.Read<Shield>(0).Strength;
+        })));
+    }
+
+    [Fact]
+    public void ASetterStaysOnBetweenItsStepsAfterASeek()
+    {
+        using var world = new TimelineWorld(Library(changing: false));
+        using var table = new OnDemandTable<ArenaView>(world, 2, 2);
+        Start(table);
+        table[0].SetSpeed(Slow, 8);
+        table[0].Seek(Slow, 5);
+        table.Tick();
+        for (var i = 0; i < 8; i++)
+        {
+            table.Tick();
+            Assert.Equal(3, table.Read<Shield>(0).Strength);
+        }
+    }
 }
 
 public struct MixedRateSetterMark { public int Points; }

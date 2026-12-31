@@ -15,6 +15,8 @@ internal unsafe struct Elapsed
     public byte* Memos;
     public bool Keep, Rated;
 
+    public static bool Runs(in Playback s) => s.Timeline != 0 && Moves(s.Flags);
+
     public readonly void Open(Piece* items, int room, int ticks, out Pieces pieces)
     {
         pieces = new() { Items = items, Room = room, Ticks = ticks };
@@ -29,7 +31,7 @@ internal unsafe struct Elapsed
         for (var i = pieces.Slot; i < Count; i++)
         {
             var before = pieces.Count;
-            if (Slots[i].Timeline != 0 && Moves(Slots[i].Flags)) Motion.Path(in Slots[i], i, CrossingsIn(in Slots[i], pieces.Ticks), ref pieces);
+            if (Runs(in Slots[i])) Motion.Path(in Slots[i], i, CrossingsIn(in Slots[i], pieces.Ticks), ref pieces);
             if (pieces.Count <= last) continue;
             (pieces.Slot, pieces.Before) = (i, before);
             break;
@@ -90,19 +92,27 @@ internal unsafe struct Elapsed
     {
         long depth = 1;
         for (var i = 0; Rated && i < Count; i++)
-            if (Slots[i].Timeline != 0 && Moves(Slots[i].Flags))
-                depth = Math.Max(depth, CrossingsIn(in Slots[i], (int)tick) - CrossingsIn(in Slots[i], (int)tick - 1));
+            if (Runs(in Slots[i]))
+                depth = Math.Max(depth, CrossingsIn(in Slots[i], tick) - CrossingsIn(in Slots[i], tick - 1));
         return depth;
     }
 
     public readonly bool At(int slot, long tick, long step, KindPlan* holds, out Piece place, out bool still)
     {
-        (place, still) = (default, false);
+        (place, still) = (default, true);
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Moves(s.Flags)) return false;
-        long crossing = CrossingsIn(in s, (int)tick - 1) + 1 + step, until = CrossingsIn(in s, (int)tick);
+        if (!Runs(in s)) return false;
+        long crossing = CrossingsIn(in s, tick - 1) + 1 + step, until = CrossingsIn(in s, tick);
         still = crossing > until;
-        return !still || holds != null && until != 0 ? Motion.Locate(in s, Math.Min(crossing, until), out place) : holds != null && Stands(slot, holds->Sets, out place);
+        if (!still) return Motion.Locate(in s, crossing, out place);
+        return holds != null && (until != 0 ? Motion.Locate(in s, until, out place) : Stands(slot, holds->Sets, out place));
+    }
+
+    public readonly bool Ends(int slot, long tick, long step, KindPlan* plan)
+    {
+        ref readonly var s = ref Slots[slot];
+        return s.Rate != 0 && Motion.Locate(in s, CrossingsIn(in s, tick - 1) + step, out var place)
+            && (plan->Has(place.Row) || place.Row < Motion.Timelines && Motion.Facts[place.Row].Hold == 0);
     }
 
     readonly bool Stands(int slot, bool sets, out Piece place)
@@ -144,7 +154,7 @@ internal unsafe struct Elapsed
     public readonly void Legs(KindPlan* plan, int slot, long start, int ticks, Leg* legs, ref int count)
     {
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Moves(s.Flags)) return;
+        if (!Runs(in s)) return;
         var facts = Motion.Facts[s.Timeline - 1];
         var row = Motion.RowOf(in s);
         if (!plan->Has(row) && (facts.Loop != 0 || facts.Next == 0)) return;
@@ -243,9 +253,10 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var pass = holds ? 1 : 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
             {
-                if (!holds && In->Slots[i].Rate != 0 != (pass == 0) || !In->At(i, tick, step, holds ? Plan : null, out var place, out var still)) continue;
-                moved |= !still && Plan->Has(place.Row);
-                Take(in place, true, ref total, ref has);
+                if (!holds && In->Slots[i].Rate != 0 != (pass == 0)) continue;
+                var on = In->At(i, tick, step, holds ? Plan : null, out var place, out var still);
+                moved |= !still && (on ? Plan->Has(place.Row) : In->Ends(i, tick, step, Plan));
+                if (on) Take(in place, true, ref total, ref has);
             }
         _stands = has;
         has &= moved;
@@ -361,7 +372,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var i = 0; In->Rated && i < In->Count; i++)
         {
             ref readonly var s = ref In->Slots[i];
-            if (s.Rate != 0 && s.Timeline != 0 && Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
+            if (s.Rate != 0 && Elapsed.Runs(in s) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
         }
         return Race(after, until, ref sum);
     }
