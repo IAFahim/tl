@@ -202,7 +202,14 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
 
     readonly bool Each => (Code.Traits & OnDemandTraits.Each) != 0;
 
-    public readonly long Last() => In->LastIn(Plan, ref In->Pieces);
+    public long Last()
+    {
+        var best = In->LastIn(Plan, ref In->Pieces);
+        if (Plan->Sets && !Each && In->Rated && In->Count > 1)
+            for (var tick = Math.Min(In->Ticks, best + 16); tick > best; tick--)
+                if (Fold(tick, out _)) return tick;
+        return best;
+    }
 
     public readonly bool Rests() => (Code.Traits & Idle) != 0 && In->Rests(Plan);
 
@@ -241,11 +248,15 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     bool Fold(long tick, long step, out TValue total)
     {
         total = default;
-        var has = false;
+        bool has = false, moved = false;
         for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
-                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
-        if (has && Plan->Sets && In->Rated && In->Count > 1 && !Each)
+                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place))
+                {
+                    moved |= Plan->Has(place.Row);
+                    Take(in place, true, ref total, ref has);
+                }
+        if (moved && Plan->Sets && In->Rated && In->Count > 1 && !Each)
             for (var i = 0; i < In->Count; i++)
                 if (In->Held(i, (int)tick, step, Plan, out var place)) Take(in place, true, ref total, ref has);
         for (var i = 0; i < In->Count; i++)

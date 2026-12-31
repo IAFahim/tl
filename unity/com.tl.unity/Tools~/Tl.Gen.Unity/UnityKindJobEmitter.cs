@@ -1671,9 +1671,15 @@ namespace Tl.Gen.Unity
             if (useValues) W(writer, "}");
             if (HoldsMixedRates(kind))
             {
-                W(writer, "if (__wantHeld && __has)");
+                W(writer, "if (__wantHeld)");
+                W(writer, "{");
+                W(writer, "var __moved = __has;");
+                W(writer, "for (var __q = 0; !__moved && __q < __smp; __q++) __moved = __cross[__q].Substep == __sj && (__cross[__q].Flags & global::Tl.PlaybackFlags.Paused) == 0 && (__cross[__q].Timeline == 0 || Index.Score.CellOf(__cross[__q].Timeline, 0, __kid) >= 0);");
+                W(writer, "for (var __i = 0; !__moved && __sj == 0 && __i < __cnt; __i++) __moved = __run[__i].Rate == 0 && global::Tl.KindScore.Listed(__run[__i].Flags) && (__run[__i].Flags & global::Tl.PlaybackFlags.Paused) == 0 && Index.Score.CellOf(__run[__i].Timeline, 0, __kid) >= 0;");
+                W(writer, "if (__moved)");
                 W(writer, "{");
                 EmitSpans(writer, shape, assignment, assignmentIndex, kind, feeders, tail, true);
+                W(writer, "}");
                 W(writer, "}");
             }
             if (!spanless) W(writer, "}");

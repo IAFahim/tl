@@ -56,6 +56,7 @@ public sealed class MixedRateSettersTests
         public int Marks => tallies[0].Marks;
         public bool Packed => kinds.IsPacking(kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Lit"));
         public int LightAt(int row) => lights[row].Amount;
+        public void Write(int row, int value) => lights[row].Amount = value;
 
         public void Step(bool forward = true)
         {
@@ -215,5 +216,78 @@ public sealed class MixedRateSettersTests
         Play();
         Play();
         for (var i = 0; i < 8; i++) Check(5);
+    }
+
+    [Theory]
+    [InlineData(false, 24u, 1u, false, "3 2 2 2 2 2 2")]
+    [InlineData(true, 24u, 1u, false, "3 2 2 2 2 2 2")]
+    [InlineData(false, 24u, 2u, false, "3 3 2 2 2 2 2")]
+    [InlineData(true, 24u, 2u, false, "3 3 2 2 2 2 2")]
+    [InlineData(false, 24u, 24u, false, "3 3 3 3 3 3 3")]
+    [InlineData(false, 2u, 1u, true, "3 2 2 2 2 2 2")]
+    [InlineData(false, 2u, 2u, false, "3 3 2 2 2 2 2")]
+    [InlineData(true, 2u, 2u, false, "3 3 2 2 2 2 2")]
+    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, uint duration, uint end, bool hold, string expected)
+    {
+        var first = new TypedTimeline { Name = "first", Duration = duration, Tracks = { Light(0, end, 1) }, Hold = hold };
+        var second = new TypedTimeline { Name = "second", Duration = 24, Tracks = { Light(0, 24, 2) } };
+        var manifest = LibraryBake.Manifest(["first", "second"], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
+        var parts = new[] { first, second }.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        }).ToArray();
+        using var world = new TimelineWorld(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(Rows, 2);
+        using var store = new KindStore(world, players) { DenseEnabled = dense };
+        var lights = new Lit[Rows];
+        var glares = new Glare[Rows];
+        for (var row = 0; row < Rows; row++)
+        {
+            players.Start(row, world.Find("first"));
+            players.Start(row, world.Find("second"));
+        }
+        var seen = new List<int>();
+        void Play(bool forward = true)
+        {
+            world.Tick(players, forward);
+            new LitSystem { Lits = lights, Glares = glares }.Run(world, players, forward);
+            seen.Add(lights[0].Amount);
+        }
+        Play();
+        for (var row = 0; row < Rows; row++) players.SetSpeed(row, world.Find("second"), 8);
+        for (var i = 0; i < 6; i++) Play();
+        Assert.Equal(expected, string.Join(" ", seen));
+        if (duration < second.Duration) return;
+        var forward = seen.ToArray();
+        seen.Clear();
+        for (var i = 0; i < 6; i++) Play(false);
+        Assert.Equal(forward.Reverse().Skip(1), seen);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
+    {
+        using var game = new Game(dense, changing: false);
+        for (var row = 0; row < Rows; row++)
+        {
+            game.Players.SetSpeed(row, Fast, 8);
+            game.Players.SetSpeed(row, Slow, 8);
+        }
+        game.Step();
+        var moved = 0;
+        var still = 0;
+        for (var i = 0; i < 8; i++)
+        {
+            var tick = game.Players.TickOf(0, Slow);
+            game.Write(0, 99);
+            game.Step();
+            if (game.Players.TickOf(0, Slow) == tick) { still++; Assert.Equal(99, game.LightAt(0)); }
+            else { moved++; Assert.Equal(3, game.LightAt(0)); }
+        }
+        Assert.Equal((4, 4), (moved, still));
     }
 }

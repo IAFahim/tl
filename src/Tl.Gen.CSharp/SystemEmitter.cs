@@ -579,9 +579,13 @@ internal sealed partial class SystemEmitter
         if (values) Close();
         if (holds)
         {
-            Open("if (__wantHeld && __has)");
+            Open("if (__wantHeld)");
+            W("var __moved = __has;");
+            W("for (var __q = 0; !__moved && __q < __smp; __q++) __moved = __copies[__q].Substep == __sj && (__copies[__q].Flags & __PF.Paused) == 0 && (__copies[__q].Timeline == 0 || __score.CellOf(__copies[__q].Timeline, 0, __kid) >= 0);");
+            W("for (var __i = 0; !__moved && __sj == 0 && __i < __cnt; __i++) __moved = __run[__i].Rate == 0 && Tl.KindScore.Listed(__run[__i].Flags) && (__run[__i].Flags & __PF.Paused) == 0 && __score.CellOf(__run[__i].Timeline, 0, __kid) >= 0;");
+            Open("if (__moved)");
             EmitSpanWalk(assignment, shape, kind, feeders, false, valueAt, tail, bound, true);
-            Close();
+            Close(2);
         }
         if (!feed && !spanless) Close();
         if (!feed) EmitEntries(assignment, shape, kind, feeders, valueAt, tail, bound);

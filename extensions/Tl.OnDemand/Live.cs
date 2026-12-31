@@ -51,7 +51,7 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
     public int Kind;
     public TKind Code;
     TValue _total;
-    bool _has;
+    bool _has, _moved;
 
     public void Combine()
     {
@@ -60,8 +60,8 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
         var listed = false;
         for (var step = 0; step < depth; step++)
         {
-            (_total, _has) = (default, false);
-            if (Spans(samples, step, false, ref listed) && _has) Spans(samples, step, true, ref listed);
+            (_total, _has, _moved) = (default, false, false);
+            if (Spans(samples, step, false, ref listed) && (_has || _moved)) Spans(samples, step, true, ref listed);
             for (var i = 0; i < In.Tape->Count; i++)
             {
                 if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) != step || !Pulse(in In.Tape->Entries[i], out var value)) continue;
@@ -80,6 +80,8 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
         {
             var sampled = q < samples;
             var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
+            if (!held && (sampled ? In.Tape->Crossings[q].Substep == step : step == 0 && s.Rate == 0 && KindScore.Listed(s.Flags)) && (s.Flags & Paused) == 0)
+                _moved |= s.Timeline == 0 ? sampled : Mine->Has(In.Plan.Motion.RowOf(in s));
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             if (held && !TryHold(ref s, In.Tape->Crossings, samples, q, step)) continue;
             var seen = KindRules.SetterDirection(s, Mine->Sets);

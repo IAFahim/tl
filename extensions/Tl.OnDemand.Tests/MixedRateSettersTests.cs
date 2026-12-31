@@ -134,6 +134,27 @@ public sealed class MixedRateSettersTests
         table.Tick();
         Check(3, 1, 7);
     }
+
+    [Theory]
+    [InlineData(1, "3 2 2 2 2 2 2")]
+    [InlineData(2, "3 3 2 2 2 2 2")]
+    [InlineData(24, "3 3 3 3 3 3 3")]
+    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(int end, string expected)
+    {
+        var first = Libraries.Line(24, false, null, (0, end, new ShieldClip { Strength = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second));
+        using var table = new OnDemandTable<ArenaView>(world, 2, 2);
+        Start(table);
+        var seen = new List<int> { table.Read<Shield>(0).Strength };
+        table[0].SetSpeed(Slow, 8);
+        for (var i = 0; i < 6; i++)
+        {
+            table.Tick();
+            seen.Add(table.Read<Shield>(0).Strength);
+        }
+        Assert.Equal(expected, string.Join(" ", seen));
+    }
 }
 
 public struct MixedRateSetterMark { public int Points; }
