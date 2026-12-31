@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using static System.Runtime.CompilerServices.MethodImplOptions;
+using static Tl.KindStore;
 using static Tl.PlaybackFlags;
 
 namespace Tl;
@@ -89,7 +89,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return Run(entity);
     }
 
-    [MethodImpl(AggressiveInlining)]
+    [MethodImpl(Inline)]
     ulong Expect(Playback s, RewindClock passed, out long laps)
     {
         laps = 0;
@@ -154,7 +154,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         }
     }
 
-    [MethodImpl(AggressiveOptimization)]
+    [MethodImpl(Optimized)]
     internal void Record(RewindClock now, bool keep, bool keys)
     {
         if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
@@ -198,7 +198,7 @@ internal sealed unsafe class RewindSlots : IDisposable
 
     static bool Same(in RewindSide a, in RewindSide b) => MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in a)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in b)));
 
-    [MethodImpl(AggressiveOptimization)]
+    [MethodImpl(Optimized)]
     bool Matches(int entity, RewindClock now)
     {
         ref var held = ref _bases[entity];
@@ -214,6 +214,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return true;
     }
 
+    [MethodImpl(Optimized)]
     void Take(int entity, RewindClock now)
     {
         var n = _players.SlotCountOf(entity);
@@ -253,6 +254,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         KindStore.SetBit(_sided, entity, sided);
     }
 
+    [MethodImpl(Optimized)]
     void Write(int entity)
     {
         ref var held = ref _bases[entity];
@@ -276,6 +278,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return bytes;
     }
 
+    [MethodImpl(Optimized)]
     bool IsPresent(int entity, byte* record)
     {
         ref var held = ref _bases[entity];
@@ -289,7 +292,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return true;
     }
 
-    [MethodImpl(AggressiveOptimization)]
+    [MethodImpl(Optimized)]
     internal bool Stray(RewindClock now, RewindClock shown)
     {
         if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
@@ -310,7 +313,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return any;
     }
 
-    [MethodImpl(AggressiveOptimization)]
+    [MethodImpl(Optimized)]
     internal void Land(RewindClock at, RewindClock shown, long frame, long from, long latest)
     {
         var none = stackalloc byte[Head];
@@ -368,6 +371,7 @@ internal sealed unsafe class RewindSlots : IDisposable
             _players.Stirred[w] = 0;
         }
 
+        [MethodImpl(Optimized)]
         void Put(int entity, byte* record)
         {
             _done[entity >> 6] |= 1ul << entity;
@@ -388,25 +392,27 @@ internal sealed unsafe class RewindSlots : IDisposable
         _players.SetHistory(entity, slot, past);
     }
 
-    [MethodImpl(AggressiveOptimization)]
+    [MethodImpl(Optimized)]
     void Step(RewindClock back)
     {
+        var timelines = _timelines;
         for (var w = 0; w < _words; w++)
             for (var rows = _away[w] & ~_done[w]; rows != 0; rows &= rows - 1)
             {
                 var entity = (w << 6) + KindStore.Tz(rows);
                 var slots = _players.SlotsOf(entity);
-                for (var i = 0; i < _players.Counts[entity]; i++)
+                for (int i = 0, n = _players.Counts[entity]; i < n; i++)
                 {
                     var s = slots + i;
                     var tick = s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time);
-                    if (((byte)(s->Flags & ~(Reverse | HasSideState)) | s->Rate) == 0 && (uint)(s->Timeline - 1) < (uint)_count && (uint)tick < _timelines[s->Timeline - 1].Duration)
+                    if (((byte)(s->Flags & ~(Reverse | HasSideState)) | s->Rate) == 0 && (uint)(s->Timeline - 1) < (uint)_count && (uint)tick < timelines[s->Timeline - 1].Duration)
                         s->Tick = (ushort)tick;
                     else Shift(entity, i, *(ulong*)s = Expect(*s, back, out var laps), laps);
                 }
             }
     }
 
+    [MethodImpl(Optimized)]
     void Show(int entity, RewindBase held, Playback* slots, RewindSide* sides, RewindClock at)
     {
         _players.Kinds?.Yield(entity);
