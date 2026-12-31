@@ -70,6 +70,7 @@ namespace Tl.Unity
         EntityQuery _routed;
         BufferTypeHandle<TlPickedRun> _routedRuns;
         BufferLookup<TimelineRequest> _askingRequests;
+        BufferLookup<TlPickedRun> _askingRuns;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -83,6 +84,7 @@ namespace Tl.Unity
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab).Build(ref state);
             _routedRuns = state.GetBufferTypeHandle<TlPickedRun>(true);
             _askingRequests = state.GetBufferLookup<TimelineRequest>(true);
+            _askingRuns = state.GetBufferLookup<TlPickedRun>(true);
             state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp).WithAny<TlPickedActor, TlPickedRun>()
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
@@ -102,15 +104,22 @@ namespace Tl.Unity
             if (_asking.IsEmpty) return;
             var routed = _routed;
             var askingOwners = _asking.ToEntityArray(Allocator.Temp);
-            var reservations = new RouteReservations { AskingOwners = askingOwners, RunsHandle = _routedRuns, AskingRequests = _askingRequests };
+            var reservations = new RouteReservations { AskingOwners = askingOwners, RunsHandle = _routedRuns, AskingRequests = _askingRequests, AskingRuns = _askingRuns };
             try
             {
                 for (var row = 0; row < askingOwners.Length; row++)
                 {
                     var owner = askingOwners[row];
                     reservations.NextOwner = row + 1;
-                    foreach (var request in manager.GetBuffer<TimelineRequest>(owner, true).ToNativeArray(Allocator.Temp))
+                    var pending = manager.GetBuffer<TimelineRequest>(owner, true);
+                    if (pending.Length == 1)
+                    {
+                        var request = pending[0];
                         Forward(ref state, manager, routed, ref reservations, owner, request);
+                    }
+                    else if (pending.Length != 0)
+                        foreach (var request in pending.ToNativeArray(Allocator.Temp))
+                            Forward(ref state, manager, routed, ref reservations, owner, request);
                 }
             }
             finally { reservations.Dispose(); }
@@ -120,7 +129,15 @@ namespace Tl.Unity
         {
             if (request.Op == global::Tl.RequestOp.Start)
             {
-                var picks = manager.GetBuffer<TlPickedActor>(owner, true).ToNativeArray(Allocator.Temp);
+                var buffer = manager.GetBuffer<TlPickedActor>(owner, true);
+                if (buffer.Length == 1)
+                {
+                    var pick = buffer[0];
+                    if (Names(manager, owner, pick, request)) Start(ref state, manager, routed, ref reservations, owner, 0, pick, request);
+                    return;
+                }
+                if (buffer.Length == 0) return;
+                var picks = buffer.ToNativeArray(Allocator.Temp);
                 for (var i = 0; i < picks.Length; i++)
                     if (Names(manager, owner, picks[i], request)) Start(ref state, manager, routed, ref reservations, owner, i, picks[i], request);
                 return;
@@ -168,7 +185,7 @@ namespace Tl.Unity
             if (key == 0) return;
             var added = new TlPickedRun { Actor = pick.Found, Pick = index, Timeline = timeline, OwnerKey = request.InstanceKey, Key = key };
             runs.Add(added);
-            reservations.Add(added);
+            reservations.Add();
             if (!manager.HasBuffer<Playback>(pick.Found)) manager.AddBuffer<Playback>(pick.Found);
             if (!manager.HasBuffer<TimelineRequest>(pick.Found)) manager.AddBuffer<TimelineRequest>(pick.Found);
             if (!manager.HasComponent<TimelinePlaying>(pick.Found))
@@ -221,13 +238,19 @@ namespace Tl.Unity
                     }
                     else
                     {
-                        var capture = reservations.WantsRunCount;
-                        var result = reservations.Result(busy);
-                        if (capture) result[1] = 0;
-                        var scan = new PickedKeys { Runs = reservations.RefreshRuns(ref state), Actor = actor, First = first, Result = result, CountRuns = capture };
-                        scan.RunByRef(routed);
-                        if (capture) reservations.RememberRunCount(result[1]);
-                        busy = result[0];
+                        if (!reservations.PendingCoversRoutes)
+                        {
+                            var capture = reservations.WantsRunCount;
+                            if (!capture || !reservations.TryCaptureAsking(ref state, routed, actor, first, ref busy))
+                            {
+                                var result = reservations.Result(busy);
+                                if (capture) result[1] = 0;
+                                var scan = new PickedKeys { Runs = reservations.RefreshRuns(ref state), Actor = actor, First = first, Result = result, CountRuns = capture };
+                                scan.RunByRef(routed);
+                                if (capture) reservations.RememberRunCount(result[1]);
+                                busy = result[0];
+                            }
+                        }
                         if (busy != ulong.MaxValue)
                         {
                             var offset = (uint)math.tzcnt(~busy);
@@ -264,22 +287,50 @@ namespace Tl.Unity
 
         struct RouteReservations
         {
+            const int CoveredByPending = -2;
             NativeHashMap<RouteKey, int> _counts;
             NativeArray<ulong> _result;
-            int _starts, _distinct, _budget, _knownRuns;
+            int _starts, _knownRuns;
             bool _attempted, _countObserved;
             public NativeArray<Entity> AskingOwners;
             public BufferTypeHandle<TlPickedRun> RunsHandle;
             public BufferLookup<TimelineRequest> AskingRequests;
+            public BufferLookup<TlPickedRun> AskingRuns;
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
+            public bool PendingCoversRoutes => _knownRuns == CoveredByPending;
             bool CanReuseCount => AskingOwners.Length >= MinIndexedOwners;
             public bool WantsRunCount => CanReuseCount && !_attempted && !_countObserved;
 
             public void RememberRunCount(ulong count)
             {
                 _countObserved = true;
-                _knownRuns = count < MaxIndexedKeys ? (int)count : -1;
+                _knownRuns = count == 0 ? CoveredByPending : count < MaxIndexedKeys ? (int)count : -1;
+                if (count == 0) _attempted = true;
+            }
+
+            public bool TryCaptureAsking(ref SystemState state, EntityQuery routed, Entity actor, uint first, ref ulong busy)
+            {
+                if (routed.CalculateEntityCountWithoutFiltering() != AskingOwners.Length) return false;
+                state.EntityManager.CompleteDependencyBeforeRO<TlPickedRun>();
+                AskingRuns.Update(ref state);
+                var count = 0;
+                var occupied = busy;
+                for (var i = 0; i < AskingOwners.Length; i++)
+                {
+                    if (!AskingRuns.TryGetBuffer(AskingOwners[i], out var runs)) return false;
+                    if (count < MaxIndexedKeys) count += math.min(runs.Length, MaxIndexedKeys - count);
+                    if (occupied != ulong.MaxValue)
+                        foreach (var run in runs)
+                        {
+                            if (run.Actor == actor) occupied = Occupy(occupied, first, run.Key);
+                            if (occupied == ulong.MaxValue) break;
+                        }
+                    if (occupied == ulong.MaxValue && count >= MaxIndexedKeys) break;
+                }
+                busy = occupied;
+                RememberRunCount((ulong)count);
+                return true;
             }
 
             public BufferTypeHandle<TlPickedRun> RefreshRuns(ref SystemState state)
@@ -311,16 +362,13 @@ namespace Tl.Unity
                     countJob.RunByRef(routed);
                     count = (int)result[0];
                 }
+                if (count == 0) { _knownRuns = CoveredByPending; return; }
                 if (count >= MaxIndexedKeys) return;
-                var heads = math.min(MaxIndexedKeys, owners);
-                var target = count <= owners / 2 ? heads : math.min(MaxIndexedKeys, count + heads);
-                _budget = math.min(MaxIndexedKeys, math.max(count + 16, target));
-                _counts = new NativeHashMap<RouteKey, int>(_budget, Allocator.TempJob);
+                _counts = new NativeHashMap<RouteKey, int>(count, Allocator.TempJob);
                 result[0] = 0;
-                var fill = new FillRouted { Runs = RefreshRuns(ref state), Counts = _counts, Budget = _budget, Result = result };
+                var fill = new FillRouted { Runs = RefreshRuns(ref state), Counts = _counts, Budget = count, Result = result };
                 fill.RunByRef(routed);
                 if (result[0] == ulong.MaxValue) DisposeIndex();
-                else _distinct = (int)result[0];
             }
 
             bool LikelyBatch(ref SystemState state)
@@ -346,15 +394,10 @@ namespace Tl.Unity
             public bool Contains(Entity actor, uint key) =>
                 _counts.TryGetValue(new RouteKey(actor, key), out var count) && count != 0;
 
-            public void Add(in TlPickedRun run)
+            public void Add()
             {
                 if (!_attempted && _countObserved && _knownRuns >= 0)
                     _knownRuns = _knownRuns == MaxIndexedKeys - 1 ? -1 : _knownRuns + 1;
-                if (!_counts.IsCreated || run.Key == 0) return;
-                var key = new RouteKey(run.Actor, run.Key);
-                if (_counts.TryGetValue(key, out var count)) _counts[key] = count + 1;
-                else if (_distinct < _budget && _counts.TryAdd(key, 1)) _distinct++;
-                else DisposeIndex();
             }
 
             public void Remove(in TlPickedRun run)
@@ -364,7 +407,6 @@ namespace Tl.Unity
                 if (!_counts.IsCreated || run.Key == 0) return;
                 var key = new RouteKey(run.Actor, run.Key);
                 if (_counts.TryGetValue(key, out var count) && count > 0) _counts[key] = count - 1;
-                else DisposeIndex();
             }
 
             void DisposeIndex()
