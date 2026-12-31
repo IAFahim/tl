@@ -38,16 +38,11 @@ internal static class KindText
 
     internal static bool HoldsMixedRates(KindDecl kind) => kind.Sets && !kind.Each && !kind.Foreign && kind.Accepts != 1;
 
-    internal static string SetterGap(string slot)
-        => $"{slot}.Rate != 0 && global::Tl.PlaybackRules.Crossed(in {slot}) == 0 && ({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) == 0";
-
-    internal static string SetterHold(string slot, string copies)
-        => $"({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) == 0"
-            + $" && (__sample ? {copies}[__q].Substep < __sj && (__q + 1 == __smp || {copies}[__q + 1].Slot != {copies}[__q].Slot)"
-            + $" : ({slot}.Rate == 0 ? __sj > 0 : global::Tl.PlaybackRules.Crossed(in {slot}) == 0))";
-
-    internal static string ClearSetterGap(string slot)
-        => $"{slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
+    internal const string Hold = "[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]\n"
+        + "static bool __Hold(ref global::Tl.Playback __s, global::Tl.KindCrossing* __copies, int __smp, int __q, int __sj)\n{\n"
+        + "if ((__s.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) != 0) return false;\n"
+        + "if (__q < __smp ? __copies[__q].Substep >= __sj || __q + 1 != __smp && __copies[__q + 1].Slot == __copies[__q].Slot : __s.Rate == 0 ? __sj == 0 : global::Tl.PlaybackRules.Crossed(in __s) != 0) return false;\n"
+        + "__s.Flags &= ~global::Tl.PlaybackFlags.Began;\nreturn true;\n}";
 
     internal static string StepBack(string timelines, string count, string forward, string copies, string predecessor, string slot = "__pb")
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"
