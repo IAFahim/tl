@@ -247,17 +247,17 @@ if (__sj >= 0)
 {
 {
 var __spans = (Index.SpanKinds >> __kid & 1) != 0;
-for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
+for (var __q = 0; __spans && __q < __cnt + __smp && (__q < __smp || __sj == 0); __q++)
 {
-var __i = __q < __smp ? __cnt + __q : __q - __smp;
-var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
+var __sample = __q < __smp;
+if (__sample && __cross[__q].Substep != __sj) continue;
+var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
+ushort __tick = __sample ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
-if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
-else if (__cross[__q].Substep != __sj) continue;
+if (!__sample) { __listed = true; if (__pb->Rate != 0) continue; }
 if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;
 var __tl = Index.Timelines + (__pb->Timeline - 1);
 var __backward = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;
@@ -461,17 +461,17 @@ if (__sj >= 0)
 {
 {
 var __spans = (Index.SpanKinds >> __kid & 1) != 0;
-for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
+for (var __q = 0; __spans && __q < __cnt + __smp && (__q < __smp || __sj == 0); __q++)
 {
-var __i = __q < __smp ? __cnt + __q : __q - __smp;
-var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
+var __sample = __q < __smp;
+if (__sample && __cross[__q].Substep != __sj) continue;
+var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
+ushort __tick = __sample ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
-if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
-else if (__cross[__q].Substep != __sj) continue;
+if (!__sample) { __listed = true; if (__pb->Rate != 0) continue; }
 if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;
 var __tl = Index.Timelines + (__pb->Timeline - 1);
 var __backward = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;

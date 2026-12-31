@@ -38,11 +38,17 @@ internal static class KindText
 
     internal static bool HoldsMixedRates(KindDecl kind) => kind.Sets && !kind.Each && !kind.Foreign && kind.Accepts != 1;
 
-    internal const string Hold = "[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]\n"
-        + "static bool __Hold(ref global::Tl.Playback __s, global::Tl.KindCrossing* __copies, int __smp, int __q, int __sj)\n{\n"
-        + "if ((__s.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) != 0) return false;\n"
-        + "if (__q < __smp ? __copies[__q].Substep >= __sj || __q + 1 != __smp && __copies[__q + 1].Slot == __copies[__q].Slot : __s.Rate == 0 ? __sj == 0 : global::Tl.PlaybackRules.Crossed(in __s) != 0) return false;\n"
-        + "__s.Flags &= ~global::Tl.PlaybackFlags.Began;\nreturn true;\n}";
+    internal static bool Rewinds(KindDecl kind) => HoldsMixedRates(kind) && !kind.InTurn;
+
+    internal static string SetterState(string slot, string copies, string rated = "")
+        => $"var {slot} = __run[__i]; var __q = __smp + __i; var __sample = false; var __still = {rated}({slot}.Rate != 0 || __sj != 0); var __out = false;\n"
+            + $"if (__still)\n{{\nif (__p < __smp && {copies}[__p].Slot == __i)\n{{\n__sample = true; __q = __p;\n"
+            + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
+            + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
+            + $"__out = __still && (({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) != 0 || {slot}.Rate > ({slot}.Phase & 15));\n}}";
+
+    internal static string SetterFilter(string slot)
+        => $"__listed |= __sj == __sk - 1; if (__out) continue; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
 
     internal static string StepBack(string timelines, string count, string forward, string copies, string predecessor, string slot = "__pb")
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"
