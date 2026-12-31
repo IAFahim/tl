@@ -1,0 +1,1 @@
+{ "name": "TlPlay", "references": ["Tl.Core", "Tl.Unity", "Tl.Unity.Bake", "Unity.Entities", "Unity.Collections", "*"], "allowUnsafeCode": true }

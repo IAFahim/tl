@@ -24,6 +24,9 @@ sealed class Unit
     public bool Failed;
     public int Errors;
     public bool Loose;
+    public bool Game;
+    public bool Plays = true;
+    public string[] Defines = Array.Empty<string>();
 }
 
 static class Program
@@ -52,6 +55,16 @@ static class Program
             foreach (var (name, unit) in Units(Path.GetFullPath(more), skip)) units[name] = unit;
         var order = new List<Unit>();
         var heavy = new HashSet<string> { "Tl.Unity.Editor", "Tl.Unity.Tracks", "Tl.Unity.Tracks.Editor", "Unity.Timeline" };
+        foreach (var game in args.Where(static a => a.StartsWith("--game=")).Select(static a => Path.GetFullPath(a.Substring(7))))
+            foreach (var (name, unit) in Units(game, skip, true))
+            {
+                unit.Game = unit.Loose = true;
+                unit.References = unit.References.Where(r => !heavy.Contains(r)).ToArray();
+                units[name] = unit;
+            }
+        var plays = units.Values.Where(static u => u.Game && u.Plays).Select(static u => u.Name).ToArray();
+        foreach (var unit in units.Values)
+            if (unit.References.Contains("*")) unit.References = unit.References.Where(static r => r != "*").Concat(plays.Where(p => p != unit.Name)).Distinct().ToArray();
         foreach (var asked in targets)
         {
             var target = asked.TrimEnd('?');
@@ -117,7 +130,7 @@ static class Program
         order.Add(unit);
     }
 
-    static Dictionary<string, Unit> Units(string package, string[] skip)
+    static Dictionary<string, Unit> Units(string package, string[] skip, bool game = false)
     {
         var units = new Dictionary<string, Unit>();
         var folders = new Dictionary<string, Unit>();
@@ -134,6 +147,13 @@ static class Program
                 References = body.TryGetProperty("references", out var references) ? references.EnumerateArray().Select(static r => r.GetString()).ToArray() : Array.Empty<string>(),
                 Unsafe = body.TryGetProperty("allowUnsafeCode", out var allowed) && allowed.GetBoolean(),
             };
+            if (game)
+            {
+                string[] Texts(string name) => body.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray().Where(static v => v.ValueKind == JsonValueKind.String).Select(static v => v.GetString()).ToArray() : Array.Empty<string>();
+                unit.Plays = !Texts("includePlatforms").SequenceEqual(new[] { "Editor" }) && !Texts("defineConstraints").Contains("UNITY_INCLUDE_TESTS") && !Texts("optionalUnityReferences").Contains("TestAssemblies");
+                if (body.TryGetProperty("versionDefines", out var versions))
+                    unit.Defines = versions.EnumerateArray().Where(static v => v.GetProperty("name").GetString() is "com.tl.unity" or "com.unity.entities" or "com.unity.collections" or "com.unity.burst" or "com.unity.mathematics").Select(static v => v.GetProperty("define").GetString()).ToArray();
+            }
             var rsp = Path.Combine(folder, "csc.rsp");
             if (File.Exists(rsp)) unit.Rsp = File.ReadAllLines(rsp).Select(static l => l.Trim()).Where(static l => l.Length != 0 && !l.StartsWith('#')).ToArray();
             units[unit.Name] = unit;
@@ -146,6 +166,10 @@ static class Program
             if (skip.Any(s => local == s || local.StartsWith(s.TrimEnd('/') + "/", StringComparison.Ordinal))) continue;
             for (var folder = Path.GetDirectoryName(file); folder != null && folder.Length >= package.Length; folder = Path.GetDirectoryName(folder))
                 if (folders.TryGetValue(folder, out var unit)) { unit.Files.Add(file); break; }
+            if (!game || local.Split('/').Contains("Editor") || units.Values.Any(u => u.Files.Contains(file))) continue;
+            if (!units.TryGetValue("Assembly-CSharp", out var loose))
+                units["Assembly-CSharp"] = loose = new Unit { Name = "Assembly-CSharp", Folder = package, Unsafe = true, References = new[] { "Tl.Core", "Tl.Unity", "*" } };
+            loose.Files.Add(file);
         }
         foreach (var unit in units.Values) unit.Files.Sort(StringComparer.Ordinal);
         return units;
@@ -155,6 +179,7 @@ static class Program
     {
         var version = LanguageVersion.CSharp9;
         var defines = new List<string>(Defines);
+        defines.AddRange(unit.Defines);
         defines.AddRange(extra);
         foreach (var line in unit.Rsp)
         {
@@ -218,6 +243,11 @@ static class Program
                 compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(SourceText.From("internal static class StandInRegistration { [global::System.Runtime.CompilerServices.ModuleInitializer] internal static void Run() { " + string.Concat(registration.Select(static r => "global::TlUnityGenerated." + r + ".Register(); ")) + "} }", Encoding.UTF8), CSharpParseOptions.Default.WithLanguageVersion(((CSharpParseOptions)trees[0].Options).LanguageVersion), "StandInRegistration.cs"));
         }
         if (unit.Loose) compilation = Loosen(unit, compilation);
+        if (unit.Failed)
+        {
+            unit.Errors = 1;
+            return;
+        }
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.Embedded));
         diagnostics.AddRange(emitted.Diagnostics);
@@ -238,6 +268,7 @@ static class Program
     static CSharpCompilation Loosen(Unit unit, CSharpCompilation compilation)
     {
         var dropped = new List<string>();
+        var played = new List<string>();
         for (var round = 0; round < 12; round++)
         {
             var faults = compilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error && d.Location.SourceTree != null).ToList();
@@ -250,16 +281,44 @@ static class Program
                 {
                     var node = root.FindNode(fault.Location.SourceSpan);
                     var drop = (SyntaxNode)node.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax>().FirstOrDefault() ?? node.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MemberDeclarationSyntax>().FirstOrDefault(static m => m is not Microsoft.CodeAnalysis.CSharp.Syntax.BaseNamespaceDeclarationSyntax);
-                    if (drop != null && bad.Add(drop) && drop is Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax method) dropped.Add(method.Identifier.Text);
+                    if (drop != null && bad.Add(drop) && (unit.Game ? !(drop is Microsoft.CodeAnalysis.CSharp.Syntax.UsingDirectiveSyntax) : drop is Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax))
+                    {
+                        dropped.Add(NameOf(drop, unit.Game));
+                        if (unit.Game && Plays(drop)) played.Add(dropped[^1] + ": " + fault.GetMessage());
+                    }
                 }
                 if (bad.Count == 0) continue;
-                var next = root.RemoveNodes(bad, SyntaxRemoveOptions.KeepNoTrivia);
+                var next = root.RemoveNodes(bad, SyntaxRemoveOptions.KeepUnbalancedDirectives);
                 compilation = compilation.ReplaceSyntaxTree(group.Key, CSharpSyntaxTree.ParseText(SourceText.From(next.ToFullString(), Encoding.UTF8), (CSharpParseOptions)group.Key.Options, group.Key.FilePath));
             }
         }
-        if (dropped.Count != 0) lock (Console.Out) Console.WriteLine("note: " + unit.Name + " is compiled without its editor-only methods: " + string.Join(", ", dropped.Distinct()));
+        if (dropped.Count != 0) lock (Console.Out) Console.WriteLine("note: " + unit.Name + (unit.Game ? " is compiled without what needs Unity: " : " is compiled without its editor-only methods: ") + string.Join(", ", dropped.Distinct()));
+        if (played.Count == 0) return compilation;
+        lock (Console.Out) foreach (var line in played.Distinct().Take(20)) Console.WriteLine("error: this part of the game cannot run without Unity: " + line);
+        unit.Failed = true;
         return compilation;
     }
+
+    static string NameOf(SyntaxNode node, bool full)
+    {
+        var name = node switch
+        {
+            Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax method => method.Identifier.Text,
+            Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax type => type.Identifier.Text,
+            Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax property => property.Identifier.Text,
+            Microsoft.CodeAnalysis.CSharp.Syntax.BaseFieldDeclarationSyntax field => string.Join("/", field.Declaration.Variables.Select(static v => v.Identifier.Text)),
+            _ => node.Kind().ToString(),
+        };
+        var owner = full ? node.Ancestors().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>().FirstOrDefault() : null;
+        return owner == null ? name : owner.Identifier.Text + "." + name;
+    }
+
+    static readonly Regex Played = new Regex(@"^(ISystem|SystemBase|ComponentSystemGroup|IJob\w*|IComponentData|IBufferElementData|ISharedComponentData|IEnableableComponent|ITl\w+|IBlend|IKind\w*)\b");
+    static readonly Regex Marked = new Regex(@"^(Tl(?!Baker)\w*|Timeline\w*|UpdateInGroup|UpdateBefore|UpdateAfter)\b");
+
+    static bool Plays(SyntaxNode node) => node.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.BaseTypeDeclarationSyntax>().Any(static type =>
+        type.BaseList != null && type.BaseList.Types.Any(static b => Played.IsMatch(b.Type.ToString().Split('.')[^1]) && !b.Type.ToString().Contains("Baker"))
+        || type.AttributeLists.SelectMany(static l => l.Attributes).Any(static a => Marked.IsMatch(a.Name.ToString().Split('.')[^1])));
 
     static string Expand(string text, string folder, string project)
     {

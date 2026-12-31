@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "strike",
+  "duration": 40,
+  "loop": true,
+  "tracks": [
+    {
+      "namespace": "Tl",
+      "type": "TlNoSettings<PlayedGame.StrikeClip>",
+      "data": {},
+      "clips": [
+        { "namespace": "PlayedGame", "type": "StrikeClip", "start": 5, "end": 15, "data": { "Damage": 12, "Push": 0.5 } },
+        { "namespace": "PlayedGame", "type": "StrikeClip", "start": 20, "end": 32, "data": { "Damage": 5, "Push": -0.25 } }
+      ]
+    }
+  ]
+}
