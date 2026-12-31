@@ -135,6 +135,50 @@ public static unsafe class KindRules
     [Unity.Burst.BurstDiscard]
     internal static void CountManagedRun(ref int count) => Interlocked.Increment(ref count);
 
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static int SetterPredecessor(KindCrossing* copies, int samples, int sample)
+    {
+        if (sample + 1 >= samples || copies[sample + 1].Slot != copies[sample].Slot) return -1;
+        ref readonly var next = ref copies[sample + 1];
+        return KindScore.Listed(next.Flags) ? next.Timeline : 0;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool SetPredecessor(ref Playback sample, LibraryTimeline* timelines, int count, int predecessor)
+    {
+        if ((uint)(predecessor - 1) >= (uint)count) return false;
+        var timeline = timelines + predecessor - 1;
+        if (timeline->Next != sample.Timeline || timeline->Duration == 0) return false;
+        sample.Timeline = (ushort)predecessor;
+        sample.Tick = (ushort)(timeline->Duration - 1);
+        sample.Flags &= ~(Began | ReenterPending);
+        return true;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Inline)]
+    public static Playback SetterDirection(Playback sample, bool sets)
+    {
+        if (sets && PlaybackRules.Owing(in sample)) sample.Flags ^= Reverse;
+        return sample;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Inline)]
+    public static bool SetterBoundary(in Playback sample, LibraryTimeline* timelines)
+        => sample.Tick == 0 && (sample.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && timelines[sample.Timeline - 1].Loop == 0;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(NoInlining)]
+    public static bool SetPredecessor<TRows>(ref Playback sample, in KindTables tables, KindCrossing* copies, int samples, int q, TRows rows, int row)
+        where TRows : struct, IKindRows
+    {
+        if (!tables.Handovers) return false;
+        var previous = SetterPredecessor(copies, samples, q);
+        if (previous < 0) previous = rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples).Predecessor;
+        return SetPredecessor(ref sample, tables.Timelines, tables.TimelineCount, previous);
+    }
+
     public static bool Rebind<TRows>(in KindTables t, ref TRows rows, int row, ref Playback s, int slot) where TRows : struct, IKindRows
     {
         if (s.Timeline == 0) return false;

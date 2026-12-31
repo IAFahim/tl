@@ -44,7 +44,7 @@ var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
-var __has0 = __kid0 >= 0 && chunk.Has(ref DamageEntryHandle);
+var __has0 = __kid0 >= 0 && chunk.Has(ref DamageEntryHandle) && chunk.Has(ref DamageActiveHandle);
 var __a0 = __has0 ? chunk.GetEnableableBits(ref DamageActiveHandle) : default;
 var __e0 = __has0 ? chunk.GetEnableableBits(ref DamageEnabledHandle) : default;
 if (((__a0.ULong0 & ~__e0.ULong0 & __m0) | (__a0.ULong1 & ~__e0.ULong1 & __m1)) != 0)
@@ -200,7 +200,6 @@ return true;
 }
 void Kind_0(in ArchetypeChunk chunk, global::Unity.Burst.Intrinsics.v128 __own, int* __sums, global::KindGame.Health* __c0)
 {
-if (!chunk.Has(ref DamageEntryHandle)) return;
 var __kid = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;

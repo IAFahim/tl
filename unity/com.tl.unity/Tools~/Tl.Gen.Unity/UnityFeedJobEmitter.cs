@@ -49,6 +49,7 @@ namespace Tl.Gen.Unity
             var ns = model.Namespace.StartsWith("global::") ? model.Namespace.Substring(8) : model.Namespace;
             var shape = FeedShapeOf(model, assignment, kinds);
             var name = model.SystemTypeName + "Feed";
+            var setters = kinds.Any(static kind => kind.Decl.Sets);
             var writer = new StringBuilder();
             W(writer, "using Unity.Burst;");
             W(writer, "using Unity.Collections;");
@@ -66,6 +67,11 @@ namespace Tl.Gen.Unity
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;");
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;");
+            if (setters)
+            {
+                W(writer, "[ReadOnly] public " + SetterSideHandle.type + " " + SetterSideHandle.field + ";");
+                W(writer, "[ReadOnly] public " + PlaybackEntityHandle.type + " " + PlaybackEntityHandle.field + ";");
+            }
             W(writer, "public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
@@ -94,7 +100,7 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
                 EmitFeedKind(writer, shape, assignment, assignmentIndex, kinds[k], k);
             W(writer, "}");
-            EmitFeedEntry(writer, model, shape, kinds, name, key);
+            EmitFeedEntry(writer, model, shape, kinds, name, key, setters);
             W(writer, "public struct " + model.SystemTypeName + "_Feeds : global::Tl.Unity.ITlKindJobs");
             W(writer, "{");
             W(writer, "TimelineJobs." + name + " _jobs;");
@@ -105,7 +111,7 @@ namespace Tl.Gen.Unity
             return writer.ToString().Replace("\r\n", "\n");
         }
 
-        static void EmitFeedEntry(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, string name, int key)
+        static void EmitFeedEntry(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, string name, int key, bool setters)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -114,6 +120,11 @@ namespace Tl.Gen.Unity
             handles.Add(("CrossingHandle", "BufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", true));
             handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
+            if (setters)
+            {
+                handles.Add(SetterSideHandle);
+                handles.Add(PlaybackEntityHandle);
+            }
             for (var i = 0; i < shape.Columns.Count; i++)
                 if (shape.UsedColumns[i])
                     handles.Add((shape.Columns[i].Handle + "Handle", "ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", "GetComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", true));
@@ -141,8 +152,7 @@ namespace Tl.Gen.Unity
                     W(writer, "builder = builder.WithAll<" + ComponentName(model, shape.Columns[i]) + ">();");
             W(writer, "jobs._query = builder.Build(ref state);");
             W(writer, "builder.Dispose();");
-            foreach (var handle in handles)
-                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.readOnly ? "true" : "false") + ");");
+            EmitCreateHandles(writer, handles);
             W(writer, "return jobs;");
             W(writer, "}");
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
