@@ -81,6 +81,9 @@ public static unsafe class PlaybackRules
     [MethodImpl(Inline)]
     internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
 
+    [MethodImpl(Inline)]
+    internal static long CrossingsIn(in Playback slot, int ticks) => slot.Rate == 0 ? ticks : (slot.Phase & 15) + (long)slot.Rate * ticks >> 4;
+
     internal static long CrossingTick(in Playback slot, long crossing)
         => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
 
@@ -517,5 +520,32 @@ public static unsafe class PlaybackRules
         if (i >= 0) { playback = slots[i]; return true; }
         playback = default;
         return false;
+    }
+}
+
+internal static class PlaybackPace
+{
+    [MethodImpl(Inline)]
+    internal static bool IsGap(in Playback s)
+        => s.Rate != 0 && PlaybackRules.Crossed(in s) == 0 && (s.Flags & (Paused | ReenterPending)) == 0;
+
+    internal static unsafe bool HoldsSample(KindCrossing* samples, int count, int at, int step)
+        => samples[at].Substep < step && (at + 1 == count || samples[at + 1].Slot != samples[at].Slot);
+
+    internal static unsafe bool TryHold(ref Playback s, KindCrossing* samples, int count, int at, int step)
+    {
+        if ((s.Flags & (Paused | ReenterPending)) != 0) return false;
+        if (at < count ? !HoldsSample(samples, count, at, step) : s.Rate == 0 ? step == 0 : !IsGap(in s)) return false;
+        s.Flags &= ~Began;
+        return true;
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool ProjectHold(in Playback s, int tick, long step, out long crossed)
+    {
+        crossed = 0;
+        if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return false;
+        crossed = PlaybackRules.CrossingsIn(in s, tick);
+        return crossed - PlaybackRules.CrossingsIn(in s, tick - 1) <= step;
     }
 }

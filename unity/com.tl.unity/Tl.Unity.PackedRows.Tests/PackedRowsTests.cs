@@ -458,6 +458,22 @@ namespace PackedRows
         [Pulse(typeof(HitKind), On = ClipEvent.End)] public static Blow HitEnd(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = 100 * frame.Clip.Count };
     }
 
+    public struct MixedRateSetterClip { public int Bits; }
+
+    public struct MixedRateSetterMark { public int Amount; }
+
+    public struct MixedRateSetterTrack : ITlTrack<MixedRateSetterClip>
+    {
+        [Feeds(typeof(While<Shine>))]
+        public static Shine Set(in TlFrame<MixedRateSetterClip> frame) => new Shine { Level = frame.Clip.Bits, On = true };
+    }
+
+    public struct MixedRateSetterMarkTrack : IMarker<MixedRateSetterMark>
+    {
+        [Pulse(typeof(BeatKind), On = ClipEvent.Marker)]
+        public static int Beat(in MarkerFrame<MixedRateSetterMark> frame) => frame.Direction * frame.Marker.Amount;
+    }
+
     [DisableAutoCreation]
     public partial struct RandomKindSystem : ISystem
     {
@@ -484,6 +500,140 @@ namespace PackedRows
     {
         const int Timelines = 7;
         static readonly int[] s_hits = { HitKindKind.Id, BothKindKind.Id, GroupedKindKind.Id, JoinedKindKind.Id, BeatKindKind.Id, TiredKindKind.Id };
+
+        static TypedTrack SetterTrack(uint start, uint end, int bits)
+        {
+            var track = new TypedTrack { Type = typeof(TlNoSettings<MixedRateSetterClip>), Data = new byte[1] };
+            track.Clips.Add(new TypedClip { Type = typeof(MixedRateSetterClip), Start = start, End = end, Data = Raw(new MixedRateSetterClip { Bits = bits }) });
+            return track;
+        }
+
+        static byte[] MixedRateLibrary(bool changing)
+        {
+            var manifest = LibraryBake.Manifest(new List<string> { "fast", "slow" }, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
+            var fast = new TypedTimeline { Name = "fast", Duration = 24, Tracks = { SetterTrack(0, 24, 1) } };
+            var slow = new TypedTimeline { Name = "slow", Duration = 24, Tracks = { SetterTrack(0, changing ? 2u : 24u, 2) } };
+            if (changing) slow.Tracks.Add(SetterTrack(2, 3, 4));
+            slow.Markers.Add(new TypedMarker { Type = typeof(MixedRateSetterMark), Tick = 2, Data = Raw(new MixedRateSetterMark { Amount = 7 }) });
+            var parts = new List<global::Tl.LibraryPart>();
+            foreach (var line in new[] { fast, slow })
+            {
+                var tlb = LibraryBake.BakeTyped(line, manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = line.Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name, tlb, kinds) });
+            }
+            return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
+        }
+
+        static void StartMixedRate(Game game)
+        {
+            for (var row = 0; row < game.Rows.Length; row++)
+            {
+                game.Ask(row, TimelineRequest.Start(-1, 1));
+                game.Ask(row, TimelineRequest.Start(-1, 2));
+            }
+            game.Step(true);
+        }
+
+        static int MixedRateTick(Game game, ushort timeline)
+            => TimelineTicks.Dense(game.Entities).TickOf(game.Entities.GetBuffer<Playback>(game.Rows[0], true), timeline);
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MixedRateSettersKeepBothBitsForwardAndBackward(bool dense)
+        {
+            using var game = new Game(MixedRateLibrary(false), 130, dense);
+            StartMixedRate(game);
+            Assert.AreEqual(3, game.Shown(0).Item1);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 8));
+            var forwardBits = new int[12];
+            var backBits = new int[11];
+            var packed = false;
+            for (var i = 0; i < forwardBits.Length; i++)
+            {
+                game.Step(true);
+                if (dense) Thread.Sleep(2);
+                packed |= game.Packed() != 0;
+                forwardBits[i] = game.Shown(0).Item1;
+                Assert.AreEqual(3, game.Shown(1).Item1);
+            }
+            Assert.AreEqual(7, game.Entities.GetComponentData<Drum>(game.Rows[0]).Beats);
+            for (var i = 0; i < backBits.Length; i++)
+            {
+                game.Step(false);
+                packed |= game.Packed() != 0;
+                backBits[i] = game.Shown(0).Item1;
+                Assert.AreEqual(3, game.Shown(1).Item1);
+            }
+            Assert.AreEqual(0, game.Entities.GetComponentData<Drum>(game.Rows[0]).Beats);
+            CollectionAssert.AreEqual(new[] { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, forwardBits);
+            CollectionAssert.AreEqual(new[] { 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }, backBits);
+            Assert.AreEqual(dense, packed);
+        }
+
+        [TestCase(false, 24, 16, false)]
+        [TestCase(true, 24, 16, false)]
+        [TestCase(false, 40, 24, false)]
+        [TestCase(true, 40, 24, false)]
+        [TestCase(false, 24, 24, true)]
+        [TestCase(true, 24, 24, true)]
+        [TestCase(false, 4, 4, true)]
+        [TestCase(true, 8, 8, true)]
+        [TestCase(true, 12, 12, true)]
+        public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, int fastRate, int slowRate, bool stagger)
+        {
+            using var game = new Game(MixedRateLibrary(false), 130, dense);
+            StartMixedRate(game);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, checked((ushort)fastRate)));
+            if (stagger) game.Step(true);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, checked((ushort)slowRate)));
+            for (var i = 0; i < 8; i++)
+            {
+                game.Step(true);
+                Assert.AreEqual(3, game.Shown(0).Item1);
+            }
+            for (var i = 0; i < 7; i++)
+            {
+                game.Step(false);
+                Assert.AreEqual(3, game.Shown(0).Item1);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges(bool dense)
+        {
+            using var game = new Game(MixedRateLibrary(true), 130, dense);
+            StartMixedRate(game);
+            void Check(int tick, int bits, int marks)
+                => Assert.AreEqual((tick, bits, marks), (MixedRateTick(game, 2), game.Shown(0).Item1, game.Entities.GetComponentData<Drum>(game.Rows[0]).Beats));
+
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 8));
+            game.Step(true);
+            Check(0, 3, 0);
+            game.Step(true);
+            Check(1, 3, 0);
+            game.Ask(0, TimelineRequest.Pause(-1, 1));
+            game.Ask(0, TimelineRequest.Pause(-1, 2));
+            var beforePause = MixedRateTick(game, 1);
+            game.Step(true);
+            Check(1, 3, 0);
+            game.Step(true);
+            Check(1, 3, 0);
+            Assert.AreEqual(beforePause, MixedRateTick(game, 1));
+            game.Ask(0, TimelineRequest.Resume(-1, 1));
+            game.Ask(0, TimelineRequest.Resume(-1, 2));
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 16));
+            game.Step(true);
+            Check(2, 5, 7);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 8));
+            game.Step(true);
+            Check(2, 5, 7);
+            game.Step(true);
+            Check(3, 1, 7);
+            game.Step(true);
+            Check(3, 1, 7);
+        }
 
         static byte[] Raw<T>(T value) where T : unmanaged
         {

@@ -429,7 +429,7 @@ internal sealed partial class SystemEmitter
         EmitPlaybackWalkOpen(kind);
         W("var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);");
         W("if (__vr == null) continue;");
-        EmitStepFilter();
+        EmitStepFilter(kind);
         W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         W("var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;");
         W("if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
@@ -565,6 +565,8 @@ internal sealed partial class SystemEmitter
             Close(2);
         }
         if (!feed && !spanless) Open(lists ? "else if (__sj >= 0)" : "if (__sj >= 0)");
+        var holds = HoldsMixedRates(kind);
+        if (holds) W("var __wantHeld = __sj > 0 && __cnt > 1;");
         if (values)
         {
             if (kind.Ordered) W("var __mix = false;");
@@ -575,6 +577,12 @@ internal sealed partial class SystemEmitter
         }
         if (!spanless) EmitSpanWalk(assignment, shape, kind, feeders, feed, valueAt, tail, bound);
         if (values) Close();
+        if (holds)
+        {
+            Open("if (__wantHeld && __has)");
+            EmitSpanWalk(assignment, shape, kind, feeders, false, valueAt, tail, bound, true);
+            Close();
+        }
         if (!feed && !spanless) Close();
         if (!feed) EmitEntries(assignment, shape, kind, feeders, valueAt, tail, bound);
         if (!feed)
@@ -625,28 +633,35 @@ internal sealed partial class SystemEmitter
         W("__kt->Keep(__row, __kept);");
     }
 
-    void EmitPlaybackWalkOpen(KindDecl kind)
+    void EmitPlaybackWalkOpen(KindDecl kind, bool held = false)
     {
-        Open("for (var __q = 0; __q < __cnt + __smp; __q++)");
+        Open(held ? "for (var __q = __sj == 0 ? __smp : 0; __q < __cnt + __smp; __q++)" : "for (var __q = 0; __q < __cnt + __smp; __q++)");
         W("var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
         W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
+        if (held)
+        {
+            W($"if (!({SetterHold("__pb", "__copies")})) continue;");
+            W(ClearSetterGap("__pb"));
+        }
         if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i)"));
     }
 
-    void EmitStepFilter()
+    void EmitStepFilter(KindDecl kind)
     {
-        W("if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }");
+        if (HoldsMixedRates(kind))
+            W($"if (!__sample) {{ __listed = true; if (__pb.Rate != 0) {{ __wantHeld |= __cnt > 1 && {SetterGap("__run[__i]")}; continue; }} if (__sj != 0) continue; }}");
+        else W("if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }");
         W("else if (__copies[__q].Substep != __sj) continue;");
     }
 
-    void EmitSpanWalk(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, int valueAt, string tail, bool bound)
+    void EmitSpanWalk(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, int valueAt, string tail, bool bound, bool held = false)
     {
-        EmitPlaybackWalkOpen(kind);
+        EmitPlaybackWalkOpen(kind, held);
         W("var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);");
         W("if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;");
         if (feed) W("if (!__sample && __pb.Rate != 0) continue;");
-        else EmitStepFilter();
+        else if (!held) EmitStepFilter(kind);
         W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         EmitSlotHead();
         Open("for (; __f < __end; __f++)");

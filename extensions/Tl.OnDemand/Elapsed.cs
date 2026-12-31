@@ -1,4 +1,5 @@
 using static Tl.OnDemandTraits;
+using static Tl.PlaybackPace;
 
 namespace Tl;
 
@@ -107,6 +108,22 @@ internal unsafe struct Elapsed
         if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return false;
         var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
         return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
+    }
+
+    public readonly bool Held(int slot, int tick, long step, KindPlan* plan, out Piece place)
+    {
+        place = default;
+        ref readonly var s = ref Slots[slot];
+        if (!ProjectHold(in s, tick, step, out var crossed)) return false;
+        if (crossed != 0) return Motion.Locate(in s, crossed, out place);
+        var seen = KindRules.SetterDirection(s, plan->Sets);
+        if (plan->Sets && KindRules.SetterBoundary(in seen, Motion.Rules))
+        {
+            if (!KindRules.SetPredecessor(ref seen, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, slot)).History.Predecessor)) return false;
+            (place.Row, place.To) = (seen.Timeline - 1, seen.Tick);
+        }
+        else (place.Row, place.To) = (Motion.RowOf(in seen), Motion.PlaceOf(in seen));
+        return true;
     }
 
     [MethodImpl(NoInlining)]
@@ -228,6 +245,9 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
                 if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
+        if (has && Plan->Sets && In->Rated && In->Count > 1 && !Each)
+            for (var i = 0; i < In->Count; i++)
+                if (In->Held(i, (int)tick, step, Plan, out var place)) Take(in place, true, ref total, ref has);
         for (var i = 0; i < In->Count; i++)
             if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
         return has;

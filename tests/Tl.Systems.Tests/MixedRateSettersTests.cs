@@ -1,0 +1,219 @@
+using Tl.Gen.Tlb;
+using Xunit;
+
+namespace Tl.Systems.Tests;
+
+public sealed class MixedRateSettersTests
+{
+    const ushort Fast = 1, Slow = 2;
+    const int Rows = 130;
+
+    static TypedTrack Light(uint start, uint end, int bits)
+    {
+        var track = new TypedTrack { Type = typeof(TlNoSettings<LitClip>), Data = new byte[1] };
+        track.Clips.Add(new TypedClip { Type = typeof(LitClip), Start = start, End = end, Data = BitConverter.GetBytes(bits) });
+        return track;
+    }
+
+    static byte[] Bake(bool changing)
+    {
+        var manifest = LibraryBake.Manifest(["fast", "slow"], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
+        var fast = new TypedTimeline { Name = "fast", Duration = 24, Tracks = { Light(0, 24, 1) } };
+        var slow = new TypedTimeline { Name = "slow", Duration = 24, Tracks = { Light(0, changing ? 2u : 24u, 2) } };
+        if (changing) slow.Tracks.Add(Light(2, 3, 4));
+        slow.Markers.Add(new TypedMarker { Type = typeof(TallyMark), Tick = 2, Data = BitConverter.GetBytes(7) });
+        var parts = new[] { fast, slow }.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        }).ToArray();
+        return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    sealed class Game : IDisposable
+    {
+        readonly TimelineWorld world;
+        readonly KindStore kinds;
+        readonly Lit[] lights = new Lit[Rows];
+        readonly Glare[] glares = new Glare[Rows];
+        readonly Tally[] tallies = new Tally[Rows];
+        readonly Events<Toll> tolls = new(64);
+        public readonly PlaybackTable Players = new(Rows, 2);
+
+        public Game(bool dense, bool changing)
+        {
+            world = new TimelineWorld(Bake(changing));
+            kinds = new KindStore(world, Players) { DenseEnabled = dense };
+            for (var row = 0; row < Rows; row++)
+            {
+                Players.Start(row, Fast);
+                Players.Start(row, Slow);
+            }
+            Step();
+        }
+
+        public int Marks => tallies[0].Marks;
+        public bool Packed => kinds.IsPacking(kinds.IndexOf("Tl.Derived.While_Tl_Systems_Tests_Lit"));
+        public int LightAt(int row) => lights[row].Amount;
+
+        public void Step(bool forward = true)
+        {
+            world.Tick(Players, forward);
+            new TallySystem { Tallies = tallies, Tolls = tolls.Writer }.Run(world, Players, forward);
+            new LitSystem { Lits = lights, Glares = glares }.Run(world, Players, forward);
+        }
+
+        public void Dispose()
+        {
+            tolls.Dispose();
+            kinds.Dispose();
+            Players.Dispose();
+            world.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MixedRateSettersKeepBothBitsForwardAndBackward(bool dense)
+    {
+        using var game = new Game(dense, changing: false);
+        Assert.Equal(3, game.LightAt(0));
+        game.Players.SetSpeed(0, Slow, 8);
+        var forwardBits = new int[12];
+        var backBits = new int[11];
+        var packed = false;
+        for (var i = 0; i < forwardBits.Length; i++)
+        {
+            game.Step();
+            packed |= game.Packed;
+            forwardBits[i] = game.LightAt(0);
+            Assert.Equal(3, game.LightAt(1));
+        }
+        Assert.Equal(7, game.Marks);
+        for (var i = 0; i < backBits.Length; i++)
+        {
+            game.Step(forward: false);
+            packed |= game.Packed;
+            backBits[i] = game.LightAt(0);
+            Assert.Equal(3, game.LightAt(1));
+        }
+        Assert.Equal(0, game.Marks);
+        Assert.Equal(Enumerable.Repeat(3, 12), forwardBits);
+        Assert.Equal(Enumerable.Repeat(3, 11), backBits);
+        Assert.Equal(dense, packed);
+    }
+
+    [Theory]
+    [InlineData(false, 24, 16, false)]
+    [InlineData(true, 24, 16, false)]
+    [InlineData(false, 40, 24, false)]
+    [InlineData(true, 40, 24, false)]
+    [InlineData(false, 24, 24, true)]
+    [InlineData(true, 24, 24, true)]
+    [InlineData(false, 4, 4, true)]
+    [InlineData(true, 8, 8, true)]
+    [InlineData(true, 12, 12, true)]
+    public void MixedRateSettersKeepBothBitsAcrossSubsteps(bool dense, ushort fastRate, ushort slowRate, bool stagger)
+    {
+        using var game = new Game(dense, changing: false);
+        game.Players.SetSpeed(0, Fast, fastRate);
+        if (stagger) game.Step();
+        game.Players.SetSpeed(0, Slow, slowRate);
+        for (var i = 0; i < 8; i++)
+        {
+            game.Step();
+            Assert.Equal(3, game.LightAt(0));
+        }
+        for (var i = 0; i < 7; i++)
+        {
+            game.Step(forward: false);
+            Assert.Equal(3, game.LightAt(0));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges(bool dense)
+    {
+        using var game = new Game(dense, changing: true);
+        void Check(int tick, int bits, int marks)
+            => Assert.Equal((tick, bits, marks), (game.Players.TickOf(0, Slow), game.LightAt(0), game.Marks));
+
+        game.Players.SetSpeed(0, Slow, 8);
+        game.Step();
+        Check(0, 3, 0);
+        game.Step();
+        Check(1, 3, 0);
+        game.Players.Pause(0, Fast);
+        game.Players.Pause(0, Slow);
+        var beforePause = game.Players.TickOf(0, Fast);
+        game.Step();
+        Check(1, 3, 0);
+        game.Step();
+        Check(1, 3, 0);
+        Assert.Equal(beforePause, game.Players.TickOf(0, Fast));
+        game.Players.Resume(0, Fast);
+        game.Players.Resume(0, Slow);
+        game.Players.SetSpeed(0, Slow, 16);
+        game.Step();
+        Check(2, 5, 7);
+        game.Players.SetSpeed(0, Slow, 8);
+        game.Step();
+        Check(2, 5, 7);
+        game.Step();
+        Check(3, 1, 7);
+        game.Step();
+        Check(3, 1, 7);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    [InlineData(true, 2)]
+    public void TwoInstancesOfOneTimelineAtHalfSpeedBothKeepTheirBits(bool dense, int slotsPerEntity)
+    {
+        var line = new TypedTimeline { Name = "pair", Duration = 96, Tracks = { Light(0, 32, 1), Light(32, 64, 2), Light(64, 96, 4) } };
+        var tlb = LibraryBake.BakeTyped(line, LibraryBake.Manifest(["pair"], [], 60));
+        var part = new LibraryPart { Name = "pair", Tlb = tlb, Kinds = LibraryBake.KindPayload("pair", tlb, LibraryBake.Kinds([typeof(LitTrack).Assembly])) };
+        using var world = new TimelineWorld(LibraryAssembler.Assemble([part], 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(Rows, slotsPerEntity);
+        using var kinds = new KindStore(world, players) { DenseEnabled = dense };
+        var lights = new Lit[Rows];
+        var glares = new Glare[Rows];
+        var pair = world.Find("pair");
+
+        void Play(bool forward = true)
+        {
+            world.Tick(players, forward);
+            new LitSystem { Lits = lights, Glares = glares }.Run(world, players, forward);
+        }
+
+        void Check(int bits, bool forward = true)
+        {
+            Play(forward);
+            for (var row = 0; row < Rows; row++) Assert.Equal(bits, lights[row].Amount);
+        }
+
+        for (var row = 0; row < Rows; row++) players.Start(row, pair, 4, 101);
+        for (var row = 0; row < Rows; row++) players.SetSpeed(row, pair, 8);
+        Play();
+        Play();
+        Check(1);
+        for (var row = 0; row < Rows; row++) players.Start(row, pair, 36, 202);
+        for (var row = 0; row < Rows; row++) players.SetSpeed(row, pair, 8);
+        Play();
+        Play();
+        for (var i = 0; i < 8; i++) Check(3);
+        for (var i = 0; i < 7; i++) Check(3, forward: false);
+        for (var row = 0; row < Rows; row++) players.StopInstance(row, 202);
+        for (var row = 0; row < Rows; row++) players.Start(row, pair, 68, 202);
+        for (var row = 0; row < Rows; row++) players.SetSpeed(row, pair, 8);
+        Play();
+        Play();
+        for (var i = 0; i < 8; i++) Check(5);
+    }
+}
