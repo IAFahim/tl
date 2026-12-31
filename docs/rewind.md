@@ -197,7 +197,7 @@ When you go backward at tick zero of a non-looping successor, `While<T>` samples
 
 The same history counts the laps of a loop that sets a value on its last tick. Going backward at its tick zero, `While<T>` shows that last tick while laps remain, and then the predecessor's value or the default. A loop that goes backward past its own start counts laps below zero, so going forward again is exact too. A seek starts the count again, and so does turning history on after the loop started or publishing a changed library. No other loop is counted.
 
-A counted loop costs nothing with history off. With it on, .NET keeps 160 to 320 bytes for it from its first lap on, and a rewind buffer about as much again. A lap stores nothing in the .NET buffer, because it follows from the clock. When all of 50,000 entities played such a loop of 60 ticks, a tick took 0.23 ms instead of 0.11 ms, and going back 8 ticks and playing them again took 5 ms instead of 2 ms.
+A counted loop costs nothing with history off. With it on, .NET keeps 160 to 320 bytes for it from its first lap on, and a rewind buffer about as much again. A lap stores nothing in the .NET buffer, because it follows from the clock. When all of 50,000 entities played such a loop of 60 ticks, going forward and going back 8 ticks to play them again took as long as without the count, within 2%. A tick played backward took 0.33 ms instead of 0.11 ms, because .NET takes a lap off one entity at a time there. Unity counts every lap that way, in both directions.
 
 ## What the buffer doesn't cover
 
