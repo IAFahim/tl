@@ -1,0 +1,70 @@
+name: TL942 exact stock capability single Editor phase
+
+on:
+  workflow_call:
+    inputs:
+      sequence:
+        required: true
+        type: number
+      phase:
+        required: true
+        type: string
+      arm:
+        required: true
+        type: string
+      replicate:
+        required: true
+        type: number
+
+jobs:
+  phase:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/ci/941-native-route-cost-capability' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - name: One exact stock Editor phase (capability only)
+        shell: bash
+        env:
+          TL_COST_RUNNER: ${{ runner.name }}
+          TL_COST_SEQUENCE: ${{ inputs.sequence }}
+          TL_COST_PHASE: ${{ inputs.phase }}
+          TL_COST_ARM: ${{ inputs.arm }}
+          TL_COST_REPLICATE: ${{ inputs.replicate }}
+          TL_COST_RUN_TOKEN: ${{ inputs.sequence == 1 && github.token || '' }}
+        run: |
+          set -euo pipefail
+          unset route_cost_run_token
+          route_cost_run_token="${TL_COST_RUN_TOKEN:-}"
+          unset TL_COST_RUN_TOKEN
+          test -f "eng/unity/picked-route-capability/phase.py"
+          test ! -L "eng/unity/picked-route-capability/phase.py"
+          test "$(git hash-object "eng/unity/picked-route-capability/phase.py")" = "d562eb791966147c247ebb689380ca2fe4eb1823"
+          test -f "eng/unity/picked-route-capability/receipt.py"
+          test ! -L "eng/unity/picked-route-capability/receipt.py"
+          test "$(git hash-object "eng/unity/picked-route-capability/receipt.py")" = "c078c6b53c71179b90c5d28bbbf36e8942def0eb"
+          test -f "eng/unity/picked-route-capability/Bench.cs"
+          test ! -L "eng/unity/picked-route-capability/Bench.cs"
+          test "$(git hash-object "eng/unity/picked-route-capability/Bench.cs")" = "5c781e4105c990fe403219b0950d1ff7bd3f53c4"
+          test -f "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef"
+          test ! -L "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef"
+          test "$(git hash-object "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef")" = "322fc2374a65eabe6742c8d6fa62e0e52f164a82"
+          test -f "eng/unity/picked-route-cost/verify.py"
+          test ! -L "eng/unity/picked-route-cost/verify.py"
+          test "$(git hash-object "eng/unity/picked-route-cost/verify.py")" = "fc96c6d8ae0624bf32bbe9d0864436b9a0fb5799"
+          PYTHONDONTWRITEBYTECODE=1 TL_COST_RUN_TOKEN="$route_cost_run_token" python3 eng/unity/picked-route-capability/phase.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: tl942-stock-capability-${{ inputs.sequence }}-${{ inputs.phase }}
+          path: artifacts/tl942-stock-capability-phase

@@ -1,0 +1,90 @@
+name: TL942 stock allocator capability (untimed)
+
+on:
+  push:
+    branches: [ci/941-native-route-cost-capability]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tl-941-native-route-cost-jobs
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/ci/941-native-route-cost-capability' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact immutable owner capability source and live branch guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "b664b60eda0d3a449c8fa0518efb4d5d37c281e9"
+          test "$(git rev-parse 'b664b60eda0d3a449c8fa0518efb4d5d37c281e9^{tree}')" = "304c87d5ebd87eadcf1fc5ee5da34b13fd2c5283"
+          test "$(git ls-remote --exit-code origin "$GITHUB_REF")" = "$(printf '%s\t%s' "$GITHUB_SHA" "$GITHUB_REF")"
+          expected="$(printf '%s\n' ".github/workflows/tl942-stock-allocator-capability-phase.yml" ".github/workflows/tl942-stock-allocator-capability.yml" "eng/unity/picked-route-capability/Bench.cs" "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef" "eng/unity/picked-route-capability/phase.py" "eng/unity/picked-route-capability/receipt.py")"
+          test "$(git diff --no-renames --name-only b664b60eda0d3a449c8fa0518efb4d5d37c281e9 HEAD | LC_ALL=C sort)" = "$expected"
+          test "$(git diff --no-renames --diff-filter=A --name-only b664b60eda0d3a449c8fa0518efb4d5d37c281e9 HEAD | LC_ALL=C sort)" = "$expected"
+          test -f "eng/unity/picked-route-capability/phase.py"
+          test ! -L "eng/unity/picked-route-capability/phase.py"
+          test "$(git hash-object "eng/unity/picked-route-capability/phase.py")" = "d562eb791966147c247ebb689380ca2fe4eb1823"
+          test -f "eng/unity/picked-route-capability/receipt.py"
+          test ! -L "eng/unity/picked-route-capability/receipt.py"
+          test "$(git hash-object "eng/unity/picked-route-capability/receipt.py")" = "c078c6b53c71179b90c5d28bbbf36e8942def0eb"
+          test -f "eng/unity/picked-route-capability/Bench.cs"
+          test ! -L "eng/unity/picked-route-capability/Bench.cs"
+          test "$(git hash-object "eng/unity/picked-route-capability/Bench.cs")" = "5c781e4105c990fe403219b0950d1ff7bd3f53c4"
+          test -f "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef"
+          test ! -L "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef"
+          test "$(git hash-object "eng/unity/picked-route-capability/Tl.Unity.PickedRouteCost.asmdef")" = "322fc2374a65eabe6742c8d6fa62e0e52f164a82"
+          test -f "eng/unity/picked-route-cost/verify.py"
+          test ! -L "eng/unity/picked-route-cost/verify.py"
+          test "$(git hash-object "eng/unity/picked-route-cost/verify.py")" = "fc96c6d8ae0624bf32bbe9d0864436b9a0fb5799"
+          test -f ".github/workflows/tl942-stock-allocator-capability-phase.yml"
+          test ! -L ".github/workflows/tl942-stock-allocator-capability-phase.yml"
+          test "$(git hash-object ".github/workflows/tl942-stock-allocator-capability-phase.yml")" = "e4cc5d38030f12b6fcea878d9c63f301ceaeea86"
+  phase_01_create_stock:
+    needs: preflight
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/tl942-stock-allocator-capability-phase.yml
+    with:
+      sequence: 1
+      phase: create
+      arm: stock
+      replicate: 0
+  phase_02_import_stock:
+    needs: phase_01_create_stock
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tl942-stock-allocator-capability-phase.yml
+    with:
+      sequence: 2
+      phase: import
+      arm: stock
+      replicate: 0
+  phase_03_untimed_stock_capability:
+    needs: phase_02_import_stock
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tl942-stock-allocator-capability-phase.yml
+    with:
+      sequence: 3
+      phase: capability
+      arm: stock
+      replicate: 1
