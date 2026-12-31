@@ -183,19 +183,19 @@ public struct MotionHistory
         else if (_first.Wraps != 0) Pop();
     }
 
-    internal bool Run(int since)
+    internal bool Run(int since, int duration)
     {
-        if (!Runs) (Runs, _first.Since) = (true, since);
-        return _first.Wraps >= 0;
+        if (!Runs) (Runs, _first.Since, _second.Since) = (true, since, duration);
+        return _first.Wraps > 0 || _first.Wraps == 0 && _count < Depth;
     }
 
     internal void Shift(int time) => _first.Since += Runs ? time : 0;
 
-    internal readonly MotionHistory At(int time, bool reverse, long duration)
+    internal readonly MotionHistory At(int time)
     {
         var now = this;
-        long at = reverse ? _first.Since - time : time - _first.Since;
-        (now.Runs, now._first.Since) = (false, 0);
+        long duration = Math.Abs(_second.Since), at = _second.Since < 0 ? _first.Since - time : time - _first.Since;
+        (now.Runs, now._first.Since, now._second.Since) = (false, 0, 0);
         now.Wrap((at < 0 ? at - duration + 1 : at) / duration);
         return now;
     }

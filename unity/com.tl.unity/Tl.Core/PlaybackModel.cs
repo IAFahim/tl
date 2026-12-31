@@ -360,9 +360,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         var history = _history.Get(SparseRows.Key(entity, slot));
         if (!history.Empty && history.Generation != HistoryGeneration) return default;
-        if (!history.Runs) return history;
-        var run = SlotsOf(entity)[slot];
-        return history.At(Time, (run.Flags & PlaybackFlags.Reverse) != 0, Library!._view.Timelines[run.Timeline - 1].Duration);
+        return history.Runs ? history.At(Time) : history;
     }
 
     internal bool Runs(int entity, int slot, int by)
@@ -371,7 +369,9 @@ public sealed unsafe class PlaybackTable : IDisposable
         var at = SlotsOf(entity)[slot];
         if (((byte)(at.Flags & ~(PlaybackFlags.Reverse | HasSideState)) | at.Rate) != 0) return false;
         var history = _history.Seek(key);
-        return history != null && !history->Empty && history->Generation == HistoryGeneration && history->Run(Time + by + ((at.Flags & PlaybackFlags.Reverse) != 0 ? at.Tick : -at.Tick));
+        if (history == null || history->Empty || history->Generation != HistoryGeneration) return false;
+        var duration = (int)Library!._view.Timelines[at.Timeline - 1].Duration;
+        return (at.Flags & PlaybackFlags.Reverse) != 0 ? history->Run(Time + by + at.Tick, -duration) : history->Run(Time + by - at.Tick, duration);
     }
 
     internal void Count(int entity)
