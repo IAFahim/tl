@@ -186,7 +186,9 @@ Only what still differs, and why:
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
 | `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind groups | the members share one entry row | each member has its own entry buffer and job | one buffer type per kind |
+| Kind groups | the members share one entry row, so disabling one for an entity disables the group there | each member has its own entry buffer and job, and is enabled on its own | one buffer type per kind |
+| A game pulse to a kind the loaded library does not hold | taking the sender throws | dropped and counted in `TimelineKindTick.DroppedPulses` | a job cannot throw |
+| A library without kinds | `Advance`, or `Tick` with a `KindStore` | always as `Advance`: after its first step a new start is one tick further than with `Tick` | such a library needs no kind components |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `TimelineKindTick.DroppedStarts`; `TL_CHECKED` throws at the end of the step | a job cannot throw |
 | Checked builds | `Debug` or `TlChecked=true` | scripting define `TL_CHECKED` | |

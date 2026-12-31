@@ -18,6 +18,8 @@ It needs the .NET 10 SDK and bash.
 
 The first argument is the folder that holds the `com.tl.unity` to test, so one build of the tool can test several.
 
+4. Play the same random games in .NET and in the package, and compare them: `bash eng/unity/cross/check.sh`. [How it works](../cross/README.md)
+
 ## Settings
 
 | Variable | What it does |

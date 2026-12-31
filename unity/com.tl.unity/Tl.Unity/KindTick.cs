@@ -1443,7 +1443,6 @@ namespace Tl.Unity
                 }
                 if (kept == length) continue;
                 buffer->ResizeUninitialized(row, kept);
-                if (kept == 0) SetActive(row, kind, false);
             }
         }
 
