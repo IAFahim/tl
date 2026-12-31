@@ -84,6 +84,22 @@ public unsafe struct KindSectionView
     public uint EventStart(LibraryKindTimeline* t, int tick, int direction) => ((uint*)(Base + t->EventIndex))[tick * 2 + direction];
 
     public uint EventEnd(LibraryKindTimeline* t, int tick, int direction) => ((uint*)(Base + t->EventIndex))[tick * 2 + direction + 1];
+
+    internal List<uint> PairsOf(int timelines, int* start)
+    {
+        var pairs = new List<uint>();
+        for (var t = 0; t < timelines; t++)
+        {
+            start[t] = pairs.Count;
+            if (KindCount == 0 || Timelines[t].KindMask == 0) continue;
+            var set = new SortedSet<uint>();
+            foreach (var ev in new ReadOnlySpan<LibraryKindEvent>(Events(Timelines + t), (int)Timelines[t].EventCount))
+                if (ev.Op != 0) set.Add((uint)ev.Window << 16 | ev.Feeder);
+            pairs.AddRange(set);
+        }
+        start[timelines] = pairs.Count;
+        return pairs;
+    }
 }
 
 internal static unsafe class KindSectionReader
