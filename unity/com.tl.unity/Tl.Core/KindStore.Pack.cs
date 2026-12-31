@@ -187,7 +187,7 @@ public sealed unsafe partial class KindStore
             if (m.Installing)
             {
                 _b.Widen(Here, c, rows.Columns, true);
-                (c->Dirty, c->Finite, c->Near, d->Fixed, c->Load) = (_b.Packed[w] = rows.Packed, rows.Finite, rows.Near, rows.Fixed, rows.Load);
+                (c->Dirty, c->Finite, c->Near, d->Fixed, d->Runs, c->Load) = (_b.Packed[w] = rows.Packed, rows.Finite, rows.Near, rows.Fixed, 0, rows.Load);
             }
             m.Io(c->Due, 128 + rows.Columns * stride);
             var far = m.Installing ? _b.Packed[w] & _players.SystemView.Spilled[w] : 0;
@@ -413,6 +413,12 @@ public sealed unsafe partial class KindStore
             store._players.SetHistory(row, slot, history);
         }
 
+        public bool Runs(int row, int slot, int by)
+        {
+            using var held = store.Hold();
+            return store._players.Runs(row, slot, by);
+        }
+
         public void ClearSlot(int row, int slot)
         {
             using var held = store.Hold();
@@ -472,6 +478,7 @@ public sealed unsafe partial class KindStore
     internal void Touch(int entity)
     {
         if (_players.Stirred != null) _players.Stirred[entity >> 6] |= 1ul << entity;
+        _players.Count(entity);
         if (_b.Packed == null) return;
         if ((_b.Packed[entity >> 6] >> entity & 1) != 0) Undense(entity);
         _b.Tries[entity >> 6] |= 1ul << entity;
