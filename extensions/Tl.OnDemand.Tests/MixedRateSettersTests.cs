@@ -140,7 +140,8 @@ public sealed class MixedRateSettersTests
     [InlineData(24, 2, "3 3 2 2 2 2 2")]
     [InlineData(24, 24, "3 3 3 3 3 3 3")]
     [InlineData(1, 1, "3 2 2 2 2 2 2")]
-    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(int duration, int end, string expected)
+    [InlineData(9, 9, "3 3 2 2 2 2 2", 8, 1)]
+    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(int duration, int end, string expected, int seek = 0, ushort speed = 8)
     {
         var first = Libraries.Line(duration, false, null, (0, end, new ShieldClip { Strength = 1 }));
         var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
@@ -148,7 +149,8 @@ public sealed class MixedRateSettersTests
         using var table = new OnDemandTable<ArenaView>(world, 2, 2);
         Start(table);
         var seen = new List<int> { table.Read<Shield>(0).Strength };
-        table[0].SetSpeed(Slow, 8);
+        table[0].SetSpeed(Slow, speed);
+        if (seek != 0) table[0].Seek(Fast, (ushort)seek);
         for (var i = 0; i < 6; i++)
         {
             table.Tick();

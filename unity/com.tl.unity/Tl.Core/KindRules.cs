@@ -275,7 +275,7 @@ public static unsafe class KindRules
 
     static bool Leaves(in KindTables t, Playback* s, int stepDir)
         => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
-            : (s->Flags & (StartPending | Ended | Paused | ReenterPending)) == 0 && (uint)(s->Tick + Direction(s->Flags, stepDir)) >= t.Timelines[s->Timeline - 1].Duration);
+            : (s->Flags & (StartPending | Ended | Paused)) == 0 && (s->Flags & (Began | ReenterPending)) != ReenterPending && (uint)(s->Tick + Direction(s->Flags, stepDir)) >= t.Timelines[s->Timeline - 1].Duration);
 
     [MethodImpl(NoInlining)]
     static bool TickRatedFrom<TRows>(in KindTables t, Playback* slots, int count, ref TRows rows, int row, int from, int stepDir, bool live) where TRows : struct, IKindRows

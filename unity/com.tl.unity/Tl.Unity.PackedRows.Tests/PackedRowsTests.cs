@@ -611,7 +611,9 @@ namespace PackedRows
         [TestCase(true, 2, 24)]
         [TestCase(false, 1, 1)]
         [TestCase(true, 1, 1)]
-        public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, int end, int duration)
+        [TestCase(false, 9, 9, 8, 1)]
+        [TestCase(true, 9, 9, 8, 1)]
+        public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, int end, int duration, int seek = 0, int speed = 8)
         {
             var manifest = LibraryBake.Manifest(new List<string> { "fast", "slow" }, new List<string>(), 60);
             var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
@@ -624,7 +626,8 @@ namespace PackedRows
             using var game = new Game(global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default), 130, dense);
             StartMixedRate(game);
             var seen = new List<int> { game.Shown(0).Item1 };
-            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 8));
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, (ushort)speed));
+            if (seek != 0) game.Ask(0, TimelineRequest.Seek(-1, 1, (ushort)seek));
             for (var i = 0; i < 6; i++)
             {
                 game.Step(true);

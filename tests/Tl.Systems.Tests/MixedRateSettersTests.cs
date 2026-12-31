@@ -231,7 +231,9 @@ public sealed class MixedRateSettersTests
     [InlineData(true, 1u, 1u, false, "3 2 2 2 2 2 2")]
     [InlineData(false, 1u, 1u, true, "3 2 2 2 2 2 2")]
     [InlineData(true, 1u, 1u, true, "3 2 2 2 2 2 2")]
-    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, uint duration, uint end, bool hold, string expected)
+    [InlineData(false, 9u, 9u, false, "3 3 2 2 2 2 2", 8, 1)]
+    [InlineData(true, 9u, 9u, false, "3 3 2 2 2 2 2", 8, 1)]
+    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, uint duration, uint end, bool hold, string expected, int seek = 0, ushort speed = 8)
     {
         var first = new TypedTimeline { Name = "first", Duration = duration, Tracks = { Light(0, end, 1) }, Hold = hold };
         var second = new TypedTimeline { Name = "second", Duration = 24, Tracks = { Light(0, 24, 2) } };
@@ -260,7 +262,11 @@ public sealed class MixedRateSettersTests
             seen.Add(lights[0].Amount);
         }
         Play();
-        for (var row = 0; row < Rows; row++) players.SetSpeed(row, world.Find("second"), 8);
+        for (var row = 0; row < Rows; row++)
+        {
+            players.SetSpeed(row, world.Find("second"), speed);
+            if (seek != 0) players.Seek(row, world.Find("first"), (ushort)seek);
+        }
         for (var i = 0; i < 6; i++) Play();
         Assert.Equal(expected, string.Join(" ", seen));
         if (duration < second.Duration) return;
