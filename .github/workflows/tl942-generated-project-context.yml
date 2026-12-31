@@ -1,0 +1,51 @@
+name: TL942 archived generated-project context
+
+on:
+  push:
+    branches: [ci/941-generated-project-context]
+
+permissions:
+  contents: read
+
+jobs:
+  context:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.repository_id == '1359567809' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/ci/941-generated-project-context' &&
+      github.actor == 'IAFahim' && github.triggering_actor == 'IAFahim' &&
+      github.event.sender.login == 'IAFahim' && github.event.created == true &&
+      github.event.deleted == false && github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha && github.run_attempt == '1'
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Record exact old XML path contexts without Editor
+        shell: bash
+        env:
+          TL_PROOF_RUNNER: ${{ runner.name }}
+          TL_PROOF_OUT: ${{ runner.temp }}/tl942-generated-project-context-${{ github.run_id }}-${{ github.run_attempt }}.json
+        run: |
+          set -euo pipefail
+          test ! -e "$TL_PROOF_OUT"
+          test ! -L "$TL_PROOF_OUT"
+          test -f eng/unity/picked-route-generated-context.py
+          test ! -L eng/unity/picked-route-generated-context.py
+          test "$(git hash-object eng/unity/picked-route-generated-context.py)" = 25d3a8b0412e60b62a82cdb0fc9c231adba2303a
+          test -f eng/unity/picked-route-generated-proof.py
+          test ! -L eng/unity/picked-route-generated-proof.py
+          test "$(git hash-object eng/unity/picked-route-generated-proof.py)" = 93eecdf89da372876f53a24a9fa91da6c17207c9
+          test -f eng/unity/picked-route-generated-proof-expected.json
+          test ! -L eng/unity/picked-route-generated-proof-expected.json
+          test "$(git hash-object eng/unity/picked-route-generated-proof-expected.json)" = 4443371832be2afe04185af4dfea5d65c3769fd8
+          python3 eng/unity/picked-route-generated-context.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: tl942-generated-project-context
+          path: ${{ runner.temp }}/tl942-generated-project-context-${{ github.run_id }}-${{ github.run_attempt }}.json
+          if-no-files-found: error
