@@ -78,6 +78,8 @@ internal sealed unsafe class RewindColumn : IDisposable
 
     internal bool Same<T>(T[] column) where T : unmanaged => Type == typeof(T) && _pin.IsAllocated && ReferenceEquals(_pin.Target, column);
 
+    internal bool Same<T>(T* column, long length) where T : unmanaged => Type == typeof(T) && !_pin.IsAllocated && !Own && Same((byte*)column, length);
+
     internal void Rebase()
     {
         _log.Clear();
