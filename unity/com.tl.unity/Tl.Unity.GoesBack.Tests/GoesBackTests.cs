@@ -255,6 +255,38 @@ namespace GoesBackTests
         public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
             => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow), typeof(Shield))));
 
+        [Test]
+        public void AKindThatNothingRunsCannotBorrowAClipsChange()
+        {
+            var found = GoesBack.Check(stage => Summon(stage, Fault.None), new GoesBackAttribute(typeof(MaxKind), typeof(Health)));
+
+            StringAssert.Contains("the sample never plays MaxKind, so nothing was proven", string.Join("\n", found));
+        }
+
+        [TestCase(nameof(Glows))]
+        [TestCase(nameof(WardsThroughAKindOfAnotherAssembly))]
+        public void AKindThatThePlayedClipFeedsHasAProof(string name)
+        {
+            var sample = GoesBack.Samples(Here).Single(one => one.Name == name);
+
+            Assert.IsEmpty(GoesBack.Check((Action<Stage>)Delegate.CreateDelegate(typeof(Action<Stage>), sample), new GoesBackAttribute(typeof(Shielding), typeof(Shield))));
+        }
+
+        [Test]
+        public void AKindThatASystemOfTheProjectCallsHasAProof()
+        {
+            var found = GoesBack.Check(stage =>
+            {
+                stage.Entities.AddComponentData(stage.Player, new Health { Value = 100 });
+                stage.Entities.AddComponent<Pack>(stage.Player);
+                stage.Entities.AddComponentData(stage.Player, new HealsFromTheHost { Heals = 5 });
+                stage.Keep(buffer => buffer.Keep<Health>());
+                Shine(stage);
+            }, new GoesBackAttribute(typeof(Summoning), typeof(Health)));
+
+            Assert.IsEmpty(found);
+        }
+
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheLastTick, "Health.Value")]

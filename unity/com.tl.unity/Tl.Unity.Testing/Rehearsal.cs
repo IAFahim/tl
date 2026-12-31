@@ -25,6 +25,8 @@ namespace Tl.Testing
         readonly SimulationSystemGroup simulation;
         readonly EntityQuery direction;
         readonly float step;
+        readonly Assembly[] used;
+        readonly Type[] systems;
         readonly ComponentType?[] eventBuffers;
         public int[] Delivered { get; }
         public bool UsesCustomTick => false;
@@ -45,9 +47,11 @@ namespace Tl.Testing
                 sample(stage);
                 foreach (var entity in Everything()) cast.Names.Add(entity, manager.GetName(entity));
                 stage.Repeat(copies);
-                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
+                used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly));
+                library = Bake(rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
                 library.Publish(manager);
-                DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray());
+                systems = DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray();
+                DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, systems);
                 simulation = world.GetExistingSystemManaged<SimulationSystemGroup>();
                 world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>().RateManager = null;
                 manager.AddComponent(stage.Player, new ComponentTypeSet(typeof(Tl.Unity.Playback), typeof(TimelineRequest), typeof(TimelinePlaying)));
@@ -71,7 +75,15 @@ namespace Tl.Testing
 
         public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(TimelineEvent<>);
 
-        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
+        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && Runs(clip);
+
+        bool Runs(Type kind)
+        {
+            var library = kind.Assembly.GetName().Name;
+            var hosts = systems.Where(system => !(system.IsGenericType && system.GetGenericTypeDefinition() == typeof(TlKindSystem<>)))
+                .Where(system => Home(system) == kind.Assembly || Home(system).GetReferencedAssemblies().Any(one => one.Name == library)).ToArray();
+            return GoesBack.Runs(kind, stage, used.Union(hosts.Select(Home)), hosts);
+        }
 
         public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
             || stage.Markers.Any(marker => marker.Type == type);
@@ -160,20 +172,22 @@ namespace Tl.Testing
             return all.ToArray();
         }
 
-        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
+        TlLibrary Bake(uint rate, uint duration, bool loops, Func<Type, bool>? keep)
         {
             var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
             GoesBack.Fill(timeline, stage, keep);
             var manifest = LibraryBake.Manifest(new List<string> { Name }, new List<string>(), rate);
             var tlb = LibraryBake.BakeTyped(timeline, manifest);
-            var kinds = LibraryBake.Kinds(Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly)));
+            var kinds = LibraryBake.Kinds(used);
             var part = new LibraryPart { Name = Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(Name, tlb, kinds) };
             return TlLibrary.FromBytes(LibraryAssembler.Assemble(new List<LibraryPart> { part }, rate, LibrarySettings.Default));
         }
 
+        static Assembly Home(Type system) => (system.IsGenericType ? system.GenericTypeArguments[0] : system).Assembly;
+
         static bool IsPlayed(Type system)
         {
-            var name = (system.IsGenericType ? system.GenericTypeArguments[0] : system).Assembly.GetName().Name;
+            var name = Home(system).GetName().Name;
             if (name.StartsWith("Unity.Entities.Graphics", StringComparison.Ordinal) || name.StartsWith("Unity.Scenes", StringComparison.Ordinal)) return false;
             for (var group = system; group != null; group = group.GetCustomAttributes<UpdateInGroupAttribute>().FirstOrDefault()?.GroupType)
                 if (group == typeof(PresentationSystemGroup)) return false;

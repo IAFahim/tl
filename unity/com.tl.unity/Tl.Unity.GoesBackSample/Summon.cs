@@ -125,6 +125,27 @@ namespace GoesBackSample
         }
     }
 
+    public struct HealsFromTheHost : IComponentData
+    {
+        public int Heals;
+    }
+
+    [BurstCompile]
+    [UpdateInGroup(typeof(TlSimulationGroup), OrderLast = true)]
+    public partial struct HealingSystem : ISystem
+    {
+        [BurstCompile]
+        public void OnCreate(ref SystemState state) => state.RequireForUpdate<HealsFromTheHost>();
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var direction = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
+            foreach (var (host, health, pack) in SystemAPI.Query<RefRO<HealsFromTheHost>, RefRW<Health>, RefRW<Pack>>())
+                Summoning.Apply(new Summoned { Health = direction * host.ValueRO.Heals }, ref health.ValueRW, ref pack.ValueRW);
+        }
+    }
+
     [TlClip("Sample/Keep Maximum")]
     public struct MaxClip
     {
