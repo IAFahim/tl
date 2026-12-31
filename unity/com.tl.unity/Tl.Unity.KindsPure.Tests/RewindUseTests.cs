@@ -583,6 +583,31 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void AnItemAddedToAListOfMillionsCostsLittle()
+        {
+            const int Length = 3_000_000, Ticks = 20;
+            using var host = new Host(1);
+            var row = host.Entities.CreateEntity(typeof(RewindItem1));
+            var buffer = TlRewindBuffer.Create(host.Entities, 100).Keep<RewindItem1>();
+            var list = host.Entities.GetBuffer<RewindItem1>(row);
+            list.ResizeUninitialized(Length);
+            UnsafeUtility.MemClear(list.GetUnsafePtr(), Length);
+            host.Tick();
+            var before = buffer.NativeBytes;
+            for (var t = 0; t < Ticks; t++)
+            {
+                host.Entities.GetBuffer<RewindItem1>(row).Add(default);
+                host.Tick();
+            }
+            Assert.Less(buffer.NativeBytes - before, 1_500_000);
+            for (var t = Ticks; t >= 0; t--)
+            {
+                Assert.IsTrue(buffer.GoTo(host.Entities, t + 1));
+                Assert.AreEqual(Length + t, host.Entities.GetBuffer<RewindItem1>(row, true).Length);
+            }
+        }
+
+        [Test]
         public unsafe void AFieldThatChangesCostsItselfAndNotItsWholeComponent()
         {
             const int Ticks = 1000, Rows = 100;

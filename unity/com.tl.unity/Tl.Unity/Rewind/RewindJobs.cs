@@ -283,7 +283,7 @@ namespace Tl.Unity
                 while (first < words && Changed(old, now, first, held, alike, shift) == 0) first++;
                 while (first < words && Changed(old, now, words - 1, held, alike, shift) == 0) words--;
                 words -= first;
-                whole = first >= RewindOld.All || words >= RewindOld.All;
+                whole = words != 0 && (first >= RewindOld.All || words >= RewindOld.All);
                 if (!whole) (head.First, head.Words) = (words == 0 ? (ushort)0 : (ushort)first, (ushort)words);
             }
             if (whole)
@@ -367,7 +367,7 @@ namespace Tl.Unity
                     if (wanted && missing[row] == 0) left = left.Without(bit);
                 }
             }
-            if (into.Shadow) return;
+            if (into.Shadow) all = default;
             all &= left;
             while (all.Next(out var row))
             {
@@ -386,6 +386,7 @@ namespace Tl.Unity
                     Unpack(into.At(row) + place, now + place, ~0ul, Bits(0, held - (word << 5)) & ~done[row][word], shift, int.MaxValue);
                 }
             }
+            for (var used = rows.Without(untouched); used.Next(out var row);) UnsafeUtility.Free(done[row], Allocator.Temp);
         }
 
         internal static RewindRows Spread(v128 bits, RewindRows rows, int* index)
