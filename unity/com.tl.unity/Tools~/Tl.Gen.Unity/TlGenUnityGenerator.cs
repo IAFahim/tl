@@ -244,8 +244,7 @@ namespace Tl.Gen.Unity
             {
                 if (model is null)
                     continue;
-                var index = UnityKindPlan.AssignmentOf(assignments, model);
-                if (index < 0 || assignments[index].Kinds.Count == 0 && !ReferenceEquals(model, auto))
+                if (UnityKindPlan.AssignmentOf(assignments, model) < 0)
                     continue;
                 foreach (var evented in model.Events)
                     events.Add(evented.TypeName);
