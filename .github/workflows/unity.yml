@@ -60,6 +60,7 @@ jobs:
           global-json-file: global.json
       - run: bash eng/unity/standin/src/publish.sh
       - run: bash eng/unity/standin/run.sh unity --all
+      - run: bash eng/unity/standin/test-cli.sh unity
 
   editor:
     name: EditMode and PlayMode in Unity

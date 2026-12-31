@@ -1,5 +1,6 @@
 #pragma warning disable CS0618
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
 using Unity.Entities;
@@ -932,6 +933,200 @@ namespace Tl.Unity.Tests
                 expected = AddLane(expected, v.w, 0xE16BC89Du);
                 Assert.That(math.hash(v), Is.EqualTo(expected));
             }
+        }
+    }
+
+    [TestFixture]
+    public unsafe class RouteCountReuseTests
+    {
+        const ushort Cue = 1;
+
+        static Entity Actor(EntityManager em)
+        {
+            var row = em.CreateEntity(typeof(TimelineRequest), typeof(Playback), typeof(PlaybackSideState), typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(row, false);
+            return row;
+        }
+
+        static Entity Owner(EntityManager em, Entity actor)
+        {
+            var row = em.CreateEntity(typeof(TimelineRequest), typeof(Playback), typeof(PlaybackSideState), typeof(TlPickedActor), typeof(TlTimelineSet), typeof(TlPickedRun));
+            em.GetBuffer<TlTimelineSet>(row).Add(new TlTimelineSet { Id = Cue });
+            em.GetBuffer<TlPickedActor>(row).Add(new TlPickedActor { Found = actor, Slot = 0, Set = 0 });
+            return row;
+        }
+
+        static uint OwnerKey(Entity owner, uint raw)
+        {
+            uint prefix = unchecked((uint)owner.Index * 0xB492BF15u + (uint)owner.Version * 0xD37220E3u + 0x7AA07CD3u);
+            uint k = unchecked((raw - prefix) * 0x7528FDB5u);
+            Assert.That(k, Is.Not.EqualTo(0u));
+            Assert.That(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, k)), Is.EqualTo(raw));
+            return k;
+        }
+
+        static void Start(EntityManager em, Entity row, uint key) => em.GetBuffer<TimelineRequest>(row, false).Add(TimelineRequest.Start(-1, Cue, 0, key));
+        static void Stop(EntityManager em, Entity row, uint key) => em.GetBuffer<TimelineRequest>(row, false).Add(TimelineRequest.StopInstance(-1, key));
+
+        static void SetupLibrary(EntityManager em, global::Tl.LibraryTimeline* timelines)
+        {
+            timelines[0] = new global::Tl.LibraryTimeline { Id = Cue, Loop = 1, Duration = 60, Channel = 0 };
+            var library = em.CreateEntity();
+            em.AddComponentData(library, new TimelineLibrary { View = new global::Tl.LibraryView { Version = 1, TimelineCount = 1, Timelines = timelines } });
+            em.AddComponentData(library, new TimelineStep { Forward = true });
+        }
+
+        static void Apply(World world, SystemHandle pick, SystemHandle requests, SystemHandle advance, bool forward)
+        {
+            if (forward) pick.Update(world.Unmanaged);
+            var em = world.EntityManager;
+            em.CompleteAllTrackedJobs();
+            requests.Update(world.Unmanaged);
+            advance.Update(world.Unmanaged);
+            em.CompleteAllTrackedJobs();
+        }
+
+        static HashSet<uint> Mapped(EntityManager em, Entity owner)
+        {
+            var keys = new HashSet<uint>();
+            foreach (var run in em.GetBuffer<TlPickedRun>(owner, true))
+                Assert.That(keys.Add(run.Key), Is.True);
+            return keys;
+        }
+
+        static HashSet<uint> Live(EntityManager em, Entity actor)
+        {
+            var keys = new HashSet<uint>();
+            var playbacks = em.GetBuffer<Playback>(actor, true);
+            foreach (var side in em.GetBuffer<PlaybackSideState>(actor, true))
+            {
+                if (side.Slot >= playbacks.Length) continue;
+                var play = playbacks[side.Slot];
+                if (play.Timeline == Cue && (play.Flags & global::Tl.PlaybackFlags.Stopping) == 0)
+                    Assert.That(keys.Add(side.InstanceKey), Is.True);
+            }
+            return keys;
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DenseOrderedStartsAndStopsPreserveEveryExactActorKey(bool keepFirst)
+        {
+            const int n = 32;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("CountReuseOrderedDense");
+            var em = world.EntityManager; SetupLibrary(em, timelines);
+            var actors = new Entity[n]; var owners = new Entity[n];
+            for (var i = 0; i < n; i++)
+            {
+                actors[i] = Actor(em); owners[i] = Owner(em, actors[i]);
+                Start(em, owners[i], OwnerKey(owners[i], 7));
+            }
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, pick, requests, advance, true);
+            for (var i = 0; i < n; i++)
+                CollectionAssert.AreEquivalent(new uint[] { 7 }, Live(em, actors[i]));
+
+            Start(em, owners[0], OwnerKey(owners[0], 8));
+            if (!keepFirst)
+            {
+                Stop(em, owners[0], OwnerKey(owners[0], 7));
+                Stop(em, owners[0], OwnerKey(owners[0], 8));
+            }
+            Start(em, owners[0], OwnerKey(owners[0], 9));
+            for (var i = 1; i < n; i++)
+            {
+                Stop(em, owners[i], OwnerKey(owners[i], 7));
+                Start(em, owners[i], OwnerKey(owners[i], 10));
+            }
+            Apply(world, pick, requests, advance, true);
+            var first = keepFirst ? new uint[] { 7, 8, 9 } : new uint[] { 9 };
+            CollectionAssert.AreEquivalent(first, Mapped(em, owners[0]));
+            CollectionAssert.AreEquivalent(first, Live(em, actors[0]));
+            foreach (var raw in first) Stop(em, owners[0], OwnerKey(owners[0], raw));
+            for (var i = 1; i < n; i++)
+            {
+                CollectionAssert.AreEquivalent(new uint[] { 10 }, Mapped(em, owners[i]));
+                CollectionAssert.AreEquivalent(new uint[] { 10 }, Live(em, actors[i]));
+                Stop(em, owners[i], OwnerKey(owners[i], 10));
+            }
+            Apply(world, pick, requests, advance, true);
+            for (var i = 0; i < n; i++)
+            {
+                Assert.That(Mapped(em, owners[i]), Is.Empty);
+                Assert.That(Live(em, actors[i]), Is.Empty);
+            }
+        }
+
+        [Test]
+        public void DenseRetainedFullWindowPreservesUnrelatedRouteRowsAndNewKeys()
+        {
+            const int n = 32;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("CountReuseFullStaleWindow");
+            var em = world.EntityManager; SetupLibrary(em, timelines);
+            var actor = Actor(em);
+            var oldOwners = new Entity[n]; var newOwners = new Entity[n];
+            var extras = new Entity[4]; var extraOwners = new Entity[4];
+            for (var i = 0; i < n; i++)
+            {
+                oldOwners[i] = Owner(em, actor);
+                Start(em, oldOwners[i], OwnerKey(oldOwners[i], (uint)(i * 2 + 1)));
+                Start(em, oldOwners[i], OwnerKey(oldOwners[i], (uint)(i * 2 + 2)));
+            }
+            for (var i = 0; i < extras.Length; i++)
+            {
+                extras[i] = Actor(em); extraOwners[i] = Owner(em, extras[i]);
+                Start(em, extraOwners[i], OwnerKey(extraOwners[i], 7));
+            }
+            for (var i = 0; i < n; i++) newOwners[i] = Owner(em, actor);
+
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Apply(world, pick, requests, advance, true);
+            var oldKeys = new HashSet<uint>();
+            for (uint k = 1; k <= 64; k++)
+            {
+                oldKeys.Add(k);
+                Stop(em, actor, k);
+            }
+            CollectionAssert.AreEquivalent(oldKeys, Live(em, actor));
+            Apply(world, pick, requests, advance, false);
+            Assert.That(Live(em, actor), Is.Empty);
+            foreach (var side in em.GetBuffer<PlaybackSideState>(actor, true))
+                Assert.That(oldKeys.Contains(side.InstanceKey), Is.False);
+            for (var i = 0; i < n; i++)
+            {
+                CollectionAssert.AreEquivalent(new uint[] { (uint)(i * 2 + 1), (uint)(i * 2 + 2) }, Mapped(em, oldOwners[i]));
+                Start(em, newOwners[i], OwnerKey(newOwners[i], 1));
+            }
+            Apply(world, pick, requests, advance, true);
+            var expected = new HashSet<uint>();
+            for (uint k = 65; k <= 96; k++) expected.Add(k);
+            var allNew = new HashSet<uint>();
+            foreach (var owner in newOwners)
+            {
+                var mapped = Mapped(em, owner);
+                Assert.That(mapped.Count, Is.EqualTo(1));
+                foreach (var key in mapped) Assert.That(allNew.Add(key), Is.True);
+            }
+            CollectionAssert.AreEquivalent(expected, allNew);
+            CollectionAssert.AreEquivalent(expected, Live(em, actor));
+            for (var i = 0; i < n; i++)
+            {
+                Stop(em, oldOwners[i], OwnerKey(oldOwners[i], (uint)(i * 2 + 1)));
+                Stop(em, oldOwners[i], OwnerKey(oldOwners[i], (uint)(i * 2 + 2)));
+            }
+            Apply(world, pick, requests, advance, true);
+            CollectionAssert.AreEquivalent(expected, Live(em, actor));
+            foreach (var row in extras) CollectionAssert.AreEquivalent(new uint[] { 7 }, Live(em, row));
+            foreach (var owner in newOwners) Stop(em, owner, OwnerKey(owner, 1));
+            Apply(world, pick, requests, advance, true);
+            Assert.That(Live(em, actor), Is.Empty);
+            foreach (var row in extras) CollectionAssert.AreEquivalent(new uint[] { 7 }, Live(em, row));
         }
     }
 }

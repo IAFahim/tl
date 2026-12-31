@@ -221,9 +221,12 @@ namespace Tl.Unity
                     }
                     else
                     {
+                        var capture = reservations.WantsRunCount;
                         var result = reservations.Result(busy);
-                        var scan = new PickedKeys { Runs = reservations.RefreshRuns(ref state), Actor = actor, First = first, Result = result };
+                        if (capture) result[1] = 0;
+                        var scan = new PickedKeys { Runs = reservations.RefreshRuns(ref state), Actor = actor, First = first, Result = result, CountRuns = capture };
                         scan.RunByRef(routed);
+                        if (capture) reservations.RememberRunCount(result[1]);
                         busy = result[0];
                         if (busy != ulong.MaxValue)
                         {
@@ -263,13 +266,21 @@ namespace Tl.Unity
         {
             NativeHashMap<RouteKey, int> _counts;
             NativeArray<ulong> _result;
-            int _starts, _distinct, _budget;
-            bool _attempted;
+            int _starts, _distinct, _budget, _knownRuns;
+            bool _attempted, _countObserved;
             public NativeArray<Entity> AskingOwners;
             public BufferTypeHandle<TlPickedRun> RunsHandle;
             public BufferLookup<TimelineRequest> AskingRequests;
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
+            bool CanReuseCount => AskingOwners.Length >= MinIndexedOwners;
+            public bool WantsRunCount => CanReuseCount && !_attempted && !_countObserved;
+
+            public void RememberRunCount(ulong count)
+            {
+                _countObserved = true;
+                _knownRuns = count < MaxIndexedKeys ? (int)count : -1;
+            }
 
             public BufferTypeHandle<TlPickedRun> RefreshRuns(ref SystemState state)
             {
@@ -279,7 +290,7 @@ namespace Tl.Unity
 
             public NativeArray<ulong> Result(ulong seed)
             {
-                if (!_result.IsCreated) _result = new NativeArray<ulong>(1, Allocator.TempJob);
+                if (!_result.IsCreated) _result = new NativeArray<ulong>(CanReuseCount ? 2 : 1, Allocator.TempJob);
                 _result[0] = seed;
                 return _result;
             }
@@ -293,9 +304,13 @@ namespace Tl.Unity
                 var owners = routed.CalculateEntityCountWithoutFiltering();
                 if (owners < MinIndexedOwners) return;
                 var result = Result(0);
-                var countJob = new CountRouted { Runs = RefreshRuns(ref state), Result = result };
-                countJob.RunByRef(routed);
-                var count = (int)result[0];
+                var count = _countObserved ? _knownRuns : -1;
+                if (count < 0)
+                {
+                    var countJob = new CountRouted { Runs = RefreshRuns(ref state), Result = result };
+                    countJob.RunByRef(routed);
+                    count = (int)result[0];
+                }
                 if (count >= MaxIndexedKeys) return;
                 var heads = math.min(MaxIndexedKeys, owners);
                 var target = count <= owners / 2 ? heads : math.min(MaxIndexedKeys, count + heads);
@@ -333,6 +348,8 @@ namespace Tl.Unity
 
             public void Add(in TlPickedRun run)
             {
+                if (!_attempted && _countObserved && _knownRuns >= 0)
+                    _knownRuns = _knownRuns == MaxIndexedKeys - 1 ? -1 : _knownRuns + 1;
                 if (!_counts.IsCreated || run.Key == 0) return;
                 var key = new RouteKey(run.Actor, run.Key);
                 if (_counts.TryGetValue(key, out var count)) _counts[key] = count + 1;
@@ -342,6 +359,8 @@ namespace Tl.Unity
 
             public void Remove(in TlPickedRun run)
             {
+                if (!_attempted && _countObserved && _knownRuns >= 0)
+                    _knownRuns = _knownRuns == 0 ? -1 : _knownRuns - 1;
                 if (!_counts.IsCreated || run.Key == 0) return;
                 var key = new RouteKey(run.Actor, run.Key);
                 if (_counts.TryGetValue(key, out var count) && count > 0) _counts[key] = count - 1;
@@ -420,9 +439,15 @@ namespace Tl.Unity
             public Entity Actor;
             public uint First;
             public NativeArray<ulong> Result;
+            public bool CountRuns;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
+                if (CountRuns)
+                {
+                    CountAndOccupy(in chunk, useEnabledMask, in chunkEnabledMask);
+                    return;
+                }
                 var busy = Result[0];
                 if (busy == ulong.MaxValue) return;
                 var buffers = chunk.GetBufferAccessor(ref Runs);
@@ -436,6 +461,30 @@ namespace Tl.Unity
                     }
                 }
                 Result[0] = busy;
+            }
+
+            void CountAndOccupy(in ArchetypeChunk chunk, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                var busy = Result[0];
+                var count = (int)Result[1];
+                if (busy == ulong.MaxValue && count >= MaxIndexedKeys) return;
+                var buffers = chunk.GetBufferAccessor(ref Runs);
+                var rows = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (rows.NextEntityIndex(out var row))
+                {
+                    var runs = buffers[row];
+                    if (count < MaxIndexedKeys)
+                        count += math.min(runs.Length, MaxIndexedKeys - count);
+                    if (busy != ulong.MaxValue)
+                        foreach (var run in runs)
+                        {
+                            if (run.Actor == Actor) busy = Occupy(busy, First, run.Key);
+                            if (busy == ulong.MaxValue) break;
+                        }
+                    if (busy == ulong.MaxValue && count >= MaxIndexedKeys) break;
+                }
+                Result[0] = busy;
+                Result[1] = (ulong)count;
             }
         }
 
