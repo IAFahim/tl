@@ -503,7 +503,15 @@ internal unsafe struct KindBlocks
             }
             hot[count] = *s;
             at[count++] = (byte)i;
-            rated |= s->Rate != 0 && !PlaybackRules.Once(in *s);
+            if (s->Rate != 0 && !PlaybackRules.Once(in *s))
+            {
+                rated = true;
+                if (s->Tick < Pack->Duration[t] && (Pack->EdgeOf(t, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Idles) != 0)
+                {
+                    Copy(saved, slots, i + 1);
+                    return false;
+                }
+            }
             if ((s->Flags & HasSideState) == 0 && Tls[t].Next == 0) continue;
             edge |= s->Tick + 1 >= Tls[t].Duration || s->Tick == 0;
         }
