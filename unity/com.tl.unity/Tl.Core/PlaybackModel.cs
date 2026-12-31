@@ -342,7 +342,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public uint InstanceKeyOf(int entity, int slot) => Alive.KeyOf(entity, slot);
 
-    uint KeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
+    internal uint KeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
 
     internal void SetKey(int entity, int slot, uint key)
     {

@@ -183,7 +183,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         }
     }
 
-    RewindSide SideOf(int entity, int slot) => new() { History = _players.HistoryOf(entity, slot), Key = _players.InstanceKeyOf(entity, slot) };
+    RewindSide SideOf(int entity, int slot) => new() { History = _players.HistoryOf(entity, slot), Key = _players.KeyOf(entity, slot) };
 
     static bool Same(in RewindSide a, in RewindSide b) => MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in a)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in b)));
 
