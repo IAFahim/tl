@@ -360,8 +360,29 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         var history = _history.Get(SparseRows.Key(entity, slot));
         if (!history.Empty && history.Generation != HistoryGeneration) return default;
-        return history;
+        if (!history.Runs) return history;
+        var run = SlotsOf(entity)[slot];
+        return history.At(Time, (run.Flags & PlaybackFlags.Reverse) != 0, Library!._view.Timelines[run.Timeline - 1].Duration);
     }
+
+    internal bool Runs(int entity, int slot, int by)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var at = SlotsOf(entity)[slot];
+        var history = _history.Get(key);
+        if (((byte)(at.Flags & ~(PlaybackFlags.Reverse | HasSideState)) | at.Rate) != 0 || history.Empty || history.Generation != HistoryGeneration) return false;
+        var runs = history.Run(Time + by + ((at.Flags & PlaybackFlags.Reverse) != 0 ? at.Tick : -at.Tick));
+        _history.Set(key, history);
+        return runs;
+    }
+
+    internal void Count(int entity)
+    {
+        for (var i = 0; i < _counts[entity]; i++)
+            if (Running(entity, i)) SetHistory(entity, i, HistoryOf(entity, i));
+    }
+
+    internal bool Running(int entity, int slot) => _history.Get(SparseRows.Key(entity, slot)).Runs;
 
     uint HistoryGeneration => (uint)LibraryEpoch;
 
@@ -708,6 +729,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         ClosingList.Image(_closing, m);
         _keys.Image(m);
         _history.Image(m);
+        var time = Time - m.Of(Time);
+        for (var i = 0; m.Installing && time != 0 && i < _history.Capacity; i++) _history.Items[i].Value.Shift(time);
         _kinds?.Image(m);
         m.End();
         if (!reserving) _kinds?.ImagePack(m);
