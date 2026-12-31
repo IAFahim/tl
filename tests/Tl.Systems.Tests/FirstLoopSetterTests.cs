@@ -219,6 +219,54 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
         game.ExpectValue(Cohort, 0, "fresh first loop crossing");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void PackedAndLooseLoopsCountTheSameLapsThroughChangesAndRestores(int seed)
+    {
+        using var packed = new Game(true);
+        using var loose = new Game(false);
+        using PlaybackImage packedImage = new(), looseImage = new();
+        var random = new Random(seed);
+        void Both(Action<Game> act) { act(packed); act(loose); }
+        Both(static game => { game.Start(0); game.Step(true); });
+        var dense = 0;
+        for (var round = 0; round < 1500; round++)
+        {
+            var (row, tick, speed, forward) = (random.Next(Cohort), (ushort)random.Next(Duration), (ushort)random.Next(8, 40), random.Next(3) != 0);
+            switch (random.Next(24))
+            {
+                case 0: Both(game => game.Players.Pause(row, game.Timeline)); break;
+                case 1: Both(game => game.Players.Resume(row, game.Timeline)); break;
+                case 2: Both(game => game.Players.Seek(row, game.Timeline, tick)); break;
+                case 3: Both(game => game.Players.Reverse(row, game.Timeline, forward)); break;
+                case 4: Both(game => game.Players.SetSpeed(row, game.Timeline, speed)); break;
+                case 5: Both(game => game.Players.SetSpeed(row, game.Timeline, 16)); break;
+                case 6: Both(game => game.Players.Stop(row, game.Timeline)); break;
+                case 7: Both(game => game.Players.Start(row, game.Timeline, tick)); break;
+                case 8: packed.Players.Save(packedImage); loose.Players.Save(looseImage); break;
+                case 9 when packedImage.Length > 0: packed.Players.Restore(packedImage); loose.Players.Restore(looseImage); break;
+            }
+            for (var steps = random.Next(1, 14); steps > 0; steps--) Both(game => game.Step(forward));
+            dense += packed.PackedRows(0);
+            for (var e = 0; e < Cohort; e++)
+            {
+                Assert.Equal(loose.See(e), packed.See(e));
+                Assert.Equal(Laps(loose, e), Laps(packed, e));
+            }
+        }
+        Assert.True(dense > 1500 * Cohort / 4, $"only {dense} packed rows were compared");
+    }
+
+    static string Laps(Game game, int row)
+    {
+        var history = game.Players.HistoryOf(row, 0);
+        history.Generation = 0;
+        return Convert.ToHexString(new ReadOnlySpan<byte>(&history, sizeof(MotionHistory)));
+    }
+
     static void Wrap(Game game, int laps, bool startLate)
     {
         game.Start(0);
