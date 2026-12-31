@@ -815,6 +815,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         var fires = new PackBag<uint>();
         for (var t = 0; t < tables.TimelineCount; t++)
         {
+            p->Rounds |= tables.Timelines[t].Loop > 1;
             if (!_fits[t] || tables.KindCount == 0) continue;
             var duration = (int)tables.Timelines[t].Duration;
             var beforeStart = sets != 0 && duration != 0 && Before(t, 0) < 0 ? Row(_half, _at[t], duration, 0, 1) : -1;

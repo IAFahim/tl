@@ -209,6 +209,7 @@ public sealed unsafe class BlockHostTests
                 flags = history.Empty ? flags & ~HasSideState : flags | HasSideState;
             }
 
+            public bool Runs(int row, int slot, int by) => false;
             public void ClearSlot(int row, int slot) => on.Histories[on.Of[row] * Each + slot] = default;
             public bool Phases => true;
             public void Turn(int row) => on.Turn(on.Of[row]);
