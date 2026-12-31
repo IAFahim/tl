@@ -4,6 +4,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- Baked ECS curves keep finite values even when adjacent authored samples are extremely far apart. IAFahim/tl#885.
 - `TlDirector.IsLiveForwardPlayback` identifies logical ticks delivered during continuous forward playback for bindings that trigger one-shot effects. IAFahim/tl#867.
 - A built game keeps its kinds when **Managed Stripping Level** is Medium or High. Unity removed all of them, so no Tl clip did anything there. If you wrote an `IKindModule` by hand, put `[Preserve]` on it.
 - A built game also keeps the kinds of a package that has no system of its own and that none of your scripts refer to. Unity left the whole package out. If you wrote an `IKindModule` by hand, put `[assembly: AlwaysLinkAssembly]` in its assembly.

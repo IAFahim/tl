@@ -1,7 +1,9 @@
+using System;
 using NUnit.Framework;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
+using Unity.Entities;
 using Unity.Jobs;
 
 namespace Tl.Unity.Tests
@@ -9,6 +11,116 @@ namespace Tl.Unity.Tests
     [TestFixture]
     public unsafe class BurstSortTests
     {
+        [BurstCompile(CompileSynchronously = true, FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+        struct CurveBlobSampleJob : IJob
+        {
+            public BlobAssetReference<global::TlCurveBlob> Curve;
+            [ReadOnly] public NativeArray<float> Progress;
+            public NativeArray<float> Samples;
+            public NativeArray<int> Proof;
+
+            public void Execute()
+            {
+                Proof[0] = Probe.RanManaged();
+                for (var i = 0; i < Progress.Length; i++)
+                    Samples[i] = Curve.Value.Evaluate(Progress[i]);
+            }
+        }
+
+        [TestCase(float.MaxValue, -float.MaxValue, false)]
+        [TestCase(-float.MaxValue, float.MaxValue, true)]
+        [TestCase(3e38f, -2e38f, false)]
+        [TestCase(-2e38f, 3e38f, true)]
+        public void TlCurveBlobExtremeFiniteSamplesAndKnotsUnderBurst(float a, float b, bool reverse)
+        {
+            var curve = default(TlCurve);
+            for (var i = 0; i < TlCurve.Samples; i++)
+                curve[i] = (i & 1) == 0 ? a : b;
+
+            var cells = (TlCurve.Samples - 1) * 4;
+            var progress = new float[cells + 3];
+            progress[0] = -1f;
+            for (var i = 0; i < cells; i++)
+                progress[i + 1] = i / (float)cells;
+            progress[cells + 1] = 1f;
+            progress[cells + 2] = 2f;
+            if (reverse) Array.Reverse(progress);
+
+            var actual = EvaluateTlCurveBlob(curve, progress);
+            var knots = 0;
+            var nonfinite = 0;
+            var mismatches = 0;
+            var firstMismatch = -1;
+            for (var i = 0; i < progress.Length; i++)
+            {
+                var expected = TlCurveBlobReference(curve, progress[i], true, out var knot);
+                if (knot) knots++;
+                if (!float.IsFinite(actual[i])) nonfinite++;
+                if (BitConverter.SingleToInt32Bits(expected) == BitConverter.SingleToInt32Bits(actual[i])) continue;
+                if (firstMismatch < 0) firstMismatch = i;
+                mismatches++;
+            }
+
+            Assert.AreEqual(TlCurve.Samples + 2, knots);
+            TestContext.WriteLine($"TL885_BLOB samples={progress.Length} knots={knots} nonfinite={nonfinite} bit_mismatches={mismatches}");
+            var detail = firstMismatch < 0
+                ? string.Empty
+                : $"progress {progress[firstMismatch]:R}, expected {TlCurveBlobReference(curve, progress[firstMismatch], true, out _):R}, actual {actual[firstMismatch]:R}";
+            Assert.AreEqual(0, nonfinite, detail);
+            Assert.AreEqual(0, mismatches, detail);
+        }
+
+        [Test]
+        public void TlCurveBlobOrdinarySamplesKeepStockBitsUnderBurst()
+        {
+            var progress = new float[1025];
+            for (var i = 0; i < progress.Length; i++)
+                progress[i] = i / 1024f;
+
+            for (var seed = 0; seed < 8; seed++)
+            {
+                var random = new Random(seed);
+                var curve = default(TlCurve);
+                for (var i = 0; i < TlCurve.Samples; i++)
+                    curve[i] = (float)(random.NextDouble() * 2000 - 1000);
+
+                var actual = EvaluateTlCurveBlob(curve, progress);
+                for (var i = 0; i < progress.Length; i++)
+                {
+                    var expected = TlCurveBlobReference(curve, progress[i], false, out _);
+                    Assert.AreEqual(BitConverter.SingleToInt32Bits(expected), BitConverter.SingleToInt32Bits(actual[i]),
+                        $"seed {seed}, progress {progress[i]:R}");
+                }
+            }
+            TestContext.WriteLine("TL885_BLOB ordinary_stock_bits=8200");
+        }
+
+        static float[] EvaluateTlCurveBlob(TlCurve curve, float[] progress)
+        {
+            Assert.IsTrue(BurstCompiler.IsEnabled);
+            using var blob = global::TlCurveBlob.Create(curve);
+            using var input = new NativeArray<float>(progress, Allocator.TempJob);
+            using var actual = new NativeArray<float>(progress.Length, Allocator.TempJob);
+            using var proof = new NativeArray<int>(1, Allocator.TempJob);
+            new CurveBlobSampleJob { Curve = blob, Progress = input, Samples = actual, Proof = proof }.Schedule().Complete();
+            Assert.AreEqual(0, proof[0], "CurveBlobSampleJob ran managed code.");
+            return actual.ToArray();
+        }
+
+        static float TlCurveBlobReference(TlCurve curve, float progress, bool extreme, out bool knot)
+        {
+            var x = (progress < 0f ? 0f : progress > 1f ? 1f : progress) * (TlCurve.Samples - 1);
+            var i = (int)x;
+            var j = i < TlCurve.Samples - 1 ? i + 1 : i;
+            var a = curve[i];
+            var b = curve[j];
+            var t = x - i;
+            knot = t == 0f;
+            if (!extreme)
+                return a + (b - a) * t;
+            return knot ? a : (float)((double)a + ((double)b - a) * t);
+        }
+
         static class Probe
         {
             [BurstDiscard]

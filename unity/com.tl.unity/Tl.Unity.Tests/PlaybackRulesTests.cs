@@ -379,4 +379,48 @@ namespace Tl.Unity.Tests
             }
         }
     }
+
+    [TestFixture]
+    public class CurveBlobTests
+    {
+        [Test]
+        public void ExtremeFiniteBlobKeepsItsKnotsAndMidpoint()
+        {
+            var curve = default(global::Tl.TlCurve);
+            curve[0] = float.MaxValue;
+            curve[1] = -float.MaxValue;
+            using var blob = global::TlCurveBlob.Create(curve);
+            var last = global::Tl.TlCurve.Samples - 1;
+
+            Assert.AreEqual(float.MaxValue, blob.Value.Evaluate(-1f));
+            Assert.AreEqual(float.MaxValue, blob.Value.Evaluate(0f));
+            Assert.AreEqual(0f, blob.Value.Evaluate(.5f / last));
+            Assert.AreEqual(-float.MaxValue, blob.Value.Evaluate(1f / last));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void EmptyAndSingleSampleBlobsKeepTheirValue(int count)
+        {
+            var builder = new BlobBuilder(Allocator.Temp);
+            try
+            {
+                ref var curve = ref builder.ConstructRoot<global::TlCurveBlob>();
+                if (count == 1)
+                {
+                    var samples = builder.Allocate(ref curve.Samples, count);
+                    samples[0] = -float.MaxValue;
+                }
+                using var blob = builder.CreateBlobAssetReference<global::TlCurveBlob>(Allocator.Persistent);
+                var expected = count == 0 ? 0f : -float.MaxValue;
+                Assert.AreEqual(expected, blob.Value.Evaluate(-1f));
+                Assert.AreEqual(expected, blob.Value.Evaluate(.5f));
+                Assert.AreEqual(expected, blob.Value.Evaluate(2f));
+            }
+            finally
+            {
+                builder.Dispose();
+            }
+        }
+    }
 }
