@@ -1,3 +1,6 @@
+using System.Reflection;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Tl.Pack.Stats;
 using Xunit;
 using HitPoints = Tl.Pack.Stats.Health;
@@ -15,6 +18,10 @@ public sealed class StandaloneKindTests
             Healing.Combine(ref total, 5);
             Healing.Apply(forward ? total : -total, ref kinds.Column<Health>()[0]);
         });
+
+    [GoesBack(typeof(GlobalHealing), typeof(Health))]
+    static void HealsWithoutANamespace(Stage stage) => stage
+        .EachTick(static (world, players, kinds, forward) => GlobalHealing.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
 
     [GoesBack(typeof(RelayClip), typeof(Health))]
     static void Relays(Stage stage) => stage.Play(new RelayClip { Heals = 5 });
@@ -60,6 +67,62 @@ public sealed class StandaloneKindTests
     [Fact]
     public void AKindThatTheHostCallsWithoutADirectionFails()
         => Assert.Contains("Health.Value", Check(typeof(Healing), static stage => stage.EachTick(static (world, players, kinds, forward) => Healing.Apply(5, ref kinds.Column<Health>()[0]))));
+}
+
+public sealed class KindsBehindASystemTests
+{
+    static bool Runs(Type kind, Type system)
+        => (bool)typeof(GoesBack).GetMethod("Runs", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [kind, new Stage(), Array.Empty<Assembly>(), new[] { system }])!;
+
+    [Fact]
+    public void AKindIsFoundThroughALibraryThatNeverUsesTl()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        Build("Helper", "public static class Help { public static void Heal(ref Tl.Testing.Tests.Health health) => Tl.Testing.Tests.Healing.Apply(5, ref health); }", typeof(Healing).Assembly.Location);
+        var host = Build("Host", "public static class Hosts { public static void Run() => Help.Heal(ref System.Runtime.CompilerServices.Unsafe.NullRef<Tl.Testing.Tests.Health>()); } public static class Idles { public static void Run() { } }", typeof(Healing).Assembly.Location, Path.Combine(folder, "Helper.dll"));
+        Assert.Contains(AppDomain.CurrentDomain.GetAssemblies(), one => one == Assembly.LoadFrom(Path.Combine(folder, "Helper.dll")));
+
+        Assert.True(Runs(typeof(Healing), host.GetType("Hosts")!));
+        Assert.False(Runs(typeof(Healing), host.GetType("Idles")!));
+        Assert.False(Runs(typeof(Relaying), host.GetType("Hosts")!));
+
+        Assembly Build(string name, string text, params string[] others)
+        {
+            var platform = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Concat(others).Distinct().Select(static path => MetadataReference.CreateFromFile(path));
+            var path = Path.Combine(folder, name + ".dll");
+            var result = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(text)], platform, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(path);
+            Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+            return Assembly.LoadFrom(path);
+        }
+    }
+
+    [Fact]
+    public void TheSenderOfAKindWithoutANamespaceRunsIt()
+    {
+        Assert.True(Runs(typeof(GlobalHealing), typeof(SendsGlobalHealing)));
+        Assert.False(Runs(typeof(Healing), typeof(SendsGlobalHealing)));
+    }
+
+    [Fact]
+    public void TheGeneratedJobsThatServeEveryKindProveNone() => Assert.False(Runs(typeof(Healing), typeof(ServesEveryKind)));
+
+    static class SendsGlobalHealing
+    {
+        public static void Send(KindStore kinds) => TlUnityGenerated.GlobalHealingKind.Pulses(kinds).To(0, 5);
+    }
+
+    static class ServesEveryKind
+    {
+        public static void Run(ref Health health) => default(TimelineJobs.Fused).Run(ref health);
+    }
+
+    static class TimelineJobs
+    {
+        public struct Fused
+        {
+            public readonly void Run(ref Health health) => Healing.Apply(5, ref health);
+        }
+    }
 }
 
 [TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 2)]

@@ -88,8 +88,9 @@ namespace Tl.Testing
 
         internal static bool Runs(Type kind, Stage stage, IEnumerable<Assembly> used, params Type[] systems)
         {
-            var left = used.SelectMany(one => one.GetTypes()).ToHashSet();
-            var next = new Stack<Type>(left.Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))).Concat(systems));
+            var near = Users(kind.Assembly);
+            var seen = new HashSet<Type>();
+            var next = new Stack<Type>(used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))).Concat(systems));
             while (next.Count > 0)
             {
                 var type = next.Pop();
@@ -98,8 +99,8 @@ namespace Tl.Testing
                     foreach (var one in type.GenericTypeArguments) next.Push(one);
                     type = type.GetGenericTypeDefinition();
                 }
-                if (type == kind || type.Name == kind.Name + "Kind" && type.Namespace == kind.Namespace) return true;
-                if (!left.Remove(type)) continue;
+                if (type == kind || type.Name == kind.Name + "Kind" && type.Namespace == (kind.Namespace ?? "TlUnityGenerated")) return true;
+                if (!near.Contains(type.Assembly) || type.DeclaringType?.Name == "TimelineJobs" || !seen.Add(type)) continue;
                 foreach (var method in type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>())
                 {
                     foreach (var fed in Fed(method)) next.Push(fed);
@@ -120,6 +121,20 @@ namespace Tl.Testing
                 }
                 catch (Exception) { }
             }
+        }
+
+        static HashSet<Assembly> Users(Assembly library)
+        {
+            var found = new HashSet<Assembly> { library };
+            var names = new HashSet<string> { library.GetName().Name! };
+            var others = Libraries.All.Where(one => !one.IsDynamic).Select(one => (one, needs: one.GetReferencedAssemblies())).ToList();
+            for (var known = 0; known != found.Count;)
+            {
+                known = found.Count;
+                foreach (var (one, needs) in others)
+                    if (needs.Any(name => names.Contains(name.Name!)) && found.Add(one)) names.Add(one.GetName().Name!);
+            }
+            return found;
         }
 
         static IEnumerable<Type> Fed(MethodBase method)

@@ -198,7 +198,7 @@ StatsAttackBonus played backward:
   the sample never plays StatsAttackBonus, so nothing was proven
 ```
 
-tl reads this from the compiled code. It can't follow a call made through reflection, and it doesn't check what a .NET sample does in `EachTick`, so make sure yourself that such a sample runs the kind it names.
+tl reads this from the compiled code. It looks at whole types, so a helper class that calls two kinds counts as running both. It can't follow a call made through reflection or an interface, and it doesn't check what a .NET sample does in `EachTick`, so make sure yourself that such a sample runs the kind it names.
 
 A test project that doesn't reference the test library isn't checked. From tl 6.0 on it will fail instead.
 

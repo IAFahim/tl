@@ -166,12 +166,13 @@ namespace GoesBackTests
         public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
             => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow), typeof(Shield))));
 
-        [Test]
-        public void AKindThatNothingRunsCannotBorrowAClipsChange()
+        [TestCase(typeof(MaxKind))]
+        [TestCase(typeof(Shielding))]
+        public void AKindThatNothingRunsCannotBorrowAClipsChange(Type kind)
         {
-            var found = GoesBack.Check(stage => Summon(stage, Fault.None), new GoesBackAttribute(typeof(MaxKind), typeof(Health)));
+            var found = GoesBack.Check(stage => Summon(stage, Fault.None), new GoesBackAttribute(kind, typeof(Health)));
 
-            StringAssert.Contains("the sample never plays MaxKind, so nothing was proven", string.Join("\n", found));
+            StringAssert.Contains($"the sample never plays {kind.Name}, so nothing was proven", string.Join("\n", found));
         }
 
         [TestCase(nameof(Glows))]
