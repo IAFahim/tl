@@ -66,6 +66,28 @@ public struct KindBatch(int entries)
         }
     }
 
+    [MethodImpl(KindStore.Inline)]
+    internal static unsafe int Fire<T>(ref T storage, byte* data, int at, int room, int length, int stride, int location, int valueAt, int group,
+        KindEntry entry, KindProvenance provenance, KindPulseValues* values, int cell) where T : struct, IKindBatches
+    {
+        data += (long)at * stride;
+        var rest = (long)(length - at) * stride;
+        if (room != 0 && rest != 0) Buffer.MemoryCopy(data, data + (long)room * stride, rest, rest);
+        entry.Flags = Pulse | Ready;
+        var end = values->Start[cell + 1];
+        for (var i = values->Start[cell]; i < end; i++, at++, data += stride)
+        {
+#if !TL_JIT
+            NativeMemory.Clear(data, (nuint)stride);
+#endif
+            *(KindEntry*)data = entry;
+            if (valueAt == KindEntry.GroupBytes) *(int*)(data + KindEntry.Bytes) = group;
+            CopyValue(data + valueAt, values->Data + (long)i * values->Stride, values->Stride);
+            storage.Set(at, (KindEntry*)data, location, provenance);
+        }
+        return at;
+    }
+
     public bool Includes(KindProvenance value)
     {
         if (_batch <= 0) return value.Batch == 0 && value.Substep == -_batch;

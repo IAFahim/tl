@@ -1,0 +1,1 @@
+{ "name": "CrossPlain", "references": ["Tl.Core", "Tl.Systems.Tests"], "allowUnsafeCode": true }

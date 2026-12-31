@@ -254,7 +254,7 @@ namespace Unity.Entities
         public EntityQuery GetEntityQuery(in EntityQueryBuilder builder) => Record.Query(builder.Parts());
     }
 
-    public static unsafe class SystemAPI
+    public static unsafe partial class SystemAPI
     {
         static ref SystemState State
         {

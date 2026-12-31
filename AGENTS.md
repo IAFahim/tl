@@ -144,7 +144,7 @@ dotnet run --project samples/Runner -c Release --no-build -- --verify
 dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
 ```
 
-After a change under `src`, `tools/Tl.Gen.Tlb` or `unity`, run the package's tests too: `bash eng/unity/test-com-tl-unity.sh` with Unity, or `bash eng/unity/standin/src/publish.sh` and `bash eng/unity/standin/run.sh unity --all` without it.
+After a change under `src`, `tools/Tl.Gen.Tlb` or `unity`, run the package's tests too: `bash eng/unity/test-com-tl-unity.sh` with Unity, or `bash eng/unity/standin/src/publish.sh` and `bash eng/unity/standin/run.sh unity --all` without it. `bash eng/unity/cross/check.sh` then plays the same random games on the .NET store and on the Unity package and compares every value.
 
 Run JetBrains Inspect Code when available. Classify remaining findings explicitly; do not suppress a real defect or add configuration solely to make a count zero.
 
