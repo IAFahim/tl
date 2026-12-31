@@ -369,11 +369,9 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         var key = SparseRows.Key(entity, slot);
         var at = SlotsOf(entity)[slot];
-        var history = _history.Get(key);
-        if (((byte)(at.Flags & ~(PlaybackFlags.Reverse | HasSideState)) | at.Rate) != 0 || history.Empty || history.Generation != HistoryGeneration) return false;
-        var runs = history.Run(Time + by + ((at.Flags & PlaybackFlags.Reverse) != 0 ? at.Tick : -at.Tick));
-        _history.Set(key, history);
-        return runs;
+        if (((byte)(at.Flags & ~(PlaybackFlags.Reverse | HasSideState)) | at.Rate) != 0) return false;
+        var history = _history.Seek(key);
+        return history != null && !history->Empty && history->Generation == HistoryGeneration && history->Run(Time + by + ((at.Flags & PlaybackFlags.Reverse) != 0 ? at.Tick : -at.Tick));
     }
 
     internal void Count(int entity)
@@ -382,7 +380,11 @@ public sealed unsafe class PlaybackTable : IDisposable
             if ((SlotsOf(entity)[i].Flags & HasSideState) != 0 && Running(entity, i)) SetHistory(entity, i, HistoryOf(entity, i));
     }
 
-    internal bool Running(int entity, int slot) => _history.Get(SparseRows.Key(entity, slot)).Runs;
+    internal bool Running(int entity, int slot)
+    {
+        var history = _history.Seek(SparseRows.Key(entity, slot));
+        return history != null && history->Runs;
+    }
 
     uint HistoryGeneration => (uint)LibraryEpoch;
 

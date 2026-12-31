@@ -339,7 +339,7 @@ internal unsafe struct KindBlocks
         var reverse = (f & Reverse) != 0;
         int due = Pack->CalmOf(t, reverse, s->Tick, step < 0);
         if (due == ushort.MaxValue) due = Never;
-        if (runs && Tls[t].Loop != 0 && reverse == step < 0) return due;
+        if (runs && (f & HasSideState) != 0 && Tls[t].Loop != 0 && reverse == step < 0) return due;
         due = Math.Min(due, Lap(s, step < 0));
         return (f & HasSideState) == 0 ? due : Math.Min(due, reverse == step < 0 ? Pack->Duration[t] - s->Tick : Pack->Holds && s->Tick != 0 ? s->Tick : s->Tick + 1);
     }
@@ -533,10 +533,14 @@ internal unsafe struct KindBlocks
         Widen(host, c, n, Packed[w] == 0);
         for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : Empty);
         if (rows.Samples != 0) due = 1;
-        var runs = Still.Handovers;
-        for (var i = 0; Still.Handovers && i < n; i++)
-            if (slots[i].Timeline != 0 && Counts(slots + i)) runs &= host.Runs(entity, i, Lead);
-        for (var h = 0; h < count; h++) due = Math.Min(due, Wait(slots + at[h], step, runs));
+        var runs = true;
+        for (var h = 0; h < count; h++)
+        {
+            var s = slots + at[h];
+            var run = (s->Flags & HasSideState) == 0 || Tls[s->Timeline - 1].Loop == 0 || Still.Handovers && host.Runs(entity, at[h], Lead);
+            runs &= run;
+            due = Math.Min(due, Wait(s, step, run));
+        }
         SetDue(c, entity, due, step);
         if (!packed) c->Load += (ushort)n;
         if (due < Near) c->Near |= bit;
