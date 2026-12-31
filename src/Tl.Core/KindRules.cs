@@ -286,6 +286,7 @@ public static unsafe class KindRules
         var starts = stackalloc ushort[PlaybackTable.MaxSlots];
         ushort capacity = 0;
         var depth = 1;
+        var paced = false;
         for (var i = from; i < count; i++)
         {
             var s = slots + i;
@@ -294,7 +295,7 @@ public static unsafe class KindRules
             var rated = s->Timeline != 0 && Paced(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
             limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : Leaves(in t, s, stepDir) ? Last : Plain;
             capacity += (ushort)(rated ? limits[i] : Plain - limits[i]);
-            if (rated) depth = Math.Max(depth, limits[i]);
+            if (rated) (depth, paced) = (Math.Max(depth, limits[i]), true);
         }
         var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
         for (byte j = 0; j < depth; j++)
@@ -307,7 +308,7 @@ public static unsafe class KindRules
                 {
                     if (j != 0) continue;
                     live |= TickSlot(in t, ref rows, row, i, s, stepDir);
-                    if (limit == Last && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
+                    if (limit == Last && paced && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
                     continue;
                 }
                 if (limit == 0) { live = true; continue; }

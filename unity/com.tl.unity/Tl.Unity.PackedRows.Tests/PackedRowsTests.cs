@@ -605,16 +605,18 @@ namespace PackedRows
             }
         }
 
-        [TestCase(false, 1)]
-        [TestCase(true, 1)]
-        [TestCase(false, 2)]
-        [TestCase(true, 2)]
-        public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, int end)
+        [TestCase(false, 1, 24)]
+        [TestCase(true, 1, 24)]
+        [TestCase(false, 2, 24)]
+        [TestCase(true, 2, 24)]
+        [TestCase(false, 1, 1)]
+        [TestCase(true, 1, 1)]
+        public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, int end, int duration)
         {
             var manifest = LibraryBake.Manifest(new List<string> { "fast", "slow" }, new List<string>(), 60);
             var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
             var parts = new List<global::Tl.LibraryPart>();
-            foreach (var line in new[] { new TypedTimeline { Name = "fast", Duration = 24, Tracks = { SetterTrack(0, (uint)end, 1) } }, new TypedTimeline { Name = "slow", Duration = 24, Tracks = { SetterTrack(0, 24, 2) } } })
+            foreach (var line in new[] { new TypedTimeline { Name = "fast", Duration = (uint)duration, Tracks = { SetterTrack(0, (uint)end, 1) } }, new TypedTimeline { Name = "slow", Duration = 24, Tracks = { SetterTrack(0, 24, 2) } } })
             {
                 var tlb = LibraryBake.BakeTyped(line, manifest);
                 parts.Add(new global::Tl.LibraryPart { Name = line.Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name, tlb, kinds) });
