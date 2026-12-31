@@ -317,14 +317,10 @@ namespace Tl.Gen.Unity
                             if (info.Key == kind.Id)
                                 (info.Foreign ? fed : own).Add(info);
                 var isAuto = ReferenceEquals(model, auto);
-                var autoEvents = isAuto && index >= 0 && model.Events.Count != 0;
-                if (own.Count != 0 || !isAuto || autoEvents)
+                var raises = index >= 0 && model.Events.Count != 0;
+                if (own.Count != 0 || !isAuto || raises)
                 {
-                    if (own.Count == 0 && !isAuto && model.Events.Count != 0)
-                        context.ReportDiagnostic(Diagnostic.Create(
-                            new DiagnosticDescriptor("TLUNITY9109", "Events of a system without kinds do not run", "System '{0}' declares events but runs no kinds of its own; Unity does not run its event methods. Move its consumers out of the [TimelineSystem] struct so the generated system runs them, or give it a kind.", "Tl.Unity", DiagnosticSeverity.Warning, true),
-                            Microsoft.CodeAnalysis.Location.None, model.SystemTypeName));
-                    var text = own.Count == 0 && !autoEvents
+                    var text = own.Count == 0 && !raises
                         ? UnitySystemEmitter.Emit(model)
                         : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id);
                     context.AddSource(UnitySystemEmitter.FileName(model), SourceText.From(text, System.Text.Encoding.UTF8));
