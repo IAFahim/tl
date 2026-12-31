@@ -210,7 +210,7 @@ internal static class KindLayout
             foreach (var v in new[] { no, nl, (uint)k.ValueBytes, (uint)k.EntryBytes, 0u }) main.Write(v);
             main.Write((byte)k.Accepts);
             main.Write((byte)k.Mode);
-            main.Write((ushort)(k.Folds ? 1 : 0));
+            main.Write((ushort)(k.Folds ? 1 : k.Sets ? 2 : 0));
             foreach (var v in new[] { (uint)k.Order, go, gl, 0u }) main.Write(v);
         }
         foreach (var f in catalog.Feeders)

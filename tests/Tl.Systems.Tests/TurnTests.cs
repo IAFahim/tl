@@ -284,8 +284,6 @@ public sealed unsafe class TurnTests
         return lights;
     }
 
-    static int LitBy(ushort timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 4) or (4, 1) => done + 5, _ => done };
-
     [Theory]
     [InlineData(Arm.Packed)]
     [InlineData(Arm.Plain)]
@@ -368,7 +366,7 @@ public sealed unsafe class TurnTests
                 game.Step(world);
                 for (var e = 0; e < Rows; e++)
                 {
-                    var by = LitBy(timeline, walkers[e].Count, walkers[e].CameBack);
+                    var by = walkers[e].Count;
                     if (lights[by] != game.LightOf(e))
                         Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} {(walkers[e].CameBack ? "back" : "on")} to {walkers[e].Count} ticks, world {(world ? "forward" : "backward")}: {game.LightOf(e)}, expected {lights[by]}, slot {Show(game, e)}");
                 }

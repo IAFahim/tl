@@ -198,11 +198,12 @@ namespace Tl.Unity
         [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
         [MethodImpl(MethodImplOptions.NoInlining)]
         public readonly int SetterPredecessor(in ArchetypeChunk chunk, ref BufferTypeHandle<PlaybackSideState> handle,
-            EntityTypeHandle entities, int row, int slot)
+            EntityTypeHandle entities, int row, int slot, ushort timeline, int laps)
         {
-            if (!chunk.Has(ref handle)) return 0;
-            var side = new PlaybackSideRows { Buffer = chunk.GetBufferAccessor(ref handle)[row] };
-            var predecessor = side.HistoryOf(slot, Publication, in chunk, entities, row).Predecessor;
+            var keeps = chunk.Has(ref handle) && (Work == null || Work->Handovers);
+            var side = new PlaybackSideRows { Buffer = keeps ? chunk.GetBufferAccessor(ref handle)[row] : default };
+            var predecessor = global::Tl.KindRules.Predecessor(keeps, Timelines, timeline, side.HistoryOf(slot, Publication, in chunk, entities, row), laps);
+            if (predecessor == timeline) return timeline;
             if ((uint)(predecessor - 1) >= (uint)TimelineCount) return 0;
             var required = Closure[predecessor - 1];
             if (required == 0) return predecessor;
