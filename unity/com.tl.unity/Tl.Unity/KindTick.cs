@@ -225,7 +225,6 @@ namespace Tl.Unity
                 ref var enabled = ref *KindHandleSet.Enabled(handleSet, kind);
                 var starts = pv->Start;
                 var carried = Index.DispatchesCarriedPulses(kind);
-                var vbytes = pv->Stride;
                 var stride = Index.EntryStride[kind];
                 for (var th = 0; th < Index.ThreadCount; th++)
                 {
@@ -253,8 +252,7 @@ namespace Tl.Unity
                             Deferred[e].Add(new DeferredKindPulse { Kind = (byte)kind, Slot = hit.Slot, Cell = carried ? ~c : c, Timeline = hit.Timeline, Provenance = provenance });
                             continue;
                         }
-                        var s = starts[c];
-                        var cnt = starts[c + 1] - s;
+                        var cnt = starts[c + 1] - starts[c];
                         if (cnt <= 0) continue;
                         if (e != flushing)
                         {
@@ -264,22 +262,10 @@ namespace Tl.Unity
                         var acc = info.Chunk.GetUntypedBufferAccessor(ref *entryHandle);
                         var len = acc.GetBufferLength(info.IndexInChunk);
                         acc.ResizeUninitialized(info.IndexInChunk, len + cnt);
-                        var rowBase = (byte*)acc.GetUnsafePtr(info.IndexInChunk);
-                        UnsafeUtility.MemMove(rowBase + (long)(insertAt + cnt) * stride, rowBase + (long)insertAt * stride, (long)(len - insertAt) * stride);
                         var sides = new KindEntrySides(Provenance[e], kind);
                         sides.Insert(insertAt, cnt);
-                        var dstBase = rowBase + (long)insertAt * stride;
-                        var src = pv->Data + (long)s * vbytes;
-                        for (var p = 0; p < cnt; p++)
-                        {
-                            var dst = dstBase + (long)p * stride;
-                            UnsafeUtility.MemClear(dst, stride);
-                            *(global::Tl.KindEntry*)dst = new global::Tl.KindEntry { Slot = hit.Slot, Timeline = hit.Timeline,
-                                Flags = global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };
-                            sides.Set(insertAt + p, (global::Tl.KindEntry*)dst, Index.FiringOffset(kind), provenance);
-                            UnsafeUtility.MemCpy(dst + Index.ValueOffset(kind), src + (long)p * vbytes, vbytes);
-                        }
-                        insertAt += cnt;
+                        insertAt = global::Tl.KindBatch.Fire(ref sides, (byte*)acc.GetUnsafePtr(info.IndexInChunk), insertAt, cnt, len, stride, Index.FiringOffset(kind), Index.ValueOffset(kind), 0,
+                            new global::Tl.KindEntry { Slot = hit.Slot, Timeline = hit.Timeline }, provenance, pv, c);
                         if (len == 0) info.Chunk.SetComponentEnabled(ref *activeHandle, info.IndexInChunk, true);
                     }
                     lane->Clear();
@@ -1465,26 +1451,16 @@ namespace Tl.Unity
                 var cell = carried ? ~hit.Cell : hit.Cell;
                 if (values->Start == null || (uint)cell >= (uint)values->Cells) continue;
                 hit.Provenance.Batch = global::Tl.KindBatch.First;
-                var first = values->Start[cell];
-                var count = values->Start[cell + 1] - first;
+                var count = values->Start[cell + 1] - values->Start[cell];
                 if (count == 0) continue;
                 var buffer = Buffer(hit.Kind);
                 var stride = Index->EntryStride[hit.Kind];
                 var old = buffer->GetBufferLength(row);
                 buffer->ResizeUninitialized(row, old + count);
-                var target = (byte*)buffer->GetUnsafePtr(row);
                 var sides = SidesOf(row, hit.Kind);
                 sides.Insert(0, count);
-                UnsafeUtility.MemMove(target + (long)count * stride, target, (long)old * stride);
-                for (var i = 0; i < count; i++)
-                {
-                    var dst = target + (long)i * stride;
-                    UnsafeUtility.MemClear(dst, stride);
-                    *(global::Tl.KindEntry*)dst = new global::Tl.KindEntry { Timeline = hit.Timeline, Slot = hit.Slot,
-                        Flags = global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };
-                    sides.Set(i, (global::Tl.KindEntry*)dst, Index->FiringOffset(hit.Kind), hit.Provenance);
-                    UnsafeUtility.MemCpy(dst + Index->ValueOffset(hit.Kind), values->Data + (long)(first + i) * values->Stride, values->Stride);
-                }
+                global::Tl.KindBatch.Fire(ref sides, (byte*)buffer->GetUnsafePtr(row), 0, count, old, stride, Index->FiringOffset(hit.Kind), Index->ValueOffset(hit.Kind), 0,
+                    new global::Tl.KindEntry { Timeline = hit.Timeline, Slot = hit.Slot }, hit.Provenance, values, cell);
                 if (old == 0) SetActive(row, hit.Kind, true);
                 MarkSlow(hit.Kind);
             }
