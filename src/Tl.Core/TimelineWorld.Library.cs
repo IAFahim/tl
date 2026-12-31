@@ -381,9 +381,21 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         }
         if (version == 3u) StampParams(timelines, count, _paramOff = U32(library, 36));
         if (kindOff != 0) _view.Kinds = KindSectionReader.CreateView(_base + kindOff, U32(library, 32), (int)count);
+        for (uint i = 0; i < count; i++) MarkSetLoop(in _view.Kinds, timelines + i, _view.Kinds.Timelines + i);
         for (var f = 0; f < _view.Kinds.FeederCount; f++)
             if (_view.Kinds.Feeders[f].Layout != 0) Record(_view.Kinds.Feeders[f].SourceKey, (_view.Kinds.Feeders[f].Layout, 0, 0));
         LoadTexts(manifestOff, count);
+    }
+
+    static void MarkSetLoop(in KindSectionView kinds, LibraryTimeline* tl, LibraryKindTimeline* on)
+    {
+        for (var e = 0; !kinds.IsEmpty && tl->Loop == 1 && on->KindMask != 0 && e < on->EventCount; e++)
+        {
+            var ev = kinds.Events(on)[e];
+            var feeder = kinds.Feeders[ev.Feeder];
+            var kind = kinds.Kinds[feeder.Kind];
+            if (feeder.Trigger == 0 && kind.Accepts == 0 && kind.GroupNameLength == 0 && kinds.Windows(on)[ev.Window].End == tl->Duration) tl->Loop = 2;
+        }
     }
 
     void LoadTexts(uint manifestOff, uint count)

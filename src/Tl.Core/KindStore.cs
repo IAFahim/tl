@@ -362,7 +362,7 @@ public sealed unsafe partial class KindStore : IDisposable
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public int SetterPredecessor(int entity, int slot) => new Rows { Store = this }.HistoryOf(entity, slot).Predecessor;
+    public int SetterPredecessor(int entity, int slot, ushort timeline, int laps) => KindRules.Predecessor(_t.Handovers, _tls, timeline, new Rows { Store = this }.HistoryOf(entity, slot), laps);
 
     public ulong* ListedOf(int kind) => _listed[kind];
 

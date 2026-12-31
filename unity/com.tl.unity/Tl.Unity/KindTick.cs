@@ -177,7 +177,7 @@ namespace Tl.Unity
                 for (var t = 0; t < Index.ThreadCount; t++)
                     Index.WorkerCache[t].Flags = 0;
             if (Index.TickOrderVersion != null) *Index.TickOrderVersion = OrderVersion;
-            if (Index.Work != null) Index.Work->Playbacks = 0;
+            if (Index.Work != null) (Index.Work->Playbacks, Index.Work->Handovers) = (0, Handovers);
             if (Index.PrevSampledCount != null && Index.SampledCount != null)
             {
                 *Index.PrevSampledCount = *Index.SampledCount;
@@ -673,7 +673,7 @@ namespace Tl.Unity
 
         bool Calm(in ArchetypeChunk chunk)
         {
-            if (Turning || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
+            if (Turning || Pack->Blocks.Turned == Pack->Blocks.Step || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
             var at = Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle));
             if (at < 0) return false;
             var seat = Pack->Seats + at;
