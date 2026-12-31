@@ -6,6 +6,8 @@ This tool compiles com.tl.unity and runs its EditMode tests with only the .NET S
 
 It is not part of the package.
 
+To run a Unity game with its own systems, and compare it with the .NET host, use [`eng/unity/play`](../play/README.md).
+
 ## Use it
 
 It needs the .NET 10 SDK and bash.
