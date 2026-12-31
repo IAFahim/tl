@@ -125,7 +125,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return Word(s);
     }
 
-    static RewindClock Since(RewindClock at, RewindClock then) => new() { Time = at.Time - then.Time, Steps = at.Steps - then.Steps };
+    static RewindClock Since(RewindClock at, RewindClock of) => new() { Time = at.Time - of.Time, Steps = at.Steps - of.Steps };
 
     static bool StandsWhereThePackMoves(Playback s)
         => s.Timeline != 0 && (s.Flags & (Paused | Began)) == Began && KindScore.Listed(s.Flags);
@@ -274,7 +274,6 @@ internal sealed unsafe class RewindSlots : IDisposable
         _since += bytes;
     }
 
-    [MethodImpl(AggressiveOptimization)]
     static int SizeOf(RewindBase held, Playback* slots)
     {
         var bytes = Head + held.Count * Playback.Bytes;
@@ -358,19 +357,19 @@ internal sealed unsafe class RewindSlots : IDisposable
                 var old = Run(entity);
                 var to = _players.SlotsOf(entity);
                 var passed = Since(at, held.At);
-                var calm = (Calm(w) >> entity & 1) != 0;
+                bool calm = (Calm(w) >> entity & 1) != 0, moves = !calm;
                 for (var i = 0; calm && i < held.Count; i++)
                 {
-                    Expect(old[i], passed, out var laps);
-                    Expect(old[i], Since(shown, held.At), out var then);
-                    calm = laps == then;
+                    calm = ((Expect(old[i], passed, out var laps) ^ Expect(old[i], Since(shown, held.At), out var then)) & (ulong)HasSideState << 40) == 0;
+                    moves |= laps != then || !calm;
                 }
-                if (calm) continue;
-                _players.Kinds?.Yield(entity);
+                if (!moves) continue;
+                if (!calm) _players.Kinds?.Yield(entity);
                 for (var i = 0; i < held.Count; i++)
                 {
-                    ((ulong*)to)[i] = Expect(old[i], passed, out var laps);
-                    if ((_sided[w] >> entity & 1) != 0) _players.SetHistory(entity, i, (to[i].Flags & HasSideState) != 0 ? After(entity, i, laps).History : default);
+                    var word = Expect(old[i], passed, out var laps);
+                    if (!calm) ((ulong*)to)[i] = word;
+                    if ((_sided[w] >> entity & 1) != 0) _players.SetHistory(entity, i, (((Playback*)&word)->Flags & HasSideState) != 0 ? After(entity, i, laps).History : default);
                 }
             }
             _away[w] = now[w];

@@ -513,7 +513,7 @@ internal unsafe struct KindBlocks
         var none = default(NoPulseSink);
         PackEdge seen = 0;
         live |= KindRules.TickEntity(in Still, hot, count, ref rows, entity, step, ref none);
-        if (rows.Count > kept || Still.Handovers && Fresh(in rows, entity, hot, count, back) || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
+        if (rows.Count > kept || Still.Handovers && Pack->Sets && Fresh(in rows, entity, hot, count, back) || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
         {
             Copy(saved, slots, n);
             return false;

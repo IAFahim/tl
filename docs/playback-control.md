@@ -128,7 +128,7 @@ When an entity's kind set misses a kind the timeline (or its `next` chain) feeds
 
 `Reverse(timeline, true)` plays one timeline backward, and `world.Tick(players, forward: false)` the whole world. N steps back undo exactly the last N steps, one-shots included. [Go back in time](rewind.md#backward-play) has the rules: other speeds, the start of a timeline, which values come back, and going back through a `Next` handover.
 
-The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
+The loader derives `LibraryView.NoNext` once from the baked timelines, for hosts that want to know whether a library has handovers. With history on, an unkeyed slot reads and writes motion history only at the ends of a timeline that has a `Next` or that [loops with a set value on its last tick](rewind.md#going-back-through-a-handover). The native hosts leave instance-key storage untouched on unkeyed starts.
 
 ## Save and restore
 
