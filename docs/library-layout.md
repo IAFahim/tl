@@ -136,8 +136,8 @@ or version rather than guessing:
 - `TotalBytes` not the file size; `TimelineCount` above 65,535.
 - Offsets not 8-byte aligned; `ManifestOffset` under 64; manifest, names, or blobs
   out of bounds or out of order; blob starts unaligned.
-- Manifest ids not dense (`entry id != index + 1`); names not strictly
-  ordinal-sorted; any blob failing `TimelineRef.Validate`
+- Manifest ids not dense (`entry id != index + 1`); names not valid UTF-8 or
+  not strictly ordinal-sorted; any blob failing `TimelineRef.Validate`
   (reported as `game.tlib timeline '<name>': <cause>`).
 - A manifest channel above 65,535 or different from the channel in the blob;
   a `NextId` above `TimelineCount`.
