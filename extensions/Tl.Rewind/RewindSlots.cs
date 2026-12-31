@@ -392,10 +392,10 @@ internal sealed unsafe class RewindSlots : IDisposable
                 for (int i = 0, n = _players.Counts[entity]; i < n; i++)
                 {
                     var s = slots + i;
+                    if ((s->Flags & ~(Reverse | HasSideState)) != 0 || (uint)(s->Timeline - 1) >= (uint)_count) continue;
                     var tick = s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time);
-                    if (((byte)(s->Flags & ~(Reverse | HasSideState)) | s->Rate) == 0 && (uint)(s->Timeline - 1) < (uint)_count && (uint)tick < timelines[s->Timeline - 1].Duration)
-                        s->Tick = (ushort)tick;
-                    else Shift(entity, i, *(ulong*)s = Expect(*s, back, out var laps), laps);
+                    if (s->Rate != 0 || (uint)tick >= timelines[s->Timeline - 1].Duration) Shift(entity, i, *(ulong*)s = Expect(*s, back, out var laps), laps);
+                    else s->Tick = (ushort)tick;
                 }
             }
     }
@@ -414,8 +414,8 @@ internal sealed unsafe class RewindSlots : IDisposable
         for (var i = 0; i < held.Count; i++)
         {
             ((ulong*)to)[i] = Expect(slots[i], passed, out var laps);
-            var side = (slots[i].Flags & HasSideState) == 0 ? default : sides == null ? _sides.Get(SparseRows.Key(entity, i)) : *sides++;
-            if ((to[i].Flags & HasSideState) == 0) continue;
+            if ((slots[i].Flags & HasSideState) == 0) continue;
+            var side = sides == null ? _sides.Get(SparseRows.Key(entity, i)) : *sides++;
             side.History.Wrap(laps);
             _players.SetKey(entity, i, side.Key);
             _players.SetHistory(entity, i, side.History);

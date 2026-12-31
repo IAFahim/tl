@@ -379,7 +379,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Count(int entity)
     {
         for (var i = 0; i < _counts[entity]; i++)
-            if (Running(entity, i)) SetHistory(entity, i, HistoryOf(entity, i));
+            if ((SlotsOf(entity)[i].Flags & HasSideState) != 0 && Running(entity, i)) SetHistory(entity, i, HistoryOf(entity, i));
     }
 
     internal bool Running(int entity, int slot) => _history.Get(SparseRows.Key(entity, slot)).Runs;

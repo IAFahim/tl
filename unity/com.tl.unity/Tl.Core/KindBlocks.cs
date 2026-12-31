@@ -119,8 +119,9 @@ internal unsafe struct KindBlocks
         for (int w = 0, load = 0; host.Phases && w < Words && load <= 10 * p->Timelines; w++)
             if (Packed[w] != 0 && (load += Chunks[w].Load) > 10 * p->Timelines) p->Aim();
         Step++;
-        if (by == 0 || back != p->Backward || _laps != Still.Handovers) Turned = Step;
-        _laps = Still.Handovers;
+        var laps = Still.Handovers && p->Sets;
+        if (by == 0 || back != p->Backward || _laps != laps) Turned = Step;
+        _laps = laps;
         Lead = by;
         for (var w = 0; Deepens && w < Words; w++) Sides[w].Deep = 0;
         Deepens = false;
@@ -307,7 +308,7 @@ internal unsafe struct KindBlocks
     }
 
     [MethodImpl(Inline)]
-    readonly bool Counts(Playback* s) => Still.Handovers && Tls[s->Timeline - 1].Loop > ((s->Flags & HasSideState) != 0 ? 0 : 1);
+    readonly bool Counts(Playback* s) => _laps && Tls[s->Timeline - 1].Loop > ((s->Flags & HasSideState) != 0 ? 0 : 1);
 
     [MethodImpl(Inline)]
     readonly int Lap(Playback* s, bool back)
@@ -515,7 +516,7 @@ internal unsafe struct KindBlocks
         var none = default(NoPulseSink);
         PackEdge seen = 0;
         live |= KindRules.TickEntity(in Still, hot, count, ref rows, entity, step, ref none);
-        if (rows.Count > kept || Still.Handovers && Pack->Sets && Fresh(in rows, entity, hot, count, back) || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
+        if (rows.Count > kept || _laps && Fresh(in rows, entity, hot, count, back) || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
         {
             Copy(saved, slots, n);
             return false;
@@ -532,8 +533,8 @@ internal unsafe struct KindBlocks
         Widen(host, c, n, Packed[w] == 0);
         for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : Empty);
         if (rows.Samples != 0) due = 1;
-        var runs = Still.Handovers;
-        for (var i = 0; Still.Handovers && i < n; i++)
+        var runs = _laps;
+        for (var i = 0; _laps && i < n; i++)
             if (slots[i].Timeline != 0 && Counts(slots + i)) runs &= host.Runs(entity, i, Lead);
         for (var h = 0; h < count; h++) due = Math.Min(due, Wait(slots + at[h], step, runs));
         SetDue(c, entity, due, step);
