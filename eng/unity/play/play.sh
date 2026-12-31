@@ -38,7 +38,8 @@ grep "^note: .* without what needs Unity" "$work/build.txt" || true
 built="$standin/out/$(echo "$root/unity" | tr '/ ' '__')"
 ln -s "$root/unity/com.tl.unity" "$work/project/Packages/com.tl.unity"
 names="$(sed -n 's/^built .* s: //p' "$work/build.txt" | tr -d ' ' | tr ',' '\n' | grep -v -x -E 'Tl\.Core|Tl\.Unity|Tl\.Unity\.Bake|TlPlay' || true)"
-(cd "$work/project" && STANDIN_ROOT="$root/unity" STANDIN_ASSETS="$work/project/Assets" dotnet "$standin/bin/runner/standin-run.dll" call "$built" Play.Main "$scene" "$library" "$steps" "$work/unity.txt" $names)
+(cd "$work/project" && STANDIN_ROOT="$root/unity" STANDIN_ASSETS="$work/project/Assets" dotnet "$standin/bin/runner/standin-run.dll" call "$built" Play.Main "$scene" "$library" "$steps" "$work/unity.txt" $names) | tee "$work/said.txt"
+if grep -q "^\[Exception\]" "$work/said.txt"; then echo "FAILED: the game threw" >&2; exit 1; fi
 echo "Unity's systems: $(tail -1 "$work/unity.txt")"
 [ "$only" = 0 ] || exit 0
 
