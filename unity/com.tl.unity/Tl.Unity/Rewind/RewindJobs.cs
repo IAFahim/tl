@@ -276,7 +276,7 @@ namespace Tl.Unity
 
         internal static int Old(byte* into, in RewindUnits units, byte* old, int length, byte* now, int count, bool whole)
         {
-            int shift = math.min(2, units.Shift), parts = units.Size >> shift, held = length * parts, alike = math.min(length, count) * parts, words = held + 31 >> 5, first = 0;
+            int shift = units.ItemShift, parts = units.Size >> shift, held = length * parts, alike = math.min(length, count) * parts, words = held + 31 >> 5, first = 0;
             var head = new RewindOld { Length = length };
             if (!whole)
             {
@@ -314,7 +314,7 @@ namespace Tl.Unity
         internal static void Buffers<T>(RewindBlock* block, RewindTrack* track, RewindPage* page, in RewindUnits units, int from, int to, RewindRows rows, RewindRows all, ref T into) where T : unmanaged, IRewindBuffers
         {
             ref var marks = ref track->Values;
-            int at = marks.After(to), end = marks.Count, shift = math.min(2, units.Shift), parts = units.Size >> shift, head = RewindRows.BytesOf(block->Rows);
+            int at = marks.After(to), end = marks.Count, shift = units.ItemShift, parts = units.Size >> shift, head = RewindRows.BytesOf(block->Rows);
             if (from < to) all = Between(in marks, from, at, page, block->Rows, rows, all);
             else if (all.None) end = marks.After(from);
             if (at == end && all.None) return;

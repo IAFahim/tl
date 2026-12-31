@@ -488,7 +488,7 @@ namespace KindPure
             {
                 new KeptValue<Rewind1>(), new KeptValue<Rewind3>(), new KeptValue<Rewind6>(), new KeptValue<Rewind20>(), new KeptValue<Rewind65>(), new KeptValue<Rewind68>(), new KeptValue<Rewind130>(),
                 new KeptValue<Rewind256>(), new KeptValue<Rewind300>(), new KeptValue<Rewind1030>(),
-                new KeptList<RewindItem1>(), new KeptList<RewindItem3>(), new KeptList<RewindItem6>(), new KeptList<RewindItem40>(),
+                new KeptList<RewindItem1>(), new KeptList<RewindItem3>(), new KeptList<RewindItem6>(), new KeptList<RewindItem40>(), new KeptList<RewindItem65>(), new KeptList<RewindItem130>(),
             };
             var rows = new Entity[new[] { 2, 7, 60, 33 }[seed % 4]];
             for (var i = 0; i < rows.Length; i++)
@@ -902,6 +902,8 @@ namespace KindPure
     public unsafe struct RewindItem3 : IBufferElementData { public fixed byte V[3]; }
     public unsafe struct RewindItem6 : IBufferElementData { public fixed short V[3]; }
     public unsafe struct RewindItem40 : IBufferElementData { public fixed int V[10]; }
+    public unsafe struct RewindItem65 : IBufferElementData { public fixed byte V[65]; }
+    public unsafe struct RewindItem130 : IBufferElementData { public fixed short V[65]; }
 
     public struct RewindTrail : IBufferElementData
     {

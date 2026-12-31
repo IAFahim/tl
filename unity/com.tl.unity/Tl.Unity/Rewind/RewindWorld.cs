@@ -23,14 +23,15 @@ namespace Tl.Unity
 
     internal readonly struct RewindUnits
     {
-        internal readonly int Size, Shift, Count, MaskBytes;
+        internal readonly int Size, Shift, ItemShift, Count, MaskBytes;
         internal readonly ulong All;
 
         internal RewindUnits(int size)
         {
             this = default;
             if (size == 0) return;
-            (Size, Shift) = (size, math.min(2, math.tzcnt(size)));
+            Size = size;
+            Shift = ItemShift = math.min(2, math.tzcnt(size));
             while ((Count = (size - 1 >> Shift) + 1) > 64 || Shift < 3 && Count << Shift != size) Shift++;
             All = ~0ul >> 64 - Count;
             MaskBytes = Count == 1 ? 0 : Count <= 8 ? 1 : Count <= 16 ? 2 : Count <= 32 ? 4 : 8;
