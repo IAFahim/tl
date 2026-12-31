@@ -38,11 +38,11 @@ internal static class KindText
 
     internal static bool HoldsMixedRates(KindDecl kind) => kind.Sets && !kind.Each && !kind.Foreign && kind.Accepts != 1;
 
-    internal static bool Rewinds(KindDecl kind) => HoldsMixedRates(kind) && !kind.InTurn;
+    internal static bool Rewinds(KindDecl kind) => HoldsMixedRates(kind) && !kind.InTurn && kind.Steady;
 
     internal static string SetterState(string slot, string copies, string rated = "")
-        => $"var {slot} = __run[__i]; var __q = __smp + __i; var __sample = false; var __still = {rated}({slot}.Rate != 0 || __sj != 0); var __out = false;\n"
-            + $"if (__still)\n{{\nif (__p < __smp && {copies}[__p].Slot == __i)\n{{\n__sample = true; __q = __p;\n"
+        => $"var {slot} = __run[__i]; var __q = __smp + __i; {(rated.Length == 0 ? "var __sample = false; " : "")}var __still = {rated}({slot}.Rate != 0 || __sj != 0); var __out = false;\n"
+            + $"if (__still)\n{{\nif (__p < __smp && {copies}[__p].Slot == __i)\n{{\n{(rated.Length == 0 ? "__sample = true; " : "")}__q = __p;\n"
             + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
             + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
             + $"__out = __still && (({slot}.Flags & (global::Tl.PlaybackFlags.Paused | global::Tl.PlaybackFlags.ReenterPending)) != 0 || {slot}.Rate > ({slot}.Phase & 15));\n}}";
