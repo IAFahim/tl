@@ -51,7 +51,7 @@ namespace Tl.Gen.Unity
                 }
                 contexts.Add(new UnityContext(member.Name, member.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
             }
-            if (columns.Count == 0)
+            if (columns.Count == 0 && events.Count == 0)
                 diagnostics.Add(new UnityDiagnostic("TLUNITY9003", "System '" + symbol.Name + "' declares no Span<T> columns; the job advances playbacks only.", false));
             return new UnitySystemModel(ns, symbol.Name, columns, contexts, events, diagnostics, errors);
         }
