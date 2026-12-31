@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using static Tl.KindStore;
 using static Tl.PlaybackFlags;
+using static Tl.PlaybackRules;
 using static Tl.SparseRows;
 using static Tl.View;
 
@@ -220,7 +221,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
         if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, KeepHandovers ? &history : null);
-        return PlaybackRules.IsLive(in slot);
+        return IsLive(in slot);
     }
 
     static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(Key(entity, slot)).History;
@@ -386,7 +387,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         {
             var record = _requests->Item(i);
             if (record.Op == RequestOp.Start && record.Timeline == 0) continue;
-            PlaybackRules.Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
+            Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) DroppedStarts++;
         }
         Step(head, ref sink, _view.RowOf<TRow>(head));
@@ -413,7 +414,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = PlaybackRules.SideDue(in slots[i]);
+            var at = SideDue(in slots[i]);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -544,7 +545,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             var slots = SlotsOf(head);
             for (var i = 0; i < head->Count; i++)
             {
-                PlaybackRules.Rebind(ref slots[i], plan.Rules.Timelines, plan.Motion.Timelines);
+                Rebind(ref slots[i], plan.Rules.Timelines, plan.Motion.Timelines);
                 SetHistory(entity, i, ref slots[i], default);
             }
             Trim(head);

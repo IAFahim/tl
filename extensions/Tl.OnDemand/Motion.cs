@@ -37,9 +37,6 @@ internal unsafe struct Motion
     public int Timelines;
 
     [MethodImpl(AggressiveInlining)]
-    internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : (s.Phase & 15) + (long)s.Rate * ticks >> 4;
-
-    [MethodImpl(AggressiveInlining)]
     internal readonly ref Facts FactsOf(int row) => ref Facts[row < Timelines ? row : row - Timelines];
 
     [MethodImpl(AggressiveInlining)]
@@ -137,7 +134,7 @@ internal unsafe struct Motion
         if (s.Timeline == 0) return;
         if ((s.Flags & Stopping) != 0) { s = default; return; }
         if (!PlaybackRules.Moves(s.Flags)) { s.Flags &= ~(Began | ReenterPending); return; }
-        var left = Crossings(in s, ticks);
+        var left = PlaybackRules.CrossingsIn(in s, ticks);
         if (left != 0) s.Flags &= ~(Began | ReenterPending);
         var f = Facts[s.Timeline - 1];
         var back = (s.Flags & Reverse) != 0;
