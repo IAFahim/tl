@@ -23,6 +23,14 @@ public sealed class StandaloneKindTests
     static void HealsWithoutANamespace(Stage stage) => stage
         .EachTick(static (world, players, kinds, forward) => GlobalHealing.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
 
+    [GoesBack(typeof(HealingOnlyNamed), typeof(Health))]
+    static void HealsOnlyNamed(Stage stage) => stage
+        .EachTick(static (world, players, kinds, forward) => HealingOnlyNamed.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
+
+    [GoesBack(typeof(HealingNeverSent), typeof(Health))]
+    static void HealsNeverSent(Stage stage) => stage
+        .EachTick(static (world, players, kinds, forward) => HealingNeverSent.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
+
     [GoesBack(typeof(RelayClip), typeof(Health))]
     static void Relays(Stage stage) => stage.Play(new RelayClip { Heals = 5 });
 
@@ -103,8 +111,47 @@ public sealed class KindsBehindASystemTests
         Assert.False(Runs(typeof(Healing), typeof(SendsGlobalHealing)));
     }
 
+    [Theory]
+    [InlineData(typeof(HealingOnlyNamed))]
+    [InlineData(typeof(HealingNeverSent))]
+    public void NamingAKindWithoutCallingItProvesNothing(Type kind)
+    {
+        var found = GoesBack.Check(static stage => stage.Play(new RelayClip { Heals = 5 }), new GoesBackAttribute(kind, typeof(Health)));
+        Assert.Contains($"the sample never plays {kind.Name}, so nothing was proven", string.Join("\n", found));
+        Assert.False(Runs(kind, typeof(NamesKinds)));
+    }
+
+    [Fact]
+    public void AnObjectBehindAnInterfaceRunsWhatItImplementsAndNothingElse()
+    {
+        Assert.True(Runs(typeof(Healing), typeof(HealsThroughAnObject)));
+        Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughAnObject)));
+    }
+
     [Fact]
     public void TheGeneratedJobsThatServeEveryKindProveNone() => Assert.False(Runs(typeof(Healing), typeof(ServesEveryKind)));
+
+    static class NamesKinds
+    {
+        public static Type Name() => typeof(HealingOnlyNamed);
+        public static Type Other() => typeof(HealingNeverSent);
+    }
+
+    static class HealsThroughAnObject
+    {
+        interface IHealer
+        {
+            void Heal(ref Health health);
+        }
+
+        sealed class Healer : IHealer
+        {
+            public void Heal(ref Health health) => Healing.Apply(5, ref health);
+            public static void Never(ref Health health) => HealingNeverSent.Apply(5, ref health);
+        }
+
+        public static void Run(ref Health health) => ((IHealer)new Healer()).Heal(ref health);
+    }
 
     static class SendsGlobalHealing
     {
@@ -161,6 +208,20 @@ static class Heals
     public static void With<T>(int total, ref Health health) where T : IHeal => T.Heal(total, ref health);
 }
 
+[TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 7)]
+public struct HealingOnlyNamed
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Health health) => health.Value += total;
+}
+
+[TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 8)]
+public struct HealingNeverSent
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Health health) => health.Value += total;
+}
+
 [TlClip("Sample/Relay")]
 public struct RelayClip
 {
@@ -171,6 +232,10 @@ public struct RelayTrack : ITlTrack<RelayClip>
 {
     [Feeds(typeof(Relaying))]
     public static int Heal(in TlFrame<RelayClip> frame) => frame.Direction * frame.Clip.Heals;
+
+    public static Type Named() => typeof(HealingOnlyNamed);
+
+    public static void Unused(ref Health health) => HealingNeverSent.Apply(5, ref health);
 }
 
 [TlKind(Order = 5)]

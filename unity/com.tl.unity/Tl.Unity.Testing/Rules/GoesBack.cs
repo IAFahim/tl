@@ -89,39 +89,54 @@ namespace Tl.Testing
         internal static bool Runs(Type kind, Stage stage, IEnumerable<Assembly> used, params Type[] systems)
         {
             var near = Users(kind.Assembly);
-            var seen = new HashSet<Type>();
-            var next = new Stack<Type>(used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))).Concat(systems));
-            while (next.Count > 0)
+            var seen = new HashSet<(Module, int)>();
+            var next = new Stack<MethodBase>();
+            var isFound = false;
+            foreach (var track in used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))))
+                Add(Methods(track).Where(method => method.Name is "ExecuteActive" or "OnClipStart" or "OnClipEnd" || Fed(method).Any()));
+            foreach (var system in systems) Use(system, _ => true);
+            while (!isFound && next.Count > 0)
             {
-                var type = next.Pop();
-                if (type.IsConstructedGenericType)
+                var method = next.Pop();
+                foreach (var fed in Fed(method)) Use(fed, one => one.Name is "Combine" or "Apply" or "Idle");
+                var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
+                for (var at = 1; at + 4 <= code.Length; at++)
                 {
-                    foreach (var one in type.GenericTypeArguments) next.Push(one);
-                    type = type.GetGenericTypeDefinition();
-                }
-                if (type == kind || type.Name == kind.Name + "Kind" && type.Namespace == (kind.Namespace ?? "TlUnityGenerated")) return true;
-                if (!near.Contains(type.Assembly) || type.DeclaringType?.Name == "TimelineJobs" || !seen.Add(type)) continue;
-                foreach (var method in type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>())
-                {
-                    foreach (var fed in Fed(method)) next.Push(fed);
-                    var code = method.GetMethodBody()?.GetILAsByteArray();
-                    for (var at = 0; at + 4 <= code?.Length; at++)
-                        if (code[at + 3] is 1 or 2 or 4 or 6 or 10 or 27 or 43) Follow(method, BitConverter.ToInt32(code, at));
+                    var isCall = code[at - 1] is 0x28 or 0x6F or 0x73 || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7;
+                    if (isCall && code[at + 3] is 6 or 10 or 43 || code[at - 1] is 0x7E && code[at + 3] is 4 or 10) Follow(method, BitConverter.ToInt32(code, at));
                 }
             }
-            return false;
+            return isFound;
 
             void Follow(MethodBase from, int token)
             {
-                try
-                {
-                    var member = from.Module.ResolveMember(token, from.DeclaringType!.GetGenericArguments(), from.IsGenericMethod ? from.GetGenericArguments() : null);
-                    if ((member as Type ?? member?.DeclaringType) is { } type) next.Push(type);
-                    if (member is MethodInfo { IsGenericMethod: true } called) foreach (var one in called.GetGenericArguments()) next.Push(one);
-                }
-                catch (Exception) { }
+                MemberInfo member;
+                try { member = from.Module.ResolveMember(token, from.DeclaringType!.GetGenericArguments(), from.IsGenericMethod ? from.GetGenericArguments() : null)!; }
+                catch (Exception) { return; }
+                if (!(member.DeclaringType is { } home)) return;
+                if (home.Name == kind.Name + "Kind" && member.Name == "Pulses" && home.Namespace == (kind.Namespace ?? "TlUnityGenerated")) isFound = true;
+                if (Use(home, one => member is ConstructorInfo && one.IsVirtual) && member is MethodBase called) Add(new[] { called });
+                if (member is MethodInfo { IsGenericMethod: true } generic) foreach (var one in generic.GetGenericArguments()) Use(one, _ => true);
+            }
+
+            bool Use(Type type, Func<MethodBase, bool> runs)
+            {
+                foreach (var one in type.GenericTypeArguments) Use(one, _ => true);
+                if (type.IsConstructedGenericType) type = type.GetGenericTypeDefinition();
+                isFound |= type == kind;
+                if (!near.Contains(type.Assembly) || type.DeclaringType?.Name == "TimelineJobs") return false;
+                Add(Methods(type).Where(method => runs(method) || method == type.TypeInitializer));
+                return true;
+            }
+
+            void Add(IEnumerable<MethodBase> methods)
+            {
+                foreach (var method in methods)
+                    if (seen.Add((method.Module, method.MetadataToken))) next.Push(method);
             }
         }
+
+        static IEnumerable<MethodBase> Methods(Type type) => type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>();
 
         static HashSet<Assembly> Users(Assembly library)
         {
