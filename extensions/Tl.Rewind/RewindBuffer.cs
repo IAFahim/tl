@@ -86,6 +86,8 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(column);
         Open();
+        foreach (var kept in _columns)
+            if (kept.Same(column)) return this;
         _columns.Add(RewindColumn.Of(column, _ring).Within(_limit));
         return this;
     }
