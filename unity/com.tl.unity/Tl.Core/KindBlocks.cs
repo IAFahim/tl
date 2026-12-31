@@ -428,7 +428,7 @@ internal unsafe struct KindBlocks
             if (s->Timeline == 0 || !KindScore.Listed(s->Flags)) continue;
             PackEdge edge = 0;
             if (s->Rate == 0) cells[i] = Seat(s->Timeline, s->Tick, s->Flags, false, back, ref edge);
-            else if ((s->Flags & (Began | Paused)) == (Began | Paused) || Pack->Duration[s->Timeline - 1] == 0 || (Pack->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Idles) != 0) return false;
+            else if ((s->Flags & (Began | Paused)) == (Began | Paused) || Pack->Duration[s->Timeline - 1] == 0 || (Pack->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & ((s->Flags & HasSideState) != 0 ? PackEdge.Idles | PackEdge.Holds : PackEdge.Idles)) != 0) return false;
             if (cells[i] < 0) return false;
             if ((edge & PackEdge.Ties) != 0) tie = Math.Min(tie, i);
             seen |= edge;
