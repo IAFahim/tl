@@ -144,6 +144,14 @@ public sealed class KindsBehindASystemTests
     }
 
     [Fact]
+    public void AValueGivenToOutsideCodeRunsWhatItImplementsAndItsTypeAloneDoesNot()
+    {
+        Assert.True(Runs(typeof(Healing), typeof(ComparesKeys)));
+        Assert.True(Runs(typeof(Healing), typeof(WaitsForAKey)));
+        Assert.False(Runs(typeof(Healing), typeof(HasNoKeys)));
+    }
+
+    [Fact]
     public void TheGeneratedJobsThatServeEveryKindProveNone() => Assert.False(Runs(typeof(Healing), typeof(ServesEveryKind)));
 
     static class NamesKinds
@@ -188,6 +196,38 @@ public sealed class KindsBehindASystemTests
             IHealer healer = new Healer();
             healer.Heal(ref health);
         }
+    }
+
+    readonly struct Key(int value) : IComparable<Key>
+    {
+        static Health health;
+
+        public int CompareTo(Key other)
+        {
+            Healing.Apply(value, ref health);
+            return 0;
+        }
+    }
+
+    static class ComparesKeys
+    {
+        public static int Run() => Comparer<Key>.Default.Compare(new Key(5), default);
+    }
+
+    static class WaitsForAKey
+    {
+        static Health health;
+
+        public static async Task Run()
+        {
+            await Task.Yield();
+            Healing.Apply(5, ref health);
+        }
+    }
+
+    static class HasNoKeys
+    {
+        public static void Run() => GC.KeepAlive(Array.Empty<Key>());
     }
 
     static class HealsThroughAGenericValue
