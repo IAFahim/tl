@@ -198,7 +198,7 @@ StatsAttackBonus played backward:
   the sample never plays StatsAttackBonus, so nothing was proven
 ```
 
-tl reads this from the compiled code: it follows the calls, without knowing which of them your sample reaches. A call behind an `if` counts, and so does everything that an object or value your code creates implements. A `typeof`, a boxed kind or a type argument alone doesn't. It can't follow a call made through reflection, and it doesn't check what a .NET sample does in `EachTick`, so make sure yourself that such a sample runs the kind it names.
+tl reads this from the compiled code: it follows the calls, without knowing which of them your sample reaches. A call behind an `if` counts, and so does everything that an object or value implements, once your code creates it or gives it to code outside your project. A `typeof`, a boxed kind or a type argument alone doesn't. It can't follow a call made through reflection, and it doesn't check what a .NET sample does in `EachTick`, so make sure yourself that such a sample runs the kind it names.
 
 A test project that doesn't reference the test library isn't checked. From tl 6.0 on it will fail instead.
 

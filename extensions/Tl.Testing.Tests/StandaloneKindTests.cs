@@ -146,6 +146,8 @@ public sealed class KindsBehindASystemTests
     [Fact]
     public void AValueGivenToOutsideCodeRunsWhatItImplementsAndItsTypeAloneDoesNot()
     {
+        Assert.True(Runs(typeof(Healing), typeof(ComparesGivenKeys)));
+        Assert.True(Runs(typeof(Healing), typeof(SortsGivenKeys)));
         Assert.True(Runs(typeof(Healing), typeof(ComparesKeys)));
         Assert.True(Runs(typeof(Healing), typeof(WaitsForAKey)));
         Assert.False(Runs(typeof(Healing), typeof(HasNoKeys)));
@@ -214,6 +216,16 @@ public sealed class KindsBehindASystemTests
         public static int Run() => Comparer<Key>.Default.Compare(new Key(5), default);
     }
 
+    static class ComparesGivenKeys
+    {
+        public static int Run(in Key left, in Key right) => Comparer<Key>.Default.Compare(left, right);
+    }
+
+    static class SortsGivenKeys
+    {
+        public static void Run(List<Key> keys) => keys.Sort();
+    }
+
     static class WaitsForAKey
     {
         static Health health;
@@ -227,7 +239,11 @@ public sealed class KindsBehindASystemTests
 
     static class HasNoKeys
     {
-        public static void Run() => GC.KeepAlive(Array.Empty<Key>());
+        public static void Run()
+        {
+            GC.KeepAlive(Array.Empty<Key>());
+            GC.KeepAlive(Comparer<Key>.Default);
+        }
     }
 
     static class HealsThroughAGenericValue

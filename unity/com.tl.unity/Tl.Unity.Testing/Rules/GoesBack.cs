@@ -99,15 +99,13 @@ namespace Tl.Testing
                 var method = next.Pop();
                 isFound |= Fed(method).Contains(kind);
                 Add(Fed(method).SelectMany(Methods).Where(IsEntry));
-                if (method.GetMethodBody() is not { } body) continue;
-                Create(body.LocalVariables.Select(one => one.LocalType).Where(one => one.IsValueType));
-                var code = body.GetILAsByteArray()!;
+                var code = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
                 for (var at = 1; at + 4 <= code.Length; at++)
                 {
-                    var isUse = code[at - 1] is 0x28 or 0x6F or 0x73 or 0x7E or 0x8C || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7 or 0x15;
+                    var isUse = code[at - 1] is 0x28 or 0x6F or 0x73 or 0x7E or 0x8C || at > 1 && code[at - 2] == 0xFE && code[at - 1] is 6 or 7;
                     if (isUse && code[at + 3] is 1 or 2 or 4 or 6 or 10 or 27 or 43)
                         try { Follow(method, code, at); }
-                        catch (Exception) { }
+                        catch { }
                 }
             }
             return isFound;
@@ -117,7 +115,9 @@ namespace Tl.Testing
                 var member = Read(at);
                 if ((member as Type ?? member.DeclaringType) is not { } home) return;
                 isFound |= home.Name == kind.Name + "Kind" && member.Name == "Pulses" && home.Namespace == (kind.Namespace ?? "TlUnityGenerated");
-                if (IsNear(home)) Add(new[] { home.TypeInitializer, member as MethodBase });
+                var called = member as MethodBase;
+                if (IsNear(home)) Add(new[] { home.TypeInitializer, called });
+                else if (called?.IsStatic == false || called?.GetParameters().Length > 0) Create(home.GetGenericArguments().Concat(Given(member)));
                 if (member is Type or ConstructorInfo) Create(new[] { home });
                 if (!home.IsInterface || at < 7 || code[at - 7] != 0xFE || code[at - 6] != 0x16) return;
                 var map = ((Type)Read(at - 5)).GetInterfaceMap(home);
@@ -142,7 +142,7 @@ namespace Tl.Testing
 
         static bool IsEntry(MethodBase method) => method.Name is "Combine" or "Apply" or "Idle";
 
-        static Type[] Given(MemberInfo member) => member is MethodInfo { IsGenericMethod: true } method ? method.GetGenericArguments() : Type.EmptyTypes;
+        static Type[] Given(MemberInfo member) => member is MethodInfo method ? method.GetGenericArguments() : Type.EmptyTypes;
 
         static IEnumerable<MethodBase> Methods(Type type) => type.GetMembers(DeclaredStatic | BindingFlags.Instance).OfType<MethodBase>();
 
