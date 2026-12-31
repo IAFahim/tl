@@ -147,7 +147,7 @@ public struct MotionHistory
     [StructLayout(LayoutKind.Sequential)]
     struct Record
     {
-        internal ulong Wraps;
+        internal long Wraps;
         internal ushort Timeline, Tick;
     }
 
@@ -171,14 +171,14 @@ public struct MotionHistory
         return true;
     }
 
-    internal void Wrap(bool forward)
+    internal readonly int Before(ushort timeline, long laps) => _first.Wraps + laps != 0 ? timeline : _first.Timeline;
+
+    internal void Wrap(long laps)
     {
-        if (!forward)
-        {
-            if (_first.Wraps != 0 && --_first.Wraps == 0) Pop();
-        }
-        else if (_first.Wraps == 0) Push(new Record { Wraps = 1 });
-        else if (_first.Wraps < ulong.MaxValue) _first.Wraps++;
+        laps += _first.Wraps;
+        if (_first.Wraps != 0 && laps != 0) _first.Wraps = laps;
+        else if (laps != 0) Push(new Record { Wraps = laps });
+        else if (_first.Wraps != 0) Pop();
     }
 
     void Push(Record record)
@@ -200,6 +200,8 @@ public struct MotionHistory
         _count--;
     }
 
+    internal readonly MotionHistory Hashed(uint key) => key == 0 && _count == 1 && _first.Timeline == 0 ? default : this;
+
     internal readonly void Hash(ref TlStateHash hash)
     {
         hash.Word(_count | (uint)_truncated << 8);
@@ -212,6 +214,6 @@ public struct MotionHistory
     static void Hash(ref TlStateHash hash, Record record)
     {
         hash.Word((uint)record.Tick << 16 | record.Timeline);
-        hash.Lane(record.Wraps);
+        hash.Lane((ulong)record.Wraps);
     }
 }

@@ -35,6 +35,7 @@ internal unsafe struct Motion
     public long* Cycles;
     public LibraryTimeline* Rules;
     public int Timelines;
+    public bool Keeps;
 
     [MethodImpl(AggressiveInlining)]
     internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : (s.Phase & 15) + (long)s.Rate * ticks >> 4;
@@ -135,6 +136,7 @@ internal unsafe struct Motion
     internal readonly void Settle(ref Playback s, int ticks, MotionHistory* past)
     {
         if (s.Timeline == 0) return;
+        if (!Keeps) past = null;
         if ((s.Flags & Stopping) != 0) { s = default; return; }
         if (!PlaybackRules.Moves(s.Flags)) { s.Flags &= ~(Began | ReenterPending); return; }
         var left = Crossings(in s, ticks);
@@ -150,10 +152,10 @@ internal unsafe struct Motion
             if (f.Loop != 0)
             {
                 var laps = (left - 1) / f.Duration;
-                if (past != null && (s.Flags & HasSideState) != 0)
+                if (past != null && ((s.Flags & HasSideState) != 0 || f.Loop > 1))
                 {
-                    PlaybackRules.Move(ref s, Rules, Timelines, true, past);
-                    if (!back) ((ulong*)past)[1] += (ulong)laps;
+                    past->Wrap(laps + 1);
+                    if (!past->Empty) s.Flags |= HasSideState;
                 }
                 left -= laps * f.Duration + 1;
                 s.Tick = (ushort)(back ? f.Duration - 1 : 0);

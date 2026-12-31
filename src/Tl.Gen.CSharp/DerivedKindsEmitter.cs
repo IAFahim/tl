@@ -8,7 +8,7 @@ internal static class DerivedKindsEmitter
         foreach (var kind in kinds)
         {
             var value = kind.ValueTypeName;
-            text.Append("[global::Tl.TimelineKind(Accepts = ").Append(kind.Derived == DerivedKind.While ? "global::Tl.KindEntries.Spans" : "global::Tl.KindEntries.Both").Append(")]\ninternal struct ").Append(kind.Name).Append("\n{\npublic static void Combine(ref ").Append(value).Append(" total, in ").Append(value).Append(" next)\n{\n");
+            text.Append("[global::Tl.TimelineKind(Accepts = ").Append(kind.Derived == DerivedKind.While ? "global::Tl.KindEntries.Spans, Sets = true" : "global::Tl.KindEntries.Both").Append(")]\ninternal struct ").Append(kind.Name).Append("\n{\npublic static void Combine(ref ").Append(value).Append(" total, in ").Append(value).Append(" next)\n{\n");
             if (kind.Derived == DerivedKind.Set) text.Append("total = next;\n");
             else
                 foreach (var field in kind.DerivedFields)

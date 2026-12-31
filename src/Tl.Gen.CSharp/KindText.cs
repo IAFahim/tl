@@ -40,11 +40,12 @@ internal static class KindText
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"
             + $"if ({forward} == (({slot}.Flags & global::Tl.PlaybackFlags.Reverse) != 0) != __owes)\n{{\n"
             + $"var __at = new global::Tl.Playback {{ Timeline = {slot}.Timeline, Tick = {slot}.Tick, Flags = {slot}.Flags & global::Tl.PlaybackFlags.Reverse }};\n"
-            + $"if (global::Tl.PlaybackRules.Advance(ref __at, {timelines}, {count}, __at.Flags != 0) == global::Tl.AdvanceResult.Kept && global::Tl.KindScore.Listed(__at.Flags)) {{ {slot}.Tick = __at.Tick; {slot}.Flags &= ~(global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending); }}\n"
-            + $"else {{ if ({slot}.Tick != 0 || ({slot}.Flags & global::Tl.PlaybackFlags.HasSideState) == 0) continue;\n"
-            + $"var __before = global::Tl.KindRules.SetterPredecessor({copies}, __smp, __q);\n"
+            + $"if ({slot}.Tick == 0 && (uint)({slot}.Timeline - 1) < (uint){count} && (({slot}.Flags & global::Tl.PlaybackFlags.HasSideState) != 0 || {timelines}[{slot}.Timeline - 1].Loop > 1))\n{{\n"
+            + $"var __before = global::Tl.KindRules.SetterPredecessor({copies}, __smp, __q, out var __laps);\n"
             + $"if (__before < 0) __before = {predecessor};\n"
-            + $"if (!global::Tl.KindRules.SetPredecessor(ref {slot}, {timelines}, {count}, __before)) continue; }}\n}}";
+            + $"if (!global::Tl.KindRules.SetPredecessor(ref {slot}, {timelines}, {count}, __before)) continue;\n}}\n"
+            + $"else if (global::Tl.PlaybackRules.Advance(ref __at, {timelines}, {count}, __at.Flags != 0) == global::Tl.AdvanceResult.Kept && global::Tl.KindScore.Listed(__at.Flags)) {{ {slot}.Tick = __at.Tick; {slot}.Flags &= ~(global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending); }}\n"
+            + "else continue;\n}";
 
     internal static bool Lanes(KindDecl k) => k.Monoid is > 0 and < 5;
 

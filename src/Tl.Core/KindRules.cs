@@ -136,11 +136,16 @@ public static unsafe class KindRules
     internal static void CountManagedRun(ref int count) => Interlocked.Increment(ref count);
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static int SetterPredecessor(KindCrossing* copies, int samples, int sample)
+    public static int SetterPredecessor(KindCrossing* copies, int samples, int sample, out int laps)
     {
-        if (sample + 1 >= samples || copies[sample + 1].Slot != copies[sample].Slot) return -1;
-        ref readonly var next = ref copies[sample + 1];
-        return KindScore.Listed(next.Flags) ? next.Timeline : 0;
+        for (laps = 0; sample + 1 < samples && copies[sample + 1].Slot == copies[sample].Slot; sample++)
+        {
+            ref readonly var at = ref copies[sample];
+            ref readonly var next = ref copies[sample + 1];
+            if (!KindScore.Listed(next.Flags) || next.Timeline != at.Timeline) return laps != 0 ? at.Timeline : KindScore.Listed(next.Flags) ? next.Timeline : 0;
+            if (at.Tick == 0) laps++;
+        }
+        return -1;
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -148,7 +153,7 @@ public static unsafe class KindRules
     {
         if ((uint)(predecessor - 1) >= (uint)count) return false;
         var timeline = timelines + predecessor - 1;
-        if (timeline->Next != sample.Timeline || timeline->Duration == 0) return false;
+        if ((timeline->Next != sample.Timeline && (predecessor != sample.Timeline || timeline->Loop == 0)) || timeline->Duration == 0) return false;
         sample.Timeline = (ushort)predecessor;
         sample.Tick = (ushort)(timeline->Duration - 1);
         sample.Flags &= ~(Began | ReenterPending);
@@ -166,16 +171,18 @@ public static unsafe class KindRules
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(Inline)]
     public static bool SetterBoundary(in Playback sample, LibraryTimeline* timelines)
-        => sample.Tick == 0 && (sample.Flags & (Reverse | HasSideState)) == (Reverse | HasSideState) && timelines[sample.Timeline - 1].Loop == 0;
+        => sample.Tick == 0 && (sample.Flags & Reverse) != 0 && ((sample.Flags & HasSideState) != 0 || timelines[sample.Timeline - 1].Loop > 1);
+
+    internal static int Predecessor(bool keeps, LibraryTimeline* timelines, ushort timeline, in MotionHistory history, int laps = 0)
+        => keeps ? history.Before(timeline, laps) : timelines[timeline - 1].Loop != 0 ? timeline : 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(NoInlining)]
     public static bool SetPredecessor<TRows>(ref Playback sample, in KindTables tables, KindCrossing* copies, int samples, int q, TRows rows, int row)
         where TRows : struct, IKindRows
     {
-        if (!tables.Handovers) return false;
-        var previous = SetterPredecessor(copies, samples, q);
-        if (previous < 0) previous = rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples).Predecessor;
+        var previous = SetterPredecessor(copies, samples, q, out var laps);
+        if (previous < 0) previous = Predecessor(tables.Handovers, tables.Timelines, sample.Timeline, rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples), laps);
         return SetPredecessor(ref sample, tables.Timelines, tables.TimelineCount, previous);
     }
 
@@ -250,7 +257,7 @@ public static unsafe class KindRules
                 var tick = s->Tick + dir;
                 if ((uint)tick >= tl->Duration)
                 {
-                    if ((flags & HasSideState) != 0 || tl->Loop == 0 || tl->Duration == 0) goto slow;
+                    if ((flags & HasSideState) != 0 || tl->Loop == 0 || tl->Duration == 0 || t.Handovers && tl->Loop > 1) goto slow;
                     tick = tick < 0 ? (int)tl->Duration - 1 : 0;
                 }
                 s->Tick = (ushort)tick;
