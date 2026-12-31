@@ -84,13 +84,13 @@ public static unsafe class PlaybackRules
     internal static long CrossingTick(in Playback slot, long crossing)
         => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
 
-    internal static int SideDue(in Playback slot)
+    internal static int SideDue(in Playback slot, LibraryTimeline* timelines)
     {
         if (slot.Timeline == 0) return 0;
         var flags = slot.Flags;
         if ((flags & Parked) == StartPending || (flags & (ReenterPending | Began)) == ReenterPending || Resumes(flags, true)) return 1;
         var owes = Owing(in slot);
-        return Moves(flags) && (owes || (flags & (PF.Reverse | HasSideState)) == (PF.Reverse | HasSideState))
+        return Moves(flags) && (owes || (flags & PF.Reverse) != 0 && ((flags & HasSideState) != 0 || timelines != null && timelines[slot.Timeline - 1].Loop > 1))
             ? (int)Math.Min(CrossingTick(in slot, owes ? 1 : Math.Max(1, (int)slot.Tick)), int.MaxValue) : 0;
     }
 
@@ -437,7 +437,7 @@ public static unsafe class PlaybackRules
                 }
                 if (tl->Loop != 0)
                 {
-                    if (history != null) history->Wrap(false);
+                    if (history != null) history->Wrap(-1);
                     slot.Tick = (ushort)(duration - 1);
                     motion = Wrapped;
                 }
@@ -455,7 +455,7 @@ public static unsafe class PlaybackRules
             if (tl->Loop != 0)
             {
                 slot.Tick = 0;
-                if (history != null) history->Wrap(true);
+                if (history != null) history->Wrap(1);
                 motion = Wrapped;
             }
             else if (tl->Next != 0 && (uint)(tl->Next - 1) < (uint)timelineCount)
@@ -480,7 +480,10 @@ public static unsafe class PlaybackRules
     }
 
     internal static bool NeedsHistory(in Playback slot, LibraryTimeline* timelines, int count)
-        => HistoryBoundary(in slot, timelines, count) && ((slot.Flags & HasSideState) != 0 || timelines[slot.Timeline - 1].Next != 0);
+        => HistoryBoundary(in slot, timelines, count) && ((slot.Flags & HasSideState) != 0 || Remembers(timelines + slot.Timeline - 1));
+
+    [MethodImpl(Inline)]
+    internal static bool Remembers(LibraryTimeline* timeline) => timeline->Next != 0 || timeline->Loop > 1;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(Inline)]

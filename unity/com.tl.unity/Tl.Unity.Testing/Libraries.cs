@@ -12,11 +12,13 @@ namespace Tl.Testing
     {
         const string Core = "Tl.Core";
 
+        public static IEnumerable<Assembly> All => CurrentAssemblies.GetLoadedAssemblies();
+
         public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
             => Loaded(References(tests).Concat(referenced).Append(tests.GetName().Name)).Where(library => library == tests || UsesTl(library) && IsProvenHere(library, tests));
 
         public static IEnumerable<Assembly> WithSamples(Assembly tests)
-            => CurrentAssemblies.GetLoadedAssemblies().Where(one => one == tests || References(one).Contains(typeof(GoesBack).Assembly.GetName().Name));
+            => All.Where(one => one == tests || References(one).Contains(typeof(GoesBack).Assembly.GetName().Name));
 
         public static Assembly[] Behind(IEnumerable<Assembly> used)
         {
@@ -36,7 +38,7 @@ namespace Tl.Testing
         static IEnumerable<Assembly> Loaded(IEnumerable<string> names)
         {
             var wanted = new HashSet<string>(names);
-            return CurrentAssemblies.GetLoadedAssemblies().Where(one => wanted.Contains(one.GetName().Name));
+            return All.Where(one => wanted.Contains(one.GetName().Name));
         }
 
         static bool UsesTl(Assembly one) => References(one).Contains(Core) && !one.GetName().Name.StartsWith("Tl.Unity.Bake", StringComparison.Ordinal) && one != typeof(Tl.Unity.TlLibrary).Assembly && one != typeof(GoesBack).Assembly;

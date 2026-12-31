@@ -181,11 +181,11 @@ The buffer brings back every value it keeps. Backward play brings back what your
 
 This is for `While<T>` and for kinds with `Sets = true`. In these cases going back shows another value than going forward did:
 
-- **The start of a loop.** Going backward at tick zero shows the loop's last tick even when the loop has just started.
+- **The first lap of a loop, when the game doesn't remember handovers.** Going backward at tick zero then shows the loop's last tick even when the loop has just started. With a [rewind buffer or `KeepHandovers`](#going-back-through-a-handover) it is exact: the value there is the default.
 - **Two playbacks of one entity that don't play the same number of ticks in each step,** such as 0.5x next to 1x, or 1x next to 2x. The value shows only the playbacks that took part in the last tick of the step. So when both set the same value, it can change while both clips are on, forward too, and going back it changes on other steps. It is exact when both have the same whole-number speed, such as 1x, or the same speed and started on the same step. One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
 - **A method that reads other values of the entity.** The result is exact when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it.
 
-The loop boundary is tracked in [issue 913](https://github.com/IAFahim/tl/issues/913). The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
+The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
 
 ### Going back through a handover
 
@@ -194,6 +194,10 @@ A playback that runs backward past the start of a `Next` timeline returns to the
 With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
 
 When you go backward at tick zero of a non-looping successor, `While<T>` samples the last tick of the predecessor kept in that slot's history. In Unity the entity must still have the entry buffers and active components the predecessor requires. An instance key identifies a playback for requests. When going backward across a fresh start or an unavailable predecessor ends the last contribution, the running `While<T>` kind writes the default value.
+
+The same history counts the laps of a loop that sets a value on its last tick. Going backward at its tick zero, `While<T>` shows that last tick while laps remain, and then the predecessor's value or the default. A loop that goes backward past its own start counts laps below zero, so going forward again is exact too. A seek starts the count again, and so does turning history on after the loop started or publishing a changed library. No other loop is counted.
+
+A counted loop costs nothing with history off. With it on, .NET keeps 160 to 320 bytes for it from its first lap on, and a rewind buffer about as much again. A lap stores nothing in the .NET buffer, because it follows from the clock. When all of 50,000 entities played such a loop of 60 ticks, a tick took 0.23 ms instead of 0.11 ms, and going back 8 ticks and playing them again took 5 ms instead of 2 ms.
 
 ## What the buffer doesn't cover
 

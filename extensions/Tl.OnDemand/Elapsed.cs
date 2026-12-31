@@ -83,9 +83,11 @@ internal unsafe struct Elapsed
                     at = place.To;
                 }
             }
-            else if (plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules) &&
-                KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, i)).History.Predecessor))
+            else if (plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules))
+            {
+                if (!KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, KindRules.Predecessor(Motion.Keeps, Motion.Rules, s.Timeline, Side.Get(SparseRows.Key(Entity, i)).History))) continue;
                 (row, at) = (s.Timeline - 1, s.Tick);
+            }
             if (plan->Has(row) && plan->Lasts[plan->Find(row, at)].Spans != 0) return false;
         }
         return true;
