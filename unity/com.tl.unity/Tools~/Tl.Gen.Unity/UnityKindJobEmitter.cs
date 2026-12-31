@@ -1085,7 +1085,7 @@ namespace Tl.Gen.Unity
             if (!kind.Sets) return;
             W(writer, "__play.Tick = __tick;");
             W(writer, StepBack("Index.Timelines", "Index.TimelineCount", "Forward", "__cross",
-                "Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __sample ? __cross[__q].Slot : __i)", "__play"));
+                "Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __sample ? __cross[__q].Slot : __i, __play.Timeline, __laps)", "__play"));
             W(writer, "__tick = __play.Tick;");
         }
 

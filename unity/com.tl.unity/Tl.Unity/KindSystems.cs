@@ -70,7 +70,7 @@ namespace Tl.Unity
     internal struct KindWork
     {
         public int Playbacks, Runs;
-        public bool Here, AlwaysOnWorkers;
+        public bool Here, AlwaysOnWorkers, Handovers;
         public KindHandleSet ReachHandles;
     }
 
