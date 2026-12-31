@@ -195,6 +195,30 @@ namespace Tl.Unity
 
         public bool IsCreated => Timelines != null || KindCount == 0 && Closure != null;
 
+        [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public readonly int SetterPredecessor(in ArchetypeChunk chunk, ref BufferTypeHandle<PlaybackSideState> handle,
+            EntityTypeHandle entities, int row, int slot)
+        {
+            if (!chunk.Has(ref handle)) return 0;
+            var side = new PlaybackSideRows { Buffer = chunk.GetBufferAccessor(ref handle)[row] };
+            var predecessor = side.HistoryOf(slot, Publication, in chunk, entities, row).Predecessor;
+            if ((uint)(predecessor - 1) >= (uint)TimelineCount) return 0;
+            var required = Closure[predecessor - 1];
+            if (required == 0) return predecessor;
+            if (Work == null) return 0;
+            var handles = &Work->ReachHandles;
+            if ((required & ~handles->Mapped) != 0) return 0;
+            for (; required != 0; required &= required - 1)
+            {
+                var kind = global::Unity.Mathematics.math.tzcnt(required);
+                var entry = *KindHandleSet.Entry(handles, kind);
+                var active = *KindHandleSet.Active(handles, kind);
+                if (!chunk.Has(ref entry) || !chunk.Has(ref active)) return 0;
+            }
+            return predecessor;
+        }
+
         public global::Tl.LibraryKind* Kind(int kind) => Sec.Kinds + kind;
 
         public int ValueOffset(int kind) => Sec.Kinds[kind].GroupNameLength == 0 ? 8 : 12;

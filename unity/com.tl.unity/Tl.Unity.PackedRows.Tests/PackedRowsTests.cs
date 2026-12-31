@@ -751,6 +751,9 @@ namespace PackedRows
         const int Laps = 60, Walkers = 130;
 
         static byte[] Rings(params (string Name, int Duration, bool Loops, string Next, (int Start, int End, int Count)[] Clips)[] timelines)
+            => Rings(false, timelines);
+
+        static byte[] Rings(bool firstUsesMany, params (string Name, int Duration, bool Loops, string Next, (int Start, int End, int Count)[] Clips)[] timelines)
         {
             var names = new List<string>();
             foreach (var timeline in timelines) names.Add(timeline.Name);
@@ -760,10 +763,13 @@ namespace PackedRows
             foreach (var (name, duration, loops, next, clips) in timelines)
             {
                 var timeline = new TypedTimeline { Name = name, Duration = (uint)duration, Loops = loops, Next = next };
+                var many = firstUsesMany && parts.Count == 0;
                 foreach (var (start, end, count) in clips)
                 {
-                    var track = new TypedTrack { Type = typeof(TlNoSettings<RingClip>) };
-                    track.Clips.Add(new TypedClip { Type = typeof(RingClip), Start = (uint)start, End = (uint)end, Data = Raw(new RingClip { Count = count }) });
+                    var track = new TypedTrack { Type = many ? typeof(TlNoSettings<ManyClip>) : typeof(TlNoSettings<RingClip>) };
+                    var type = many ? typeof(ManyClip) : typeof(RingClip);
+                    var data = many ? Raw(new ManyClip { Whole = true, Count = count }) : Raw(new RingClip { Count = count });
+                    track.Clips.Add(new TypedClip { Type = type, Start = (uint)start, End = (uint)end, Data = data });
                     timeline.Tracks.Add(track);
                 }
                 var tlb = LibraryBake.BakeTyped(timeline, manifest);
@@ -803,7 +809,83 @@ namespace PackedRows
             }
         }
 
-        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 3) => -1, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
+        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
+
+        static void StepWithPackedTables(Game game, bool forward)
+        {
+            var waited = KindPackHook.Waits;
+            try
+            {
+                KindPackHook.Waits = true;
+                game.Step(forward);
+            }
+            finally
+            {
+                KindPackHook.Waits = waited;
+            }
+        }
+
+        [Test]
+        public void ASetterLooksBackToTheRememberedPredecessor([Values] bool dense)
+        {
+            var bytes = Rings(("first", 3, false, "second", new[] { (0, 3, 2) }), ("second", 4, false, null, new[] { (0, 4, 7) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1));
+            var packed = false;
+            for (var step = 0; step < 3; step++)
+            {
+                StepWithPackedTables(game, true);
+                packed |= game.Packed() != 0;
+            }
+            Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+            StepWithPackedTables(game, true);
+            Assert.AreEqual((1792, true, 1, 0, 384), game.Shown(0));
+            Assert.AreEqual(dense, packed || game.Packed() != 0);
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+        }
+
+        [Test]
+        public void ASetterOnlySamplesAPredecessorThatTheEntityStillReaches([Values] bool dense)
+            => ASetterIgnoresAnUnreachablePredecessor<PlainKindActive>(dense);
+
+        [Test]
+        public void ASetterIgnoresAPredecessorMissingAnEntryBuffer([Values] bool dense)
+            => ASetterIgnoresAnUnreachablePredecessor<PlainKindEntry>(dense);
+
+        static void ASetterIgnoresAnUnreachablePredecessor<T>(bool dense) where T : unmanaged
+        {
+            var bytes = Rings(true, ("first", 3, false, "second", new[] { (0, 3, 2) }),
+                ("second", 4, false, null, new[] { (0, 4, 7) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1));
+            for (var step = 0; step < 4; step++) StepWithPackedTables(game, true);
+            Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
+            Assert.AreEqual((1792, 1792), (game.Shown(0).Item1, game.Shown(1).Item1));
+
+            game.Entities.RemoveComponent<T>(game.Rows[0]);
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((2, 2), ((int)game.Playing(0), (int)game.Playing(1)));
+            var valuesAtTheBoundary = (game.Shown(0).Item1, game.Shown(1).Item1);
+            StepWithPackedTables(game, false);
+            Assert.IsFalse(game.Entities.HasComponent<T>(game.Rows[0]));
+            Assert.AreEqual((0, 1), ((int)game.Playing(0), (int)game.Playing(1)));
+            Assert.AreEqual((0, 514), valuesAtTheBoundary);
+        }
+
+        [Test]
+        public void ASetterAtTheStartCannotUseAnInstanceKeyAsHistory([Values] bool dense)
+        {
+            var bytes = Rings(("first", 4, false, null, new[] { (0, 4, 5) }));
+            using var game = new Game(bytes, Walkers, dense, true);
+            for (var row = 0; row < Walkers; row++) game.Ask(row, TimelineRequest.Start(-1, 1, 0, row == 1 ? 0u : 71u));
+            StepWithPackedTables(game, true);
+            Assert.AreEqual((1280, true, 1, 0, 384), game.Shown(0));
+            Assert.AreEqual(game.Shown(0), game.Shown(1));
+            StepWithPackedTables(game, false);
+            Assert.AreEqual((0, false, 0, 0, 0), game.Shown(1));
+            Assert.AreEqual((0, false, 0, 0, 0), game.Shown(0));
+        }
 
         [Test]
         public void AValueThatIsSetWhileAClipIsOnDependsOnlyOnTheTicksThatAreDone([Values] bool dense, [Values(1, 2, 3, 4, 5)] int timeline)
@@ -860,7 +942,7 @@ namespace PackedRows
                     for (var e = 0; e < Walkers; e++)
                     {
                         var by = ShownBy(timeline, walkers[e].Count, walkers[e].CameBack);
-                        if (by >= 0 && !expected[by].Equals(game.Shown(e)))
+                        if (!expected[by].Equals(game.Shown(e)))
                             Assert.Fail("timeline " + timeline + " seed " + seed + " step " + step + " row " + e + (walkers[e].CameBack ? " back" : " on") + " to " + walkers[e].Count + " ticks, world " + (world ? "forward" : "backward") + ": " + expected[by] + " but was " + game.Shown(e) + " " + game.Text(e, true));
                     }
                 }

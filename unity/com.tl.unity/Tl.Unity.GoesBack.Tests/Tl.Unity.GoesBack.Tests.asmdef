@@ -4,6 +4,7 @@
   "references": [
     "Tl.Core",
     "Tl.Unity",
+    "Tl.Unity.Bake",
     "Tl.Unity.Testing",
     "Tl.Unity.GoesBackSample",
     "Tl.Unity.Tracks",

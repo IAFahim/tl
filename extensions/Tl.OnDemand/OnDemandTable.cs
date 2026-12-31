@@ -75,7 +75,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     readonly Frame* _frames;
     readonly int _depth;
     Plan<TRow> _plan;
-    SparseRows<Side> _side;
+    ref SparseRows<Side> _side => ref _view.Side;
     Tape _tape;
     Agenda _due;
     View _view;
@@ -247,7 +247,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     void Remember()
     {
         AlignedFree(_view.Memos);
-        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now };
+        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now, Side = _side };
         if (_view.MemoBytes != 0) _view.Memos = (byte*)Zeroed((nuint)_view.Entities * (nuint)_view.MemoBytes);
     }
 
@@ -402,7 +402,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
         fixed (Tape* tape = &_tape)
         {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Row = row };
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
             default(TRow).Kinds(ref live);
         }
     }
@@ -413,7 +413,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = Motion.Due(in slots[i]);
+            var at = PlaybackRules.SideDue(in slots[i]);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -595,7 +595,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (head->Spill != 0) Release(SlotsOf(head), head->Spill);
         _due.Renew(0);
         _plan = from._plan;
-        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1 };
+        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1, Side = _side };
         Copy((byte*)source, (byte*)head, _view.Stride);
         if (head->Spill != 0) Spill(head, head->Spill, SlotsOf(source));
         for (var i = 0; i < head->Count; i++)
@@ -625,7 +625,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan.Dispose();
     }
 
-    struct Sink : IPlaybackSlots, IKindRows
+    internal struct Sink : IPlaybackSlots, IKindRows
     {
         public OnDemandTable<TRow> Table;
         public Head* Head;

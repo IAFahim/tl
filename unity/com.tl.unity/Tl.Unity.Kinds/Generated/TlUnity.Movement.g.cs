@@ -81,15 +81,15 @@ var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(-1807956668);
-var __has0 = __kid0 >= 0 && chunk.Has(ref LiftEntryHandle);
+var __has0 = __kid0 >= 0 && chunk.Has(ref LiftEntryHandle) && chunk.Has(ref LiftActiveHandle);
 var __a0 = __has0 ? chunk.GetEnableableBits(ref LiftActiveHandle) : default;
 var __e0 = __has0 ? chunk.GetEnableableBits(ref LiftEnabledHandle) : default;
 var __kid1 = KindSlot_1 != 0 ? KindSlot_1 - 2 : Index.KindOf(762452220);
-var __has1 = __kid1 >= 0 && chunk.Has(ref LocomotionEntryHandle);
+var __has1 = __kid1 >= 0 && chunk.Has(ref LocomotionEntryHandle) && chunk.Has(ref LocomotionActiveHandle);
 var __a1 = __has1 ? chunk.GetEnableableBits(ref LocomotionActiveHandle) : default;
 var __e1 = __has1 ? chunk.GetEnableableBits(ref LocomotionEnabledHandle) : default;
 var __kid2 = KindSlot_2 != 0 ? KindSlot_2 - 2 : Index.KindOf(-1931731205);
-var __has2 = __kid2 >= 0 && chunk.Has(ref StatChangeEntryHandle);
+var __has2 = __kid2 >= 0 && chunk.Has(ref StatChangeEntryHandle) && chunk.Has(ref StatChangeActiveHandle);
 var __a2 = __has2 ? chunk.GetEnableableBits(ref StatChangeActiveHandle) : default;
 var __e2 = __has2 ? chunk.GetEnableableBits(ref StatChangeEnabledHandle) : default;
 if (((__a2.ULong0 & ~__e2.ULong0 & __m0) | (__a2.ULong1 & ~__e2.ULong1 & __m1)) != 0)
@@ -200,7 +200,6 @@ Skip = __skip;
 void Kind_0(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
-if (!chunk.Has(ref LiftEntryHandle)) return;
 var __kid = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(-1807956668);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
@@ -413,7 +412,6 @@ Skip = __skip;
 void Kind_1(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
-if (!chunk.Has(ref LocomotionEntryHandle)) return;
 var __kid = KindSlot_1 != 0 ? KindSlot_1 - 2 : Index.KindOf(762452220);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
@@ -583,7 +581,6 @@ if (__buf.Capacity > global::KindGame.KindCapacity.Locomotion && __buf.Length <=
 }
 void Kind_2(in ArchetypeChunk chunk, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
-if (!chunk.Has(ref StatChangeEntryHandle)) return;
 var __kid = KindSlot_2 != 0 ? KindSlot_2 - 2 : Index.KindOf(-1931731205);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;

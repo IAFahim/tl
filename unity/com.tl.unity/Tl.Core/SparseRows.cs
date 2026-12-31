@@ -24,7 +24,7 @@ internal unsafe struct SparseRows<T> where T : unmanaged
         return index;
     }
 
-    internal T Get(ulong key) => _count == 0 ? default : Items[Find(Items, Capacity - 1, key)].Value;
+    internal readonly T Get(ulong key) => _count == 0 ? default : Items[Find(Items, Capacity - 1, key)].Value;
 
     internal ref T GetOrAdd(ulong key)
     {
