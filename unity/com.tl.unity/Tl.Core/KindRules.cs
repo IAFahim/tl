@@ -258,20 +258,29 @@ public static unsafe class KindRules
                 live = true;
                 continue;
             }
-            else if (s->Rate != 0 && !PlaybackRules.Once(in *s))
+        slow:
+            var paced = Paced(in *s);
+            for (var next = i + 1; !paced && next < count && Leaves(in t, s, stepDir); next++) paced = Paced(in slots[next]);
+            if (paced)
             {
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 return TickRatedFrom(in t, slots, count, ref rows, row, i, stepDir, live);
             }
-        slow:
             live |= TickSlotCore(in t, i, ref rows, row, s, stepDir, ref fastMask, ref hits, ref pulse);
         }
         return live;
     }
 
+    static bool Paced(in Playback s) => s.Rate != 0 && !PlaybackRules.Once(in s);
+
+    static bool Leaves(in KindTables t, Playback* s, int stepDir)
+        => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
+            : (s->Flags & (StartPending | Ended | Paused | ReenterPending)) == 0 && (uint)(s->Tick + Direction(s->Flags, stepDir)) >= t.Timelines[s->Timeline - 1].Duration);
+
     [MethodImpl(NoInlining)]
     static bool TickRatedFrom<TRows>(in KindTables t, Playback* slots, int count, ref TRows rows, int row, int from, int stepDir, bool live) where TRows : struct, IKindRows
     {
+        const byte Plain = byte.MaxValue, Last = Plain - 1;
         var limits = stackalloc byte[PlaybackTable.MaxSlots];
         var used = stackalloc byte[PlaybackTable.MaxSlots];
         var starts = stackalloc ushort[PlaybackTable.MaxSlots];
@@ -282,11 +291,10 @@ public static unsafe class KindRules
             var s = slots + i;
             used[i] = 0;
             starts[i] = capacity;
-            var rated = s->Timeline != 0 && s->Rate != 0 && !PlaybackRules.Once(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
-            var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
-            capacity += (ushort)crossings;
-            limits[i] = rated ? (byte)crossings : byte.MaxValue;
-            depth = Math.Max(depth, crossings);
+            var rated = s->Timeline != 0 && Paced(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
+            limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : Leaves(in t, s, stepDir) ? Last : Plain;
+            capacity += (ushort)(rated ? limits[i] : Plain - limits[i]);
+            if (rated) depth = Math.Max(depth, limits[i]);
         }
         var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
         for (byte j = 0; j < depth; j++)
@@ -295,15 +303,17 @@ public static unsafe class KindRules
                 var s = slots + i;
                 if (s->Timeline == 0) continue;
                 var limit = limits[i];
-                if (limit == byte.MaxValue)
+                if (limit >= Last)
                 {
-                    if (j == 0) live |= TickSlot(in t, ref rows, row, i, s, stepDir);
+                    if (j != 0) continue;
+                    live |= TickSlot(in t, ref rows, row, i, s, stepDir);
+                    if (limit == Last && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
                     continue;
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
                 var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
+                copies[starts[i] + used[i]++] = CrossingOf(s, i, j);
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -314,6 +324,8 @@ public static unsafe class KindRules
         rows.Sampled(row, samples);
         return live || samples != 0;
     }
+
+    static KindCrossing CrossingOf(Playback* s, int slot, byte substep) => new() { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)slot, Substep = substep };
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
         => TickSlot(in t, ref rows, row, i, s, stepDir, 0);

@@ -227,6 +227,10 @@ public sealed class MixedRateSettersTests
     [InlineData(false, 2u, 1u, true, "3 2 2 2 2 2 2")]
     [InlineData(false, 2u, 2u, false, "3 3 2 2 2 2 2")]
     [InlineData(true, 2u, 2u, false, "3 3 2 2 2 2 2")]
+    [InlineData(false, 1u, 1u, false, "3 2 2 2 2 2 2")]
+    [InlineData(true, 1u, 1u, false, "3 2 2 2 2 2 2")]
+    [InlineData(false, 1u, 1u, true, "3 2 2 2 2 2 2")]
+    [InlineData(true, 1u, 1u, true, "3 2 2 2 2 2 2")]
     public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, uint duration, uint end, bool hold, string expected)
     {
         var first = new TypedTimeline { Name = "first", Duration = duration, Tracks = { Light(0, end, 1) }, Hold = hold };
@@ -319,6 +323,87 @@ public sealed class MixedRateSettersTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void AStoppedSetterLeavesWhileTheOtherPlaybackStands(bool dense)
+    {
+        using var game = new Game(dense, changing: false);
+        game.Players.SetSpeed(0, Slow, 1);
+        game.Step();
+        Assert.Equal(3, game.LightAt(0));
+        game.Players.Stop(0, Fast);
+        for (var i = 0; i < 20; i++)
+        {
+            game.Step();
+            Assert.Equal(2, game.LightAt(0));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASeekShowsTheClipItLandsOnAndNotTheOneItLeft(bool dense)
+    {
+        using var game = new Game(dense, changing: true);
+        game.Players.SetSpeed(0, Slow, 8);
+        game.Step();
+        Assert.Equal(3, game.LightAt(0));
+        game.Players.Seek(0, Slow, 2);
+        game.Step();
+        var seen = new List<int>();
+        for (var i = 0; i < 4; i++)
+        {
+            game.Step();
+            seen.Add(game.LightAt(0));
+        }
+        Assert.Equal([5, 5, 1, 1], seen);
+    }
+
+    [Theory]
+    [InlineData(false, 8, 16)]
+    [InlineData(false, 16, 8)]
+    [InlineData(false, 40, 8)]
+    [InlineData(true, 8, 16)]
+    [InlineData(true, 16, 8)]
+    [InlineData(true, 40, 8)]
+    public void TheLaterSlotWinsAtAnyMixOfSpeeds(bool dense, ushort firstSpeed, ushort secondSpeed)
+    {
+        static TypedTimeline Line(string name, int color)
+        {
+            var track = new TypedTrack { Type = typeof(TlNoSettings<PaintClip>), Data = new byte[1] };
+            track.Clips.Add(new TypedClip { Type = typeof(PaintClip), Start = 0, End = 90, Data = BitConverter.GetBytes(color) });
+            return new TypedTimeline { Name = name, Duration = 90, Tracks = { track } };
+        }
+
+        var manifest = LibraryBake.Manifest(["blue", "red"], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(PaintTrack).Assembly]);
+        var parts = new[] { Line("blue", 2), Line("red", 1) }.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        }).ToArray();
+        using var world = new TimelineWorld(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(Rows, 2);
+        using var store = new KindStore(world, players) { DenseEnabled = dense };
+        var paints = new Paint[Rows];
+        for (var row = 0; row < Rows; row++)
+        {
+            var first = world.Find(row % 2 == 0 ? "red" : "blue");
+            var second = world.Find(row % 2 == 0 ? "blue" : "red");
+            players.Start(row, first);
+            players.Start(row, second);
+            players.SetSpeed(row, first, firstSpeed);
+            players.SetSpeed(row, second, secondSpeed);
+        }
+        for (var i = 0; i < 24; i++)
+        {
+            world.Tick(players, true);
+            new PaintSystem { Paints = paints }.Run(world, players, true);
+            for (var row = 0; i > 1 && row < Rows; row++) Assert.Equal(row % 2 == 0 ? 2 : 1, paints[row].Color);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
     {
         using var game = new Game(dense, changing: false);
@@ -340,4 +425,30 @@ public sealed class MixedRateSettersTests
         }
         Assert.Equal((4, 4), (moved, still));
     }
+}
+
+[TlState]
+public partial struct Paint { public int Color; }
+
+[TlKind(Sets = true)]
+public struct Painting
+{
+    public static void Combine(ref int total, in int next) => total = next;
+    public static void Apply(in int color, ref Paint paint) => paint.Color = color;
+}
+
+[TlClip("Turn/Paint")]
+public struct PaintClip { public int Color; }
+
+[TimelineSystemMember(typeof(PaintSystem))]
+public struct PaintTrack : ITlTrack<PaintClip>
+{
+    [Feeds(typeof(Painting))]
+    public static int Coat(in TlFrame<PaintClip> frame) => frame.Clip.Color;
+}
+
+[TimelineSystem]
+public ref partial struct PaintSystem
+{
+    public Span<Paint> Paints;
 }

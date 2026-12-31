@@ -111,7 +111,7 @@ internal unsafe struct Elapsed
     public readonly bool Ends(int slot, long tick, long step, KindPlan* plan)
     {
         ref readonly var s = ref Slots[slot];
-        return s.Rate != 0 && Motion.Locate(in s, CrossingsIn(in s, tick - 1) + step, out var place)
+        return Motion.Locate(in s, CrossingsIn(in s, tick - 1) + step, out var place)
             && (plan->Has(place.Row) || place.Row < Motion.Timelines && Motion.Facts[place.Row].Hold == 0);
     }
 

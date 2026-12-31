@@ -136,12 +136,13 @@ public sealed class MixedRateSettersTests
     }
 
     [Theory]
-    [InlineData(1, "3 2 2 2 2 2 2")]
-    [InlineData(2, "3 3 2 2 2 2 2")]
-    [InlineData(24, "3 3 3 3 3 3 3")]
-    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(int end, string expected)
+    [InlineData(24, 1, "3 2 2 2 2 2 2")]
+    [InlineData(24, 2, "3 3 2 2 2 2 2")]
+    [InlineData(24, 24, "3 3 3 3 3 3 3")]
+    [InlineData(1, 1, "3 2 2 2 2 2 2")]
+    public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(int duration, int end, string expected)
     {
-        var first = Libraries.Line(24, false, null, (0, end, new ShieldClip { Strength = 1 }));
+        var first = Libraries.Line(duration, false, null, (0, end, new ShieldClip { Strength = 1 }));
         var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
         using var world = new TimelineWorld(Libraries.Of(first, second));
         using var table = new OnDemandTable<ArenaView>(world, 2, 2);
