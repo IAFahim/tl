@@ -5,6 +5,8 @@ namespace Tl.Testing;
 
 static class Libraries
 {
+    public static Assembly[] All => AppDomain.CurrentDomain.GetAssemblies();
+
     public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
     {
         var packages = FromPackages();
@@ -12,7 +14,7 @@ static class Libraries
     }
 
     public static IEnumerable<Assembly> WithSamples(Assembly tests)
-        => AppDomain.CurrentDomain.GetAssemblies().Append(tests).Distinct().Where(one => one == tests || !one.IsDynamic && one.GetReferencedAssemblies().Any(name => name.Name == typeof(GoesBack).Assembly.GetName().Name));
+        => All.Append(tests).Distinct().Where(one => one == tests || !one.IsDynamic && one.GetReferencedAssemblies().Any(name => name.Name == typeof(GoesBack).Assembly.GetName().Name));
 
     public static Assembly[] Behind(IEnumerable<Assembly> used)
     {
