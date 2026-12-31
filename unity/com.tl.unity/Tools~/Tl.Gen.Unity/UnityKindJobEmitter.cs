@@ -1106,6 +1106,7 @@ namespace Tl.Gen.Unity
                 if (!feed) W(writer, "if (__sample && __cross[__q].Substep != __sj) continue;");
                 W(writer, "var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             }
+            if (!feed && HoldsMixedRates(kind)) W(writer, SetterMoves("__play", "Index.Score"));
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
         }
 
@@ -1224,7 +1225,6 @@ namespace Tl.Gen.Unity
             {
                 W(writer, "if (__has) " + kind.TypeName + ".Combine(ref __total, in __v);");
                 W(writer, "else { __total = __v; __has = true; }");
-                if (HoldsMixedRates(kind)) W(writer, "__moved |= !__still;");
             }
             W(writer, "}");
             W(writer, "}");
@@ -1245,7 +1245,6 @@ namespace Tl.Gen.Unity
             W(writer, "ref readonly var __sv = ref *(" + kind.ValueTypeName + "*)(__vr + (__bk ? __kv->Back : __kv->Front));");
             W(writer, "if (__has) " + kind.TypeName + ".Combine(ref __total, in __sv);");
             W(writer, "else { __total = __sv; __has = true; }");
-            if (HoldsMixedRates(kind)) W(writer, "__moved |= !__still;");
             W(writer, "}");
         }
 

@@ -436,7 +436,6 @@ internal sealed partial class SystemEmitter
         W($"ref readonly var __sv = ref *({kind.ValueTypeName}*)(__vr + (__bk ? __kv->Back : __kv->Front));");
         if (kind.Ordered) W("if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }");
         W(Acc(kind, "__sv"));
-        if (HoldsMixedRates(kind)) W("__moved |= !__still;");
         EmitPlaybackWalkClose(kind);
     }
 
@@ -632,7 +631,7 @@ internal sealed partial class SystemEmitter
         var holds = !feed && HoldsMixedRates(kind);
         if (holds)
         {
-            W("var __moved = false;");
+            W("var __moved = sizeof(TCrossing) == 1;");
             Open("for (int __i = 0, __p = 0; __i < __cnt; __i++)");
             W(SetterState("__pb", "__copies", "sizeof(TCrossing) > 1 && "));
         }
@@ -645,6 +644,7 @@ internal sealed partial class SystemEmitter
             W("var __i = __sample ? __copies[__q].Slot : __q - __smp;");
             W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         }
+        if (holds) W(SetterMoves("__pb", "__score"));
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
         if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i)"));
     }
@@ -677,7 +677,7 @@ internal sealed partial class SystemEmitter
             if (kind.Group.Length > 0) W("*(ushort*)((byte*)__add + 8) = (ushort)__kid;");
             W($"__Unsafe.WriteUnaligned((byte*)__add + {valueAt}, __v);");
         }
-        else W(ApplyOrAccumulate(kind, "__v", tail) + (HoldsMixedRates(kind) ? " __moved |= !__still;" : ""));
+        else W(ApplyOrAccumulate(kind, "__v", tail));
         Close();
         EmitPlaybackWalkClose(kind, feed);
     }

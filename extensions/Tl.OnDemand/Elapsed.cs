@@ -71,23 +71,15 @@ internal unsafe struct Elapsed
         {
             var s = KindRules.SetterDirection(Slots[i], plan->Sets);
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-            int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
+            Stands(in Slots[i], i, plan->Sets, out var place);
             if (PlaybackRules.Moves(s.Flags))
             {
                 var until = Motion.Crossings(in s, Ticks);
                 for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
                     if (Motion.Locate(in s, crossing, out var pulsed) && plan->Has(pulsed.Row) && plan->Lasts[plan->Find(pulsed.Row, pulsed.To)].Pulses != 0) return false;
-                if (until != 0)
-                {
-                    if (!Motion.Locate(in s, until, out var place)) continue;
-                    row = place.Row;
-                    at = place.To;
-                }
+                if (until != 0 && !Motion.Locate(in s, until, out place)) continue;
             }
-            else if (plan->Sets && KindRules.SetterBoundary(in s, Motion.Rules) &&
-                KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, i)).History.Predecessor))
-                (row, at) = (s.Timeline - 1, s.Tick);
-            if (plan->Has(row) && plan->Lasts[plan->Find(row, at)].Spans != 0) return false;
+            if (plan->Has(place.Row) && plan->Lasts[plan->Find(place.Row, place.To)].Spans != 0) return false;
         }
         return true;
     }
@@ -101,28 +93,23 @@ internal unsafe struct Elapsed
         return depth;
     }
 
-    public readonly bool At(int slot, long tick, long step, out Piece place)
+    public readonly bool At(int slot, long tick, long step, bool holds, out Piece place, out bool still)
     {
-        place = default;
+        (place, still) = (default, false);
         ref readonly var s = ref Slots[slot];
         if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return false;
-        var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
-        return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
+        long crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step, until = Motion.Crossings(in s, (int)tick);
+        still = crossing > until;
+        return !still || holds && until != 0 ? Motion.Locate(in s, Math.Min(crossing, until), out place) : holds && Stands(in s, slot, true, out place);
     }
 
-    public readonly bool Held(int slot, int tick, long step, KindPlan* plan, out Piece place)
+    readonly bool Stands(in Playback slot, int at, bool sets, out Piece place)
     {
-        place = default;
-        ref readonly var s = ref Slots[slot];
-        if (!ProjectHold(in s, tick, step, out var crossed)) return false;
-        if (crossed != 0) return Motion.Locate(in s, crossed, out place);
-        var seen = KindRules.SetterDirection(s, plan->Sets);
-        if (plan->Sets && KindRules.SetterBoundary(in seen, Motion.Rules))
-        {
-            if (!KindRules.SetPredecessor(ref seen, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, slot)).History.Predecessor)) return false;
-            (place.Row, place.To) = (seen.Timeline - 1, seen.Tick);
-        }
-        else (place.Row, place.To) = (Motion.RowOf(in seen), Motion.PlaceOf(in seen));
+        var s = KindRules.SetterDirection(slot, sets);
+        place = new() { Row = Motion.RowOf(in s), To = Motion.PlaceOf(in s) };
+        if (!sets || !KindRules.SetterBoundary(in s, Motion.Rules)) return true;
+        if (!KindRules.SetPredecessor(ref s, Motion.Rules, Motion.Timelines, Side.Get(SparseRows.Key(Entity, at)).History.Predecessor)) return false;
+        (place.Row, place.To) = (s.Timeline - 1, s.Tick);
         return true;
     }
 
@@ -199,10 +186,22 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     public KindPlan* Plan;
     public TKind Code;
     TSum _each;
+    bool _stands;
 
     readonly bool Each => (Code.Traits & OnDemandTraits.Each) != 0;
+    readonly bool Holds => Plan->Sets && In->Rated && !Each;
 
-    public readonly long Last() => In->LastIn(Plan, ref In->Pieces);
+    public long Last()
+    {
+        var last = In->LastIn(Plan, ref In->Pieces);
+        _stands = Holds;
+        for (var tick = last + 1; _stands && tick <= In->Ticks; tick++)
+        {
+            _stands = false;
+            if (Fold(tick, out _)) last = tick;
+        }
+        return last;
+    }
 
     public readonly bool Rests() => (Code.Traits & Idle) != 0 && In->Rests(Plan);
 
@@ -241,15 +240,18 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     bool Fold(long tick, long step, out TValue total)
     {
         total = default;
-        var has = false;
-        for (var pass = 0; pass < 2; pass++)
+        bool has = false, moved = false, holds = Holds;
+        for (var pass = holds ? 1 : 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
-                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
-        if (has && Plan->Sets && In->Rated && In->Count > 1 && !Each)
-            for (var i = 0; i < In->Count; i++)
-                if (In->Held(i, (int)tick, step, Plan, out var place)) Take(in place, true, ref total, ref has);
+            {
+                if (!holds && In->Slots[i].Rate != 0 != (pass == 0) || !In->At(i, tick, step, holds, out var place, out var still)) continue;
+                moved |= !still && Plan->Has(place.Row);
+                Take(in place, true, ref total, ref has);
+            }
+        _stands |= has;
+        has &= moved;
         for (var i = 0; i < In->Count; i++)
-            if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
+            if (In->At(i, tick, step, false, out var place, out _)) Take(in place, false, ref total, ref has);
         return has;
     }
 
@@ -430,7 +432,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
             for (var i = 0; i < In->Count && end > tick; i++)
             {
                 if (In->Rated && In->Slots[i].Rate != 0) end = tick;
-                else if (In->At(i, tick, 0, out var place)) end = Math.Min(end, tick + In->Room(Plan, place.Row, place.To));
+                else if (In->At(i, tick, 0, false, out var place, out _)) end = Math.Min(end, tick + In->Room(Plan, place.Row, place.To));
             }
             for (long step = 0; step < depth; step++)
             {

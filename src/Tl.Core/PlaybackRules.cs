@@ -525,27 +525,17 @@ public static unsafe class PlaybackRules
 
 internal static class PlaybackPace
 {
-    [MethodImpl(Inline)]
-    internal static bool IsGap(in Playback s)
-        => s.Rate != 0 && PlaybackRules.Crossed(in s) == 0 && (s.Flags & (Paused | ReenterPending)) == 0;
-
-    internal static unsafe bool HoldsSample(KindCrossing* samples, int count, int at, int step)
-        => samples[at].Substep < step && (at + 1 == count || samples[at + 1].Slot != samples[at].Slot);
-
-    internal static unsafe bool TryHold(ref Playback s, KindCrossing* samples, int count, int at, int step)
+    internal static unsafe Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
     {
-        if ((s.Flags & (Paused | ReenterPending)) != 0) return false;
-        if (at < count ? !HoldsSample(samples, count, at, step) : s.Rate == 0 ? step == 0 : !IsGap(in s)) return false;
-        s.Flags &= ~Began;
-        return true;
+        ref var s = ref slots[slot];
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
+        if (next == samples || copies[next].Slot != slot) return s;
+        at = next;
+        while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
+        still = copies[at].Substep != step;
+        return copies[at].AsPlayback();
     }
 
     [MethodImpl(Inline)]
-    internal static bool ProjectHold(in Playback s, int tick, long step, out long crossed)
-    {
-        crossed = 0;
-        if (s.Timeline == 0 || !PlaybackRules.Moves(s.Flags)) return false;
-        crossed = PlaybackRules.CrossingsIn(in s, tick);
-        return crossed - PlaybackRules.CrossingsIn(in s, tick - 1) <= step;
-    }
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && ((s.Flags & ReenterPending) != 0 || s.Rate > (s.Phase & 15));
 }
