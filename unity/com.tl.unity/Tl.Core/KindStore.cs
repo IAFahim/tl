@@ -71,7 +71,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindScore _score;
     SparseRows<KindCrossingRow> _crossings;
     KindCrossingRow* _crossingPool;
-    bool _sampled;
+    bool _sampled, _rated;
     ulong** _listed;
     KindValues* _values;
     uint* _spanMeta;
@@ -352,7 +352,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
 
-    public bool HasSamples => _sampled;
+    public bool HasSamples => _rated;
 
     public ulong* Playing => _players.PlayingBits;
 
@@ -593,7 +593,9 @@ public sealed unsafe partial class KindStore : IDisposable
 
         public void Sampled(int entity, ushort samples)
         {
-            if (samples != 0) Store._crossings.GetOrAdd((uint)entity + 1).Count = samples;
+            Store._rated = true;
+            if (samples == 0) return;
+            Store._crossings.GetOrAdd((uint)entity + 1).Count = samples;
             Store._sampled = true;
         }
 
@@ -657,7 +659,7 @@ public sealed unsafe partial class KindStore : IDisposable
             ImageQueue(m, _queues + k);
         }
         ImagePending(m);
-        if (install) (_sampled, DroppedPulses) = (sampled, dropped);
+        if (install) (_sampled, _rated, DroppedPulses) = (sampled, true, dropped);
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -848,6 +850,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void ClearSamples()
     {
+        _rated = false;
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
         _sampled = false;
