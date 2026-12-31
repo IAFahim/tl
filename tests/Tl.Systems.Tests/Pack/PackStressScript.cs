@@ -213,6 +213,12 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         (PackOp.Start, 16), (PackOp.Speed, 40), (PackOp.SpeedChannel, 10), (PackOp.Stop, 5), (PackOp.Pause, 4), (PackOp.Resume, 4), (PackOp.Seek, 5), (PackOp.Reverse, 5),
     ];
 
+    static readonly (PackOp, int)[] Even =
+    [
+        (PackOp.Start, 30), (PackOp.Stop, 8), (PackOp.StopInstance, 4), (PackOp.StopChannel, 4), (PackOp.StopAll, 4), (PackOp.Pause, 8), (PackOp.Resume, 8), (PackOp.Seek, 10), (PackOp.Reverse, 8),
+        (PackOp.PauseChannel, 3), (PackOp.ResumeChannel, 3), (PackOp.SeekChannel, 4), (PackOp.ReverseChannel, 4), (PackOp.Speed, 10), (PackOp.SpeedChannel, 4), (PackOp.Reset, 12),
+    ];
+
     static readonly (PackOp, int)[] Few = [(PackOp.Flip, 4), (PackOp.Peek, 20), (PackOp.Poke, 20)];
 
     static readonly (PackOp, int)[] World =
@@ -238,6 +244,8 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         new("everything", ["plain", "taps", "wild", "once", "chains", "chimes"], 60, AnyRows, AnySlots, 300, 60, 3, 800, 300, Every, World),
         new("full", ["plain", "taps", "once"], 60, [1, 3, 65], [16, 200, 256], 160, 60, 4, 1100, 200, Every, World),
         new("long", ["long"], 6, [1, 64, 130], [2, 4, 16], 300, 20, 1, 900, 200, Every, World),
+        new("tight", ["plain", "taps", "wild", "once", "chains", "chimes", "alone"], 200, [1, 2, 3], [1, 2, 4, 8], 24, 1500, 700, 700, 250, Even, [(PackOp.Flip, 150), (PackOp.Twice, 80), (PackOp.Pulse, 900), (PackOp.Enable, 400)]),
+        new("gaps", ["plain", "taps", "wild", "once", "chains", "chimes", "alone"], 200, [1, 2, 3], [1, 2, 4, 8], 24, 1500, 700, 700, 250, Even, [(PackOp.Flip, 150), (PackOp.Twice, 80), (PackOp.Skip, 250), (PackOp.Pulse, 900), (PackOp.Enable, 400)]),
         new("wrap", ["plain", "taps", "plain", "chains"], 60, [1, 2, 3], [2, 4], 66600, 10, 2, 1000, 0, Every, [(PackOp.Flip, 1), (PackOp.Skip, 1), (PackOp.Pulse, 1), (PackOp.Detour, 1), (PackOp.Snap, 1), (PackOp.Enable, 1)]),
     ];
 
