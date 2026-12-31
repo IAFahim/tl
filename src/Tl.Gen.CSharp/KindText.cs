@@ -40,18 +40,21 @@ internal static class KindText
 
     internal static bool Rewinds(KindDecl kind) => HoldsMixedRates(kind) && !kind.InTurn && kind.Steady;
 
+    internal static string SetterAny(string rated = "")
+        => $"var __any = __smp != 0; for (var __i = 0; {rated}!__any && __i < __cnt; __i++) __any = __run[__i].Rate == 0;";
+
     internal static string SetterState(string slot, string copies, string rated = "")
         => $"var {slot} = __run[__i]; var __q = __smp + __i; {(rated.Length == 0 ? "var __sample = false; " : "")}var __still = {rated}({slot}.Rate != 0 || __sj != 0);\n"
             + $"if ({rated}__p < __smp && {copies}[__p].Slot == __i)\n{{\n{(rated.Length == 0 ? "__sample = true; " : "")}__q = __p;\n"
             + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
             + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
-            + $"var __out = ({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (({slot}.Flags & global::Tl.PlaybackFlags.ReenterPending) != 0 || {slot}.Rate > ({slot}.Phase & 15));";
+            + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || ({slot}.Flags & global::Tl.PlaybackFlags.ReenterPending) != 0 || {slot}.Rate > ({slot}.Phase & 15)));";
 
-    internal static string SetterMoves(string slot, string score)
-        => $"if (!__moved && !__still && !__out) __moved = {slot}.Timeline == 0 ? __q < __smp : (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;";
+    internal static string SetterMoves(string slot, string score, string rated = "")
+        => $"if ({rated}!__moved && !__still && !__out) __moved = {slot}.Timeline == 0 ? __q < __smp : (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;";
 
-    internal static string SetterFilter(string slot)
-        => $"__listed |= __sj == __sk - 1; if (__out) continue; __moved |= !__still; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
+    internal static string SetterFilter(string slot, string rated = "")
+        => $"__listed |= __sj == __sk - 1; if (__out) continue; if ({rated}!__still) __moved = true; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
 
     internal static string StepBack(string timelines, string count, string forward, string copies, string predecessor, string slot = "__pb")
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"

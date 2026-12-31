@@ -1093,6 +1093,7 @@ namespace Tl.Gen.Unity
         {
             if (!feed && HoldsMixedRates(kind))
             {
+                W(writer, SetterAny());
                 W(writer, "for (int __i = 0, __p = 0; " + when + "__i < __cnt; __i++)");
                 W(writer, "{");
                 W(writer, SetterState("__play", "__cross"));

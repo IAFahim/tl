@@ -626,14 +626,16 @@ internal sealed partial class SystemEmitter
         W("__kt->Keep(__row, __kept);");
     }
 
+    const string Rated = "sizeof(TCrossing) > 1 && ";
+
     void EmitPlaybackWalkOpen(KindDecl kind, bool feed = false)
     {
         var holds = !feed && HoldsMixedRates(kind);
         if (holds)
         {
-            W("var __moved = sizeof(TCrossing) == 1;");
+            W("var __moved = false; " + SetterAny(Rated));
             Open("for (int __i = 0, __p = 0; __i < __cnt; __i++)");
-            W(SetterState("__pb", "__copies", "sizeof(TCrossing) > 1 && "));
+            W(SetterState("__pb", "__copies", Rated));
         }
         else
         {
@@ -644,7 +646,7 @@ internal sealed partial class SystemEmitter
             W("var __i = __sample ? __copies[__q].Slot : __q - __smp;");
             W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         }
-        if (holds) W(SetterMoves("__pb", "__score"));
+        if (holds) W(SetterMoves("__pb", "__score", Rated));
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
         if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i)"));
     }
@@ -652,11 +654,11 @@ internal sealed partial class SystemEmitter
     void EmitPlaybackWalkClose(KindDecl kind, bool feed = false)
     {
         Close();
-        if (!feed && HoldsMixedRates(kind)) W("__has &= __moved;");
+        if (!feed && HoldsMixedRates(kind)) W("if (sizeof(TCrossing) > 1) __has &= __moved;");
     }
 
     void EmitStepFilter(KindDecl kind)
-        => W(HoldsMixedRates(kind) ? SetterFilter("__pb") : "if (!__sample) { __listed = true; if (__pb.Rate != 0) continue; }");
+        => W(HoldsMixedRates(kind) ? SetterFilter("__pb", Rated) : "if (!__sample) { __listed = true; if (__pb.Rate != 0) continue; }");
 
     void EmitSpanWalk(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, int valueAt, string tail, bool bound)
     {
