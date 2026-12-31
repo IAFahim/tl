@@ -219,7 +219,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
-        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
+        if (Now != head->Anchor)
+        {
+            _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
+            if (history.Empty && _side.Get(Key(entity, i)).Key == 0) slot.Flags &= ~HasSideState;
+        }
         return PlaybackRules.IsLive(in slot);
     }
 

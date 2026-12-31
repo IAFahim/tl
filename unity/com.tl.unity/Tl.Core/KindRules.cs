@@ -173,8 +173,8 @@ public static unsafe class KindRules
     public static bool SetterBoundary(in Playback sample, LibraryTimeline* timelines)
         => sample.Tick == 0 && (sample.Flags & Reverse) != 0 && ((sample.Flags & HasSideState) != 0 || timelines[sample.Timeline - 1].Loop > 1);
 
-    internal static int Predecessor(in KindTables tables, in MotionHistory history, ushort timeline, int laps)
-        => tables.Handovers ? history.Before(timeline, laps) : tables.Timelines[timeline - 1].Loop != 0 ? timeline : 0;
+    internal static int Predecessor(bool keeps, LibraryTimeline* timelines, ushort timeline, in MotionHistory history, int laps = 0)
+        => keeps ? history.Before(timeline, laps) : timelines[timeline - 1].Loop != 0 ? timeline : 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(NoInlining)]
@@ -182,7 +182,7 @@ public static unsafe class KindRules
         where TRows : struct, IKindRows
     {
         var previous = SetterPredecessor(copies, samples, q, out var laps);
-        if (previous < 0) previous = Predecessor(in tables, rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples), sample.Timeline, laps);
+        if (previous < 0) previous = Predecessor(tables.Handovers, tables.Timelines, sample.Timeline, rows.HistoryOf(row, q < samples ? copies[q].Slot : q - samples), laps);
         return SetPredecessor(ref sample, tables.Timelines, tables.TimelineCount, previous);
     }
 

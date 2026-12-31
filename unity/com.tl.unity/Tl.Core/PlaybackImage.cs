@@ -200,6 +200,8 @@ public struct MotionHistory
         _count--;
     }
 
+    internal readonly MotionHistory Hashed(uint key) => key == 0 && _count == 1 && _first.Timeline == 0 ? default : this;
+
     internal readonly void Hash(ref TlStateHash hash)
     {
         hash.Word(_count | (uint)_truncated << 8);

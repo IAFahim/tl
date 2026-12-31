@@ -1128,7 +1128,7 @@ namespace KindPure
             var entities = world.Entities;
             var row = world.Rows[0];
             world.Start(0, PureControls.Loop, 0);
-            for (var i = 0; i < 5; i++) world.Step(true);
+            for (var i = 0; i < 29; i++) world.Step(true);
             for (var i = 0; i < 4; i++) world.Step(false);
             Assert.AreEqual(1, world.DenseRows());
             var slot = default(global::Tl.Playback);

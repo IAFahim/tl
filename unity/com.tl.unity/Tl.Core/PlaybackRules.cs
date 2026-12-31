@@ -84,13 +84,13 @@ public static unsafe class PlaybackRules
     internal static long CrossingTick(in Playback slot, long crossing)
         => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
 
-    internal static int SideDue(in Playback slot)
+    internal static int SideDue(in Playback slot, LibraryTimeline* timelines)
     {
         if (slot.Timeline == 0) return 0;
         var flags = slot.Flags;
         if ((flags & Parked) == StartPending || (flags & (ReenterPending | Began)) == ReenterPending || Resumes(flags, true)) return 1;
         var owes = Owing(in slot);
-        return Moves(flags) && (owes || (flags & (PF.Reverse | HasSideState)) == (PF.Reverse | HasSideState))
+        return Moves(flags) && (owes || (flags & PF.Reverse) != 0 && ((flags & HasSideState) != 0 || timelines != null && timelines[slot.Timeline - 1].Loop > 1))
             ? (int)Math.Min(CrossingTick(in slot, owes ? 1 : Math.Max(1, (int)slot.Tick)), int.MaxValue) : 0;
     }
 

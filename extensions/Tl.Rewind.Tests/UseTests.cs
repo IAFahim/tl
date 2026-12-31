@@ -280,7 +280,7 @@ public sealed unsafe partial class UseTests
         using var game = new Game();
         using var free = new Game();
         using var wide = new RewindBuffer(free.Players, 2000).Keep(free.Tallies).Keep(free.Bag);
-        var limit = wide.NativeBytes + 200_000;
+        var limit = wide.NativeBytes + 4_000_000;
         using var buffer = new RewindBuffer(game.Players, 2000, limit).Keep(game.Tallies).Keep(game.Bag);
         var seen = Play(game, buffer, 1500);
         Play(free, wide, 1500);

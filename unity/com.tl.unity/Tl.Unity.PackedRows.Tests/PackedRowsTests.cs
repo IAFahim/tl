@@ -809,8 +809,6 @@ namespace PackedRows
             }
         }
 
-        static int ShownBy(int timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 4) => done + 5, (4, 1) => done + 5, _ => done };
-
         static void StepWithPackedTables(Game game, bool forward)
         {
             var waited = KindPackHook.Waits;
@@ -843,6 +841,24 @@ namespace PackedRows
             Assert.AreEqual(dense, packed || game.Packed() != 0);
             StepWithPackedTables(game, false);
             Assert.AreEqual((514, true, 3, 2, 386), game.Shown(0));
+        }
+
+        [Test]
+        public void ASetterBeforeTheFirstLapOfALoopShowsNothing([Values] bool dense, [Values] bool keeps, [Values(0, 1, 3)] int laps)
+        {
+            var bytes = Rings(("loop", 4, true, null, new[] { (0, 4, 5) }));
+            using var game = new Game(bytes, Walkers, dense, keeps);
+            for (var row = 0; row < Walkers; row += 2) game.Ask(row, TimelineRequest.Start(-1, 1));
+            for (var step = 0; step < 4 * laps; step++) StepWithPackedTables(game, true);
+            for (var row = 1; row < Walkers; row += 2) game.Ask(row, TimelineRequest.Start(-1, 1));
+            StepWithPackedTables(game, true);
+            var first = game.Shown(0);
+            Assert.AreEqual((1, 1280), (first.Item3, first.Item1));
+            Assert.AreEqual(first, game.Shown(1));
+            if (laps != 0) Assert.AreEqual(dense, game.Packed() != 0);
+            StepWithPackedTables(game, false);
+            for (var row = 0; row < Walkers; row++)
+                Assert.AreEqual(keeps && (row % 2 != 0 || laps == 0) ? 0 : 4, game.Shown(row).Item3, "row " + row);
         }
 
         [Test]
@@ -941,7 +957,7 @@ namespace PackedRows
                     packed += game.Packed();
                     for (var e = 0; e < Walkers; e++)
                     {
-                        var by = ShownBy(timeline, walkers[e].Count, walkers[e].CameBack);
+                        var by = walkers[e].Count;
                         if (!expected[by].Equals(game.Shown(e)))
                             Assert.Fail("timeline " + timeline + " seed " + seed + " step " + step + " row " + e + (walkers[e].CameBack ? " back" : " on") + " to " + walkers[e].Count + " ticks, world " + (world ? "forward" : "backward") + ": " + expected[by] + " but was " + game.Shown(e) + " " + game.Text(e, true));
                     }

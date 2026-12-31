@@ -154,8 +154,8 @@ internal unsafe struct Motion
                 var laps = (left - 1) / f.Duration;
                 if (past != null && ((s.Flags & HasSideState) != 0 || f.Loop > 1))
                 {
-                    PlaybackRules.Move(ref s, Rules, Timelines, true, past);
-                    if (!back) past->Wrap(laps);
+                    past->Wrap(laps + 1);
+                    if (!past->Empty) s.Flags |= HasSideState;
                 }
                 left -= laps * f.Duration + 1;
                 s.Tick = (ushort)(back ? f.Duration - 1 : 0);
