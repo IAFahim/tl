@@ -525,10 +525,10 @@ public static unsafe class PlaybackRules
 
 internal static class PlaybackPace
 {
-    internal static unsafe Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, ref int at, out bool still)
+    internal static unsafe Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
     {
         ref var s = ref slots[slot];
-        still = step != 0 || s.Rate != 0;
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
         if (next == samples || copies[next].Slot != slot) return s;
         at = next;
         while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
@@ -537,5 +537,5 @@ internal static class PlaybackPace
     }
 
     [MethodImpl(Inline)]
-    internal static bool Hides(in Playback held) => (held.Flags & (Paused | ReenterPending)) != 0 || held.Rate > (held.Phase & 15);
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && ((s.Flags & ReenterPending) != 0 || s.Rate > (s.Phase & 15));
 }

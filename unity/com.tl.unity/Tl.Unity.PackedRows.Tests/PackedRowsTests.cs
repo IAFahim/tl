@@ -462,6 +462,12 @@ namespace PackedRows
 
     public struct MixedRateSetterMark { public int Amount; }
 
+    [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
+    public struct MixedRateMarkKind
+    {
+        public static void Apply(in int amount, ref Drum drum) => drum.Beats += amount;
+    }
+
     public struct MixedRateSetterTrack : ITlTrack<MixedRateSetterClip>
     {
         [Feeds(typeof(While<Shine>))]
@@ -470,7 +476,7 @@ namespace PackedRows
 
     public struct MixedRateSetterMarkTrack : IMarker<MixedRateSetterMark>
     {
-        [Pulse(typeof(BeatKind), On = ClipEvent.Marker)]
+        [Pulse(typeof(MixedRateMarkKind), On = ClipEvent.Marker)]
         public static int Beat(in MarkerFrame<MixedRateSetterMark> frame) => frame.Direction * frame.Marker.Amount;
     }
 
@@ -599,6 +605,32 @@ namespace PackedRows
             }
         }
 
+        [TestCase(false, 1)]
+        [TestCase(true, 1)]
+        [TestCase(false, 2)]
+        [TestCase(true, 2)]
+        public void ASetterWhoseClipEndedLeavesWhileTheOtherPlaybackStands(bool dense, int end)
+        {
+            var manifest = LibraryBake.Manifest(new List<string> { "fast", "slow" }, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
+            var parts = new List<global::Tl.LibraryPart>();
+            foreach (var line in new[] { new TypedTimeline { Name = "fast", Duration = 24, Tracks = { SetterTrack(0, (uint)end, 1) } }, new TypedTimeline { Name = "slow", Duration = 24, Tracks = { SetterTrack(0, 24, 2) } } })
+            {
+                var tlb = LibraryBake.BakeTyped(line, manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = line.Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name, tlb, kinds) });
+            }
+            using var game = new Game(global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default), 130, dense);
+            StartMixedRate(game);
+            var seen = new List<int> { game.Shown(0).Item1 };
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 8));
+            for (var i = 0; i < 6; i++)
+            {
+                game.Step(true);
+                seen.Add(game.Shown(0).Item1);
+            }
+            CollectionAssert.AreEqual(end == 1 ? new[] { 3, 2, 2, 2, 2, 2, 2 } : new[] { 3, 3, 2, 2, 2, 2, 2 }, seen);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void MixedRateSettersUseTheCurrentSpanAcrossPauseAndRateChanges(bool dense)
@@ -701,7 +733,7 @@ namespace PackedRows
             public Entity Make(int e)
             {
                 var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(PlaybackSideState), typeof(Blend), typeof(Lamp), typeof(Drum), typeof(Shine), typeof(Glare), typeof(Gleam), typeof(Tint) };
-                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, TiredKindKind.Types, While_PackedRows_ShineKind.Types, While_PackedRows_GlareKind.Types, While_PackedRows_GleamKind.Types }) types.AddRange(set);
+                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, TiredKindKind.Types, While_PackedRows_ShineKind.Types, While_PackedRows_GlareKind.Types, While_PackedRows_GleamKind.Types, MixedRateMarkKindKind.Types }) types.AddRange(set);
                 types.Add(typeof(TimelineEvent<Started>));
                 types.Add(typeof(TimelineEvent<Running>));
                 var row = Entities.CreateEntity(types.ToArray());
@@ -719,6 +751,7 @@ namespace PackedRows
                 While_PackedRows_ShineKind.Init(Entities, row);
                 While_PackedRows_GlareKind.Init(Entities, row);
                 While_PackedRows_GleamKind.Init(Entities, row);
+                MixedRateMarkKindKind.Init(Entities, row);
                 return row;
             }
 

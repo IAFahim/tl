@@ -426,13 +426,13 @@ internal unsafe struct KindBlocks
         for (var step = KindRules.Depth(copies, samples) - 1; step >= 0; step--)
         {
             ulong moved = 0, held = 0;
-            for (int i = 0, p = 0, q = 0; i < count; i++)
+            for (int i = 0, p = 0; i < count; i++)
             {
-                var s = PlaybackPace.StateAt(slots, i, copies, samples, step, ref p, ref q, out var still);
-                if (s.Timeline == 0 || !KindScore.Listed(s.Flags) || (s.Flags & Paused) != 0) continue;
-                var kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask;
-                if (!still) moved |= (s.Flags & Began) != 0 ? ~0ul : kinds;
-                else if (!PlaybackPace.Hides(in s)) held |= kinds;
+                var s = PlaybackPace.StateAt(slots, i, copies, samples, step, ref p, out var q, out var still);
+                var kinds = s.Timeline == 0 ? q < samples ? ~0ul : 0 : Still.Sec.Timelines[s.Timeline - 1].KindMask;
+                if (PlaybackPace.Hides(in s, still)) continue;
+                if (!still) moved |= q < samples || KindScore.Listed(s.Flags) ? kinds : 0;
+                else if (s.Timeline != 0 && KindScore.Listed(s.Flags)) held |= kinds;
             }
             if ((moved & held & Pack->Setters) != 0) return true;
         }
