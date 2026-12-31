@@ -75,19 +75,20 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
 
     void Spans(int samples, int step, bool last, ref bool listed)
     {
+        var copies = In.Tape->Crossings;
         bool holds = Mine->Sets && (Code.Traits & Each) == 0, moved = false;
         for (int n = holds ? samples : 0, p = 0; n < samples + In.Count; n++)
         {
             var q = n;
-            bool sampled = n < samples, still = sampled ? In.Tape->Crossings[n].Substep != step : step != 0 || In.Slots[n - samples].Rate != 0;
-            var s = sampled ? In.Tape->Crossings[n].AsPlayback() : holds ? StateAt(In.Slots, n - samples, In.Tape->Crossings, samples, step, ref p, out q, out still) : In.Slots[n - samples];
+            bool sampled = n < samples, still = sampled ? copies[n].Substep != step : step != 0 || In.Slots[n - samples].Rate != 0;
+            var s = sampled ? copies[n].AsPlayback() : holds ? StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still) : In.Slots[n - samples];
             var hidden = holds ? Hides(in s, still) : still || (s.Flags & Paused) != 0;
             moved |= !still && !hidden && (s.Timeline == 0 ? q < samples : (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s)));
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             if (still) s.Flags &= ~Began;
             var seen = KindRules.SetterDirection(s, Mine->Sets);
             var before = Mine->Sets && KindRules.SetterBoundary(in seen, In.Plan.Motion.Rules);
-            if (before && !KindRules.SetPredecessor(ref seen, in In.Plan.Rules, In.Tape->Crossings, samples, q, In.Side, In.Side.Entity)) continue;
+            if (before && !KindRules.SetPredecessor(ref seen, in In.Plan.Rules, copies, samples, q, In.Side, In.Side.Entity)) continue;
             var row = before ? seen.Timeline - 1 : In.Plan.Motion.RowOf(in seen);
             if (!Mine->Has(row)) continue;
             ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];

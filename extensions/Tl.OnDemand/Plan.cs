@@ -118,7 +118,8 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         Routes = Own<int>(section.FeederCount);
         new Span<int>(Routes, section.FeederCount).Fill(-1);
         Rules = new() { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
-        if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
+        Rules.PairStart = Own<int>(count + 1);
+        Rules.Pairs = Own(section.PairsOf(count, Rules.PairStart));
         try
         {
             var bind = new Bind { Plan = this };
@@ -190,32 +191,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         _blocks.Clear();
     }
 
-    void ListPairs(in KindSectionView section, int count, out uint* list, out int* start)
-    {
-        start = Own<int>(count + 1);
-        var pairs = new List<uint>();
-        for (var t = 0; t < count; t++)
-        {
-            start[t] = pairs.Count;
-            var kinds = section.Timelines + t;
-            if (kinds->KindMask == 0) continue;
-            var set = new SortedSet<uint>();
-            foreach (var e in new ReadOnlySpan<LibraryKindEvent>(section.Events(kinds), (int)kinds->EventCount))
-                if (e.Op != 0) set.Add((uint)e.Window << 16 | e.Feeder);
-            pairs.AddRange(set);
-        }
-        start[count] = pairs.Count;
-        list = Own(pairs);
-    }
-
-    static LibraryStep* StepOf(LibraryStage* stage, in LibraryWindow window)
-    {
-        var step = stage->Steps;
-        for (var end = step + stage->StepCount; step < end; step++)
-            if (step->TrackIndex == window.Track && step->Pair == window.Pair && step->WindowStart == window.Start && step->WindowEnd == window.End) return step;
-        return null;
-    }
-
     internal bool Evaluate<TKind, TValue, TDelta, TSum>(TKind code, int timeline, int window, int feeder, ushort tick, bool backward, FrameFlags extra, out TValue value, LibraryStage* stage = null)
         where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
     {
@@ -227,7 +202,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             return code.Evaluate(feeder, null, tl, tick, backward, extra, marker, out value);
         }
         if (stage == null) stage = LibraryViewReader.StageAt(tl, tick);
-        var step = stage == null ? null : StepOf(stage, in w);
+        var step = stage == null ? null : LibraryViewReader.StepOf(stage, in w);
         if (step != null && tick >= step->WindowStart && tick < step->WindowEnd) return code.Evaluate(feeder, step, tl, tick, backward, extra, null, out value);
         value = default;
         return false;

@@ -198,10 +198,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         var last = In->LastIn(Plan, ref In->Pieces);
         _stands = Holds;
         for (var tick = last + 1; _stands && tick <= In->Ticks; tick++)
-        {
-            _stands = false;
             if (Fold(tick, out _)) last = tick;
-        }
         return last;
     }
 
@@ -250,7 +247,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
                 moved |= !still && Plan->Has(place.Row);
                 Take(in place, true, ref total, ref has);
             }
-        _stands |= has;
+        _stands = has;
         has &= moved;
         for (var i = 0; i < In->Count; i++)
             if (In->At(i, tick, step, null, out var place, out _)) Take(in place, false, ref total, ref has);
