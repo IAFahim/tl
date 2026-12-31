@@ -99,6 +99,20 @@ namespace Tl.Unity
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static bool Same(byte* a, byte* b, long bytes)
+        {
+            var i = 0L;
+            if (X86.Sse2.IsSse2Supported && bytes <= 256)
+            {
+                for (; i + 16 <= bytes; i += 16)
+                    if (X86.Sse2.movemask_epi8(X86.Sse2.cmpeq_epi8(X86.Sse2.loadu_si128(a + i), X86.Sse2.loadu_si128(b + i))) != 0xFFFF) return false;
+                for (; i + 4 <= bytes; i += 4)
+                    if (*(uint*)(a + i) != *(uint*)(b + i)) return false;
+            }
+            return i == bytes || UnsafeUtility.MemCmp(a + i, b + i, bytes - i) == 0;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static ulong Differ(byte* a, byte* b, int count, int shift, int bytes)
         {
             var differs = 0ul;
@@ -220,7 +234,8 @@ namespace Tl.Unity
                     values = Pack(values, track->Shadow + (long)row * size, differs[row], units.Shift, size);
                 }
             }
-            while (changed.Next(out var row)) Copy(track->Shadow + (long)row * size, live + (long)(index == null ? row : index[row]) * size, size);
+            if (index == null && rows.Count == rows.Length && changed.Count > rows.Length >> 2) UnsafeUtility.MemCpy(track->Shadow, live, (long)rows.Length * size);
+            else while (changed.Next(out var row)) Copy(track->Shadow + (long)row * size, live + (long)(index == null ? row : index[row]) * size, size);
         }
 
         internal static bool Touched(RewindBlock* block, RewindTrack* track, RewindPage* page, int from, int to, RewindRows rows, int* index)
@@ -716,7 +731,7 @@ namespace Tl.Unity
                 var length = live.GetBufferLength(at);
                 var old = track->Lengths == null ? 0 : track->Lengths[row];
                 held += old;
-                if (length == old && (length == 0 || UnsafeUtility.MemCmp(live.GetUnsafeReadOnlyPtr(at), track->Shadow + (long)row * track->Room * size, (long)length * size) == 0)) continue;
+                if (length == old && (length == 0 || RewindBytes.Same((byte*)live.GetUnsafeReadOnlyPtr(at), track->Shadow + (long)row * track->Room * size, (long)length * size))) continue;
                 changed |= RewindRows.One(row);
                 most = math.max(most, length);
             }
