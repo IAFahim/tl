@@ -4,6 +4,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- `Idle` of a kind no longer runs while an entity's timeline is paused inside a span of that kind. It could run in one rare case: a pulse of the kind was still waiting because the kind's system had skipped a step, and a request such as **Seek** dropped it. .NET already did this.
 - `TlDirector.IsLiveForwardPlayback` identifies logical ticks delivered during continuous forward playback for bindings that trigger one-shot effects. IAFahim/tl#867.
 - A built game keeps its kinds when **Managed Stripping Level** is Medium or High. Unity removed all of them, so no Tl clip did anything there. If you wrote an `IKindModule` by hand, put `[Preserve]` on it.
 - A built game also keeps the kinds of a package that has no system of its own and that none of your scripts refer to. Unity left the whole package out. If you wrote an `IKindModule` by hand, put `[assembly: AlwaysLinkAssembly]` in its assembly.
