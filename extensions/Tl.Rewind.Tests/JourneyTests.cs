@@ -205,7 +205,7 @@ public sealed class JourneyTests(ITestOutputHelper output)
             Flavor = "chains", Library = 35, Rows = 1, Slots = 1, Steps = 58, Soil = 1,
             Without = [(0, 2), (0, 1), (0, 0), (0, -1), (1, 2), (1, 1), (1, 0), (1, -1), (2, 3), (2, 2), (2, 1), (2, 0), (2, -1), (3, 1), (3, 0), (3, -1), (4, 2), (4, 1), (4, 0), (4, -1), (5, 2), (5, 1), (5, 0), (5, -1), (6, 1), (6, 0), (6, -1), (7, 3), (7, 2), (7, 1), (7, 0), (7, -1), (8, 0)],
             Acts = [new(PackOp.Start) { Step = 0, A = 9 }],
-        }, 200, 0, false, [new(83, TripKind.Early, 0, 1, 339043504)]));
+        }, 200, 0, false, []));
 
     [Fact]
     public void AReloadBesideAKeyForgetsTheLapsBeforeIt()

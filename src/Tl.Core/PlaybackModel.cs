@@ -174,6 +174,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (kinds != null && _kinds != null) throw new InvalidOperationException("A KindStore is already attached to this PlaybackTable.");
         Thaw();
+        for (var e = 0; kinds == null && e < _entities; e++) Count(e);
         _kinds = kinds;
     }
 
