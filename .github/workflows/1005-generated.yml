@@ -1,0 +1,80 @@
+name: Generated setter removal characterization
+on:
+  push:
+    branches: [ci/1005-generated-b8e12163]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/1005-generated-b8e12163' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Verify an isolated test-only overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=b8e12163048af0cfd26b2e100c2e5ccfa1e0aeaf
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = a79e70827339ea4ca979918012ad7234f82a3d87
+          test "$(git diff --name-only "$base" HEAD)" = "$(printf '%s\n' .github/workflows/1005-generated.yml tests/Tl.Systems.Tests/MixedRateSettersTests.cs)"
+          dir="$RUNNER_TEMP/tl1005-generated"
+          test ! -e "$dir"
+          git worktree add --detach "$dir" "$base"
+          git -C "$dir" -c submodule.recurse=false submodule update --init -- packs/Motion
+          test "$(git -C "$dir/packs/Motion" rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          git show "HEAD:tests/Tl.Systems.Tests/MixedRateSettersTests.cs" > "$dir/tests/Tl.Systems.Tests/MixedRateSettersTests.cs"
+          git -C "$dir" add -u
+          test "$(git -C "$dir" write-tree)" = 22cfd6635d712e968d59884a725e180f2d22f1f1
+          echo "test-only tree 22cfd6635d712e968d59884a725e180f2d22f1f1"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.405'
+          cache: false
+      - name: Check one removal failure and one passing control on unchanged product
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tl1005-generated"
+          test "$(dotnet --version)" = 10.0.405
+          out="$RUNNER_TEMP/tl1005-report"
+          mkdir "$out"
+          rc=0
+          dotnet test tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj -c Release -p:NuGetAudit=false --filter 'FullyQualifiedName~ATerminalSampleRefreshesOnlyItsOwnStandingSetter' --results-directory "$out" --logger 'trx;LogFileName=case.trx' || rc=$?
+          git diff --exit-code
+          test "$(git write-tree)" = 22cfd6635d712e968d59884a725e180f2d22f1f1
+          test "$(git rev-parse HEAD)" = b8e12163048af0cfd26b2e100c2e5ccfa1e0aeaf
+          test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          python3 -I -B - "$rc" "$out/case.trx" <<'PY'
+          import sys, hashlib, pathlib, xml.etree.ElementTree as ET
+          xml = pathlib.Path(sys.argv[2]).read_bytes()
+          doc = ET.fromstring(xml)
+          rows = doc.findall('.//{*}UnitTestResult')
+          counts = doc.find('.//{*}Counters').attrib
+          name = 'Tl.Systems.Tests.MixedRateSettersTests.ATerminalSampleRefreshesOnlyItsOwnStandingSetter'
+          expected = {(name+'(sameKind: False)').lower(): 'Failed', (name+'(sameKind: True)').lower(): 'Passed'}
+          actual = {r.attrib['testName'].lower():r.attrib['outcome'] for r in rows}
+          print('Characterization only, not a product pass:', hashlib.sha256(xml).hexdigest(), actual, counts)
+          if len(rows) != 2 or actual != expected or sys.argv[1] != '1' or any(int(counts[k])!=v for k,v in dict(executed=2,total=2,failed=1,passed=1).items()):
+              raise SystemExit('unexpected outcomes')
+          for r in rows:
+              if r.attrib['outcome'] == 'Failed':
+                  msg = r.findtext('.//{*}Message','')
+                  trace = r.findtext('.//{*}StackTrace','')
+                  print(r.attrib['testName'],msg,trace)
+                  if not ('Assert.Equal' in msg and '(99, 99, false)' in msg.lower() and '(2, 1, true)' in msg.lower() and 'MixedRateSettersTests.cs:line 463' in trace):
+                      raise SystemExit('wrong failure')
+          PY

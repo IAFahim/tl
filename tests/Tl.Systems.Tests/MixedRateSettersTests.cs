@@ -410,6 +410,73 @@ public sealed class MixedRateSettersTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ATerminalSampleRefreshesOnlyItsOwnStandingSetter(bool sameKind)
+    {
+        var unrelated = new TypedTrack { Type = typeof(TlNoSettings<PaintClip>), Data = new byte[1] };
+        unrelated.Clips.Add(new TypedClip { Type = typeof(PaintClip), Start = 0, End = 2, Data = BitConverter.GetBytes(7) });
+        var first = new TypedTimeline { Name = "first", Duration = 2, Tracks = { sameKind ? Light(0, 2, 1) : unrelated } };
+        var second = new TypedTimeline { Name = "second", Duration = 24, Tracks = { Light(0, 24, 2) } };
+        var manifest = LibraryBake.Manifest(["first", "second"], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
+        var parts = new[] { first, second }.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        }).ToArray();
+        using var world = new TimelineWorld(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(1, 2);
+        using var store = new KindStore(world, players) { DenseEnabled = false };
+        var a = world.Find("first");
+        var b = world.Find("second");
+        Assert.Equal((1, 2), ((int)a, (int)b));
+        var lights = new Lit[1];
+        var glares = new Glare[1];
+        var paints = new Paint[1];
+
+        void Dispatch()
+        {
+            new LitSystem { Lits = lights, Glares = glares }.Run(world, players, true);
+            if (!sameKind) new PaintSystem { Paints = paints }.Run(world, players, true);
+        }
+
+        void Check(int amount, int tick, bool on)
+            => Assert.Equal((amount, tick, on), (lights[0].Amount, lights[0].Tick, lights[0].On));
+
+        players.Start(0, a);
+        players.Start(0, b);
+        world.Tick(players, true);
+        Dispatch();
+        Assert.Equal(sameKind ? 3 : 2, lights[0].Amount);
+        if (!sameKind) Assert.Equal(7, paints[0].Color);
+        players.SetSpeed(0, b, 4);
+        world.Tick(players, true);
+        Dispatch();
+        Assert.Equal((1, 0), (players.TickOf(0, a), players.TickOf(0, b)));
+        lights[0] = new Lit { Amount = 99, Tick = 99 };
+        Check(99, 99, false);
+
+        world.Tick(players, true);
+        Assert.Equal((-1, 0), (players.TickOf(0, a), players.TickOf(0, b)));
+        Assert.Equal(1, store.SamplesOf(0));
+        Dispatch();
+        if (sameKind) Check(2, 1, true);
+        else Check(99, 99, false);
+
+        world.Tick(players, true);
+        Dispatch();
+        Assert.Equal(0, players.TickOf(0, b));
+        if (sameKind) Check(2, 1, true);
+        else Check(99, 99, false);
+
+        world.Tick(players, true);
+        Dispatch();
+        Assert.Equal(1, players.TickOf(0, b));
+        Check(2, 2, true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
     {
         using var game = new Game(dense, changing: false);
