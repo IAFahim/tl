@@ -159,7 +159,7 @@ public sealed partial class TimelineWorld
         {
             if (slots[i].Timeline == 0) continue;
             var result = AdvanceSlot(players, entity, i, slots + i, timelines, count, forward);
-            if (result == Removed) { slots = players.SlotsOf(entity); continue; }
+            if (result == Removed) { slots = players.SlotsOf(entity); slotsCount = players.SlotCountOf(entity); continue; }
             if (result == Unknown) throw Lost(i, entity);
             holds = holds || Holds(slots[i].Flags, forward);
         }
