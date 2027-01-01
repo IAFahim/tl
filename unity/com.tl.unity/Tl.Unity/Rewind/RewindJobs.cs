@@ -16,6 +16,7 @@ namespace Tl.Unity
         internal const int Capacity = 264;
         public HandlesOf64 A, B, C, D;
         public HandlesOf8 Tail;
+        public DynamicComponentTypeHandle Picked;
 
         internal static DynamicComponentTypeHandle* At(RewindHandles* set, int type) => (DynamicComponentTypeHandle*)set + type;
     }
