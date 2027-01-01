@@ -1,0 +1,281 @@
+
+#if TL_STANDIN || ENABLE_UNITY_COLLECTIONS_CHECKS || UNITY_DOTS_DEBUG
+    [TestFixture]
+    public class CleanupResidueCloneTests
+    {
+        public struct CloneProbe : IComponentData
+        {
+            public int Value;
+        }
+
+        static Entity[] Rows(EntityManager manager)
+        {
+            using var rows = manager.GetAllEntities(Allocator.Temp);
+            var result = new Entity[rows.Length];
+            for (var i = 0; i < rows.Length; i++) result[i] = rows[i];
+            return result;
+        }
+
+        static void SameRows(EntityManager manager, Entity[] previous)
+        {
+            using var rows = manager.GetAllEntities(Allocator.Temp);
+            Assert.AreEqual(previous.Length, rows.Length, "No entity may have been created or removed by the rejected clone");
+            foreach (var entity in previous)
+            {
+                var matches = 0;
+                for (var i = 0; i < rows.Length; i++) if (rows[i] == entity) matches++;
+                Assert.AreEqual(1, matches);
+            }
+        }
+
+        static Entity CleanupOnly(EntityManager manager, int seed)
+        {
+            var entity = manager.CreateEntity(typeof(TlPickedRun));
+            manager.GetBuffer<TlPickedRun>(entity).Add(new TlPickedRun
+            {
+                Actor = entity, Pick = seed, Timeline = (ushort)(seed + 1),
+                OwnerKey = (uint)(seed + 2), Key = (uint)(seed + 3)
+            });
+            return entity;
+        }
+
+        static void CheckCleanupOnly(EntityManager manager, Entity entity, int seed)
+        {
+            Assert.IsTrue(manager.Exists(entity));
+            Assert.IsFalse(manager.HasComponent<CloneProbe>(entity));
+            Assert.IsTrue(manager.HasBuffer<TlPickedRun>(entity));
+            var runs = manager.GetBuffer<TlPickedRun>(entity, true);
+            Assert.AreEqual(1, runs.Length);
+            Assert.AreEqual(entity, runs[0].Actor);
+            Assert.AreEqual(seed, runs[0].Pick);
+            Assert.AreEqual((ushort)(seed + 1), runs[0].Timeline);
+            Assert.AreEqual((uint)(seed + 2), runs[0].OwnerKey);
+            Assert.AreEqual((uint)(seed + 3), runs[0].Key);
+        }
+
+        static Entity Marked(EntityManager manager, bool ordinaryOnly, int seed)
+        {
+            var entity = CleanupOnly(manager, seed);
+            manager.DestroyEntity(entity);
+            CheckCleanupOnly(manager, entity, seed);
+            if (ordinaryOnly)
+            {
+                Assert.IsTrue(manager.AddComponentData(entity, new CloneProbe { Value = seed }));
+                Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(entity));
+            }
+            CheckMarked(manager, entity, ordinaryOnly, seed);
+            return entity;
+        }
+
+        static void CheckMarked(EntityManager manager, Entity entity, bool ordinaryOnly, int seed)
+        {
+            if (!ordinaryOnly)
+            {
+                CheckCleanupOnly(manager, entity, seed);
+                return;
+            }
+
+            Assert.IsTrue(manager.Exists(entity));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(entity));
+            Assert.IsTrue(manager.HasComponent<CloneProbe>(entity));
+            Assert.AreEqual(seed, manager.GetComponentData<CloneProbe>(entity).Value);
+        }
+
+        static void Reject(TestDelegate action)
+        {
+            Assert.Throws<ArgumentException>(action);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MarkedResidueCannotBeInstantiated(bool ordinaryOnly)
+        {
+            using var world = new World("Rejected residue instantiate");
+            var manager = world.EntityManager;
+            var marked = Marked(manager, ordinaryOnly, 11);
+            var before = Rows(manager);
+
+            Reject(() => manager.Instantiate(marked));
+
+            SameRows(manager, before);
+            CheckMarked(manager, marked, ordinaryOnly, 11);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MarkedResidueCannotBeCopiedAcrossWorlds(bool ordinaryOnly)
+        {
+            using var source = new World("Rejected residue source");
+            using var destination = new World("Rejected residue destination");
+            var from = source.EntityManager;
+            var to = destination.EntityManager;
+            var marked = Marked(from, ordinaryOnly, 21);
+            var sentinel = to.CreateEntity(typeof(CloneProbe));
+            to.SetComponentData(sentinel, new CloneProbe { Value = 91 });
+            using var input = new NativeArray<Entity>(new[] { marked }, Allocator.Temp);
+            using var output = new NativeArray<Entity>(new[] { sentinel }, Allocator.Temp);
+            var sourceBefore = Rows(from);
+            var destinationBefore = Rows(to);
+
+            Reject(() => to.CopyEntitiesFrom(from, input, output));
+
+            SameRows(from, sourceBefore);
+            SameRows(to, destinationBefore);
+            Assert.AreEqual(sentinel, output[0]);
+            Assert.AreEqual(91, to.GetComponentData<CloneProbe>(sentinel).Value);
+            CheckMarked(from, marked, ordinaryOnly, 21);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LinkedInstantiateRejectsLaterMarkedMemberBeforeCloningEarlierMembers(bool callerOutput)
+        {
+            using var world = new World("Rejected linked clone");
+            var manager = world.EntityManager;
+            var root = manager.CreateEntity(typeof(LinkedEntityGroup), typeof(CloneProbe));
+            manager.SetComponentData(root, new CloneProbe { Value = 31 });
+            var live = CleanupOnly(manager, 32);
+            var marked = Marked(manager, false, 33);
+            var group = manager.GetBuffer<LinkedEntityGroup>(root);
+            group.Add(new LinkedEntityGroup { Value = root });
+            group.Add(new LinkedEntityGroup { Value = live });
+            group.Add(new LinkedEntityGroup { Value = marked });
+            using var output = new NativeArray<Entity>(new[] { root, live }, Allocator.Temp);
+            var before = Rows(manager);
+
+            if (callerOutput) Reject(() => manager.Instantiate(root, output));
+            else Reject(() => manager.Instantiate(root));
+
+            SameRows(manager, before);
+            Assert.AreEqual(root, output[0]);
+            Assert.AreEqual(live, output[1]);
+            Assert.AreEqual(31, manager.GetComponentData<CloneProbe>(root).Value);
+            var restoredGroup = manager.GetBuffer<LinkedEntityGroup>(root, true);
+            Assert.AreEqual(3, restoredGroup.Length);
+            Assert.AreEqual(root, restoredGroup[0].Value);
+            Assert.AreEqual(live, restoredGroup[1].Value);
+            Assert.AreEqual(marked, restoredGroup[2].Value);
+            CheckCleanupOnly(manager, live, 32);
+            CheckMarked(manager, marked, false, 33);
+        }
+
+        [Test]
+        public void MultiSourceCopyRejectsLaterMarkedSourceBeforeCopyingEarlierSources()
+        {
+            using var source = new World("Rejected copy batch source");
+            using var destination = new World("Rejected copy batch destination");
+            var from = source.EntityManager;
+            var to = destination.EntityManager;
+            var live = CleanupOnly(from, 41);
+            var marked = Marked(from, true, 42);
+            var first = to.CreateEntity(typeof(CloneProbe));
+            var second = to.CreateEntity(typeof(CloneProbe));
+            to.SetComponentData(first, new CloneProbe { Value = 81 });
+            to.SetComponentData(second, new CloneProbe { Value = 82 });
+            using var input = new NativeArray<Entity>(new[] { live, marked }, Allocator.Temp);
+            using var output = new NativeArray<Entity>(new[] { first, second }, Allocator.Temp);
+            var sourceBefore = Rows(from);
+            var destinationBefore = Rows(to);
+
+            Reject(() => to.CopyEntitiesFrom(from, input, output));
+
+            SameRows(from, sourceBefore);
+            SameRows(to, destinationBefore);
+            Assert.AreEqual(first, output[0]);
+            Assert.AreEqual(second, output[1]);
+            Assert.AreEqual(81, to.GetComponentData<CloneProbe>(first).Value);
+            Assert.AreEqual(82, to.GetComponentData<CloneProbe>(second).Value);
+            CheckCleanupOnly(from, live, 41);
+            CheckMarked(from, marked, true, 42);
+        }
+
+        [Test]
+        public void LiveCleanupOnlySourceCanStillBeInstantiatedAndCopied()
+        {
+            using var source = new World("Live cleanup clone source");
+            using var destination = new World("Live cleanup clone destination");
+            var from = source.EntityManager;
+            var to = destination.EntityManager;
+            var live = CleanupOnly(from, 51);
+            var marked = Marked(from, false, 52);
+            var peer = CleanupOnly(from, 53);
+            var before = Rows(from);
+
+            var instance = from.Instantiate(live);
+            Assert.IsTrue(from.Exists(instance));
+            Assert.AreNotEqual(live, instance);
+            Assert.AreEqual(before.Length + 1, Rows(from).Length);
+            Assert.IsFalse(from.HasBuffer<TlPickedRun>(instance));
+            CheckCleanupOnly(from, live, 51);
+            CheckMarked(from, marked, false, 52);
+            CheckCleanupOnly(from, peer, 53);
+
+            var sentinel = to.CreateEntity(typeof(CloneProbe));
+            to.SetComponentData(sentinel, new CloneProbe { Value = 61 });
+            using var input = new NativeArray<Entity>(new[] { live, peer }, Allocator.Temp);
+            using var output = new NativeArray<Entity>(new[] { sentinel, sentinel }, Allocator.Temp);
+            var sourceBefore = Rows(from);
+            var destinationBefore = Rows(to);
+            to.CopyEntitiesFrom(from, input, output);
+
+            var copy = output[0];
+            var copyPeer = output[1];
+            SameRows(from, sourceBefore);
+            Assert.IsTrue(to.Exists(copy));
+            Assert.IsTrue(to.Exists(copyPeer));
+            Assert.AreNotEqual(sentinel, copy);
+            Assert.AreNotEqual(sentinel, copyPeer);
+            Assert.AreNotEqual(copy, copyPeer);
+            Assert.AreEqual(destinationBefore.Length + 2, Rows(to).Length);
+            Assert.AreEqual(61, to.GetComponentData<CloneProbe>(sentinel).Value);
+            CheckCleanupOnly(from, live, 51);
+            CheckMarked(from, marked, false, 52);
+            CheckCleanupOnly(from, peer, 53);
+
+            foreach (var made in new[] { copy, copyPeer })
+            {
+                Assert.IsTrue(to.AddComponentData(made, new CloneProbe { Value = 62 }));
+                to.RemoveComponent<TlPickedRun>(made);
+                Assert.IsTrue(to.RemoveComponent<CloneProbe>(made));
+                Assert.IsTrue(to.Exists(made), "A clone of a live source must not inherit a destroyed marker");
+            }
+        }
+
+        [Test]
+        public void LinkedLiveGroupCanStillInstantiateBesideUnrelatedResidue()
+        {
+            using var world = new World("Live linked clone beside residue");
+            var manager = world.EntityManager;
+            var marked = Marked(manager, true, 71);
+            var root = manager.CreateEntity(typeof(LinkedEntityGroup), typeof(CloneProbe));
+            manager.SetComponentData(root, new CloneProbe { Value = 72 });
+            var live = CleanupOnly(manager, 73);
+            var original = manager.GetBuffer<LinkedEntityGroup>(root);
+            original.Add(new LinkedEntityGroup { Value = root });
+            original.Add(new LinkedEntityGroup { Value = live });
+            var before = Rows(manager);
+
+            var instance = manager.Instantiate(root);
+
+            Assert.IsTrue(manager.Exists(instance));
+            Assert.AreNotEqual(root, instance);
+            Assert.AreEqual(before.Length + 2, Rows(manager).Length);
+            Assert.AreEqual(72, manager.GetComponentData<CloneProbe>(instance).Value);
+            var cloned = manager.GetBuffer<LinkedEntityGroup>(instance, true);
+            Assert.AreEqual(2, cloned.Length);
+            Assert.AreEqual(instance, cloned[0].Value);
+            var child = cloned[1].Value;
+            Assert.IsTrue(manager.Exists(child));
+            Assert.AreNotEqual(live, child);
+            Assert.AreNotEqual(instance, child);
+            Assert.AreNotEqual(marked, child);
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(child));
+            var originalAfter = manager.GetBuffer<LinkedEntityGroup>(root, true);
+            Assert.AreEqual(2, originalAfter.Length);
+            Assert.AreEqual(root, originalAfter[0].Value);
+            Assert.AreEqual(live, originalAfter[1].Value);
+            CheckCleanupOnly(manager, live, 73);
+            CheckMarked(manager, marked, true, 71);
+        }
+    }
+#endif
