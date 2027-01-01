@@ -61,7 +61,7 @@ namespace Tl.Unity
             if (maxBytes < 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
             var entity = manager.CreateEntity();
             manager.AddComponentData(entity, new TlRewind { Ticks = rewindTicks, MaxBytes = maxBytes });
-            return RewindRun.Open(manager, entity);
+            return RewindRun.Open(manager, entity, true);
         }
 
         public TlRewindBuffer Keep<T>() where T : unmanaged
