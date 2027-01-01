@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using GoesBackSample;
 using NUnit.Framework;
 using Tl;
@@ -134,6 +135,69 @@ namespace GoesBackTests
 
         [GoesBack(typeof(BeepWithMaximumClip), typeof(TimelineEvent<Beep>))]
         static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3, RequiresCue = true, SeededCue = 1 });
+
+        [Test]
+        public void AmbiguousProofLabelsRefuseBothNativeReflectionOrders()
+        {
+            const string label = "BeepClip in Samples.Replays";
+            const string ordinary = "BeepClip in Solo.Replays";
+            const string recorded = label + " [recorded]";
+            var ordinaryCases = GoesBack.Cases(Here).ToArray();
+            var observed = new List<string>();
+            foreach (var reverse in new[] { false, true })
+            {
+                var assembly = AssemblyBuilder.DefineDynamicAssembly(
+                    new AssemblyName("Tl959UnityProof_" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run);
+                var module = assembly.DefineDynamicModule("Proofs");
+                var first = reverse ? "Bad" : "Good";
+                var second = reverse ? "Good" : "Bad";
+                AddSample(module, first + ".Samples", first, GoesBackMode.Directional);
+                AddSample(module, second + ".Samples", second, GoesBackMode.Directional);
+                AddSample(module, "Control.Solo", "ordinary", GoesBackMode.Directional);
+                AddSample(module, "Recorded.Samples", "recorded", GoesBackMode.Recorded);
+
+                var methods = GoesBack.Samples(assembly);
+                Assert.AreEqual(4, methods.Count);
+                var collisions = methods.Where(method => method.DeclaringType.Namespace == "Good" ||
+                    method.DeclaringType.Namespace == "Bad").ToArray();
+                Assert.AreEqual(2, collisions.Length);
+                CollectionAssert.AreEquivalent(new[] { "Good", "Bad" },
+                    collisions.Select(method => method.DeclaringType.Namespace));
+                observed.Add(collisions[0].DeclaringType.Namespace);
+                foreach (var method in collisions)
+                    Assert.AreEqual(method.DeclaringType.Namespace,
+                        Assert.Throws<ApplicationException>(() => GoesBack.Check(method)).Message);
+
+                TestContext.WriteLine("TL959_NATIVE_REFLECTION " + string.Join(" | ",
+                    collisions.Select(method => method.DeclaringType.FullName)));
+                Assert.Throws<InvalidOperationException>(() => GoesBack.Prove(assembly, label));
+                var cases = GoesBack.Cases(assembly);
+                Assert.AreEqual("every clip has a proof", cases[0]);
+                CollectionAssert.AreEquivalent(new[] { "every clip has a proof", label, ordinary, recorded }, cases);
+                Assert.AreEqual("ordinary", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, ordinary)).Message);
+                Assert.AreEqual("recorded", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, recorded)).Message);
+            }
+            CollectionAssert.AreEquivalent(new[] { "Good", "Bad" }, observed);
+            CollectionAssert.AreEqual(ordinaryCases, GoesBack.Cases(Here));
+            TestContext.WriteLine("TL959_NATIVE_REFLECTION_BOTH_REJECTED");
+
+            static void AddSample(ModuleBuilder module, string name, string sentinel, GoesBackMode mode)
+            {
+                var type = module.DefineType(name, TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed);
+                var method = type.DefineMethod("Replays", MethodAttributes.Private | MethodAttributes.Static,
+                    typeof(void), new[] { typeof(Stage) });
+                var attribute = typeof(GoesBackAttribute);
+                method.SetCustomAttribute(new CustomAttributeBuilder(
+                    attribute.GetConstructor(new[] { typeof(Type), typeof(Type), typeof(Type[]) }),
+                    new object[] { typeof(BeepClip), typeof(TimelineEvent<Beep>), Type.EmptyTypes },
+                    new[] { attribute.GetProperty(nameof(GoesBackAttribute.Mode)) }, new object[] { mode }));
+                var code = method.GetILGenerator();
+                code.Emit(OpCodes.Ldstr, sentinel);
+                code.Emit(OpCodes.Newobj, typeof(ApplicationException).GetConstructor(new[] { typeof(string) }));
+                code.Emit(OpCodes.Throw);
+                type.CreateType();
+            }
+        }
 
         [Test]
         public void AnEventOnlyClipHasAProof()
