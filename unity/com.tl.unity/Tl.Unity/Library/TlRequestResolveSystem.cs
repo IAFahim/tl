@@ -179,8 +179,8 @@ namespace Tl.Unity
             var set = manager.GetBuffer<TlTimelineSet>(owner, true);
             var timeline = pick.Set < set.Length ? set[pick.Set].Id : (ushort)0;
             if (timeline == 0 || pick.Found == Entity.Null || !manager.Exists(pick.Found)) return;
-            reservations.Consider(ref state, routed);
-            var preferred = math.max(1u, math.hash(new uint4((uint)owner.Index, (uint)owner.Version, (uint)index, request.InstanceKey)));
+            var preferred = Preferred(owner, index, request.InstanceKey);
+            reservations.Consider(ref state, routed, pick.Found, preferred);
             var key = FreeKey(ref state, manager, routed, ref reservations, pick.Found, preferred);
             if (key == 0) return;
             var added = new TlPickedRun { Actor = pick.Found, Pick = index, Timeline = timeline, OwnerKey = request.InstanceKey, Key = key };
@@ -195,6 +195,9 @@ namespace Tl.Unity
             }
             Ask(manager, pick.Found, TimelineRequest.Start(-1, timeline, request.At, key));
         }
+
+        static uint Preferred(Entity owner, int index, uint key) =>
+            math.max(1u, math.hash(new uint4((uint)owner.Index, (uint)owner.Version, (uint)index, key)));
 
         static uint AdvanceKey(uint first, uint offset)
         {
@@ -222,6 +225,11 @@ namespace Tl.Unity
                 if (manager.HasBuffer<TimelineRequest>(actor))
                     foreach (var pending in manager.GetBuffer<TimelineRequest>(actor, true))
                         busy = Occupy(busy, first, pending.InstanceKey);
+                if (reservations.IncomingOnly)
+                {
+                    if ((busy & 1ul) == 0 && reservations.IncomingFree(actor, first)) return first;
+                    reservations.PromoteFull(ref state, routed);
+                }
                 if (busy != ulong.MaxValue)
                 {
                     if (reservations.Indexed)
@@ -269,6 +277,8 @@ namespace Tl.Unity
         const int IndexAfterStarts = 8;
         const int MinIndexedOwners = 32;
         const int MaxIndexedKeys = 16384;
+        const int MaxIncomingKeys = 32;
+        const int MaxIncomingOwners = 1024;
 
         struct RouteKey : System.IEquatable<RouteKey>
         {
@@ -294,7 +304,7 @@ namespace Tl.Unity
             NativeArray<ulong> _result;
             FixedList128Bytes<RouteKey> _small;
             int _starts, _knownRuns;
-            bool _attempted, _countObserved, _smallIndexed;
+            bool _attempted, _countObserved, _smallIndexed, _incomingOnly;
             public NativeArray<Entity> AskingOwners;
             public BufferTypeHandle<TlPickedRun> RunsHandle;
             public BufferLookup<TimelineRequest> AskingRequests;
@@ -302,6 +312,7 @@ namespace Tl.Unity
             public int NextOwner;
             public bool Indexed => _counts.IsCreated;
             public bool SmallIndexed => _smallIndexed;
+            public bool IncomingOnly => _incomingOnly;
             public bool PendingCoversRoutes => _knownRuns == CoveredByPending;
             bool CanReuseCount => AskingOwners.Length >= MinIndexedOwners;
             public bool WantsRunCount => CanReuseCount && !_attempted && !_countObserved;
@@ -370,7 +381,7 @@ namespace Tl.Unity
                 return _result;
             }
 
-            public void Consider(ref SystemState state, EntityQuery routed)
+            public void Consider(ref SystemState state, EntityQuery routed, Entity actor, uint first)
             {
                 if (_attempted) return;
                 var starts = ++_starts;
@@ -380,19 +391,88 @@ namespace Tl.Unity
                 if (owners < MinIndexedOwners) return;
                 var result = Result(0);
                 var count = _countObserved ? _knownRuns : -1;
-                if (count < 0)
-                {
-                    var countJob = new CountRouted { Runs = RefreshRuns(ref state), Result = result };
-                    countJob.RunByRef(routed);
-                    count = (int)result[0];
-                }
+                if (count < 0) count = CountRoutedRows(ref state, routed, result);
                 if (count == 0) { _knownRuns = CoveredByPending; return; }
                 if (count >= MaxIndexedKeys) return;
+                if (count > MaxIncomingKeys && count < MaxIndexedKeys - MaxIncomingKeys &&
+                    TryIncoming(ref state, routed, actor, first)) return;
+                BuildIndex(ref state, routed, count, result);
+            }
+
+            int CountRoutedRows(ref SystemState state, EntityQuery routed, NativeArray<ulong> result)
+            {
+                var scan = new CountRouted { Runs = RefreshRuns(ref state), Result = result };
+                scan.RunByRef(routed);
+                return (int)result[0];
+            }
+
+            void BuildIndex(ref SystemState state, EntityQuery routed, int count, NativeArray<ulong> result)
+            {
                 _counts = new NativeHashMap<RouteKey, int>(count, Allocator.TempJob);
                 result[0] = 0;
                 var fill = new FillRouted { Runs = RefreshRuns(ref state), Counts = _counts, Budget = count, Result = result };
                 fill.RunByRef(routed);
                 if (result[0] == ulong.MaxValue) DisposeIndex();
+            }
+
+            public bool IncomingFree(Entity actor, uint first) =>
+                _counts.TryGetValue(new RouteKey(actor, first), out var count) && count == 0;
+
+            public void PromoteFull(ref SystemState state, EntityQuery routed)
+            {
+                _incomingOnly = false;
+                DisposeIndex();
+                var result = Result(0);
+                var count = CountRoutedRows(ref state, routed, result);
+                if (count == 0) { _knownRuns = CoveredByPending; return; }
+                if (count < MaxIndexedKeys) BuildIndex(ref state, routed, count, result);
+            }
+
+            static bool AddInterest(ref FixedList512Bytes<RouteKey> keys, RouteKey key)
+            {
+                for (var i = 0; i < keys.Length; i++)
+                    if (keys.ElementAt(i).Equals(key)) return true;
+                if (keys.Length >= MaxIncomingKeys || keys.Length == keys.Capacity) return false;
+                keys.Add(key);
+                return true;
+            }
+
+            bool TryIncoming(ref SystemState state, EntityQuery routed, Entity actor, uint first)
+            {
+                if (AskingOwners.Length - NextOwner > MaxIncomingOwners) return false;
+                var manager = state.EntityManager;
+                var current = AskingOwners[NextOwner - 1];
+                if (manager.GetBuffer<TimelineRequest>(current, true).Length != 1 ||
+                    manager.GetBuffer<TlPickedActor>(current, true).Length != 1) return false;
+                FixedList512Bytes<RouteKey> keys = default;
+                if (!AddInterest(ref keys, new RouteKey(actor, first))) return false;
+                AskingRequests.Update(ref state);
+                for (var i = NextOwner; i < AskingOwners.Length; i++)
+                {
+                    var owner = AskingOwners[i];
+                    if (!AskingRequests.TryGetBuffer(owner, out var pending)) return false;
+                    if (pending.Length == 0) continue;
+                    if (pending.Length != 1) return false;
+                    var request = pending[0];
+                    if (request.Op != global::Tl.RequestOp.Start) continue;
+                    if (!manager.HasBuffer<TlPickedActor>(owner)) return false;
+                    var picks = manager.GetBuffer<TlPickedActor>(owner, true);
+                    if (picks.Length != 1) return false;
+                    var pick = picks[0];
+                    if (pick.Found == Entity.Null) continue;
+                    if (!AddInterest(ref keys, new RouteKey(pick.Found, Preferred(owner, 0, request.InstanceKey)))) return false;
+                }
+                _counts = new NativeHashMap<RouteKey, int>(keys.Length, Allocator.TempJob);
+                for (var i = 0; i < keys.Length; i++)
+                    if (!_counts.TryAdd(keys.ElementAt(i), 0))
+                    {
+                        DisposeIndex();
+                        return false;
+                    }
+                var scan = new CountInterested { Runs = RefreshRuns(ref state), Counts = _counts };
+                scan.RunByRef(routed);
+                _incomingOnly = true;
+                return true;
             }
 
             bool LikelyBatch(ref SystemState state)
@@ -488,6 +568,26 @@ namespace Tl.Unity
                     count += length;
                 }
                 Result[0] = (ulong)count;
+            }
+        }
+
+        [BurstCompile]
+        struct CountInterested : IJobChunk
+        {
+            [ReadOnly] public BufferTypeHandle<TlPickedRun> Runs;
+            public NativeHashMap<RouteKey, int> Counts;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                var buffers = chunk.GetBufferAccessor(ref Runs);
+                var rows = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
+                while (rows.NextEntityIndex(out var row))
+                    foreach (var run in buffers[row])
+                    {
+                        if (run.Key == 0) continue;
+                        var key = new RouteKey(run.Actor, run.Key);
+                        if (Counts.TryGetValue(key, out var count)) Counts[key] = count + 1;
+                    }
             }
         }
 
