@@ -18,6 +18,7 @@ internal unsafe interface IPackHost
     MotionHistory HistoryOf(int row, int slot);
     void SetHistory(int row, int slot, in MotionHistory history);
     bool Runs(int row, int slot, int by);
+    void Count(int row);
     void ClearSlot(int row, int slot);
     bool Phases { get; }
     void Turn(int row);
@@ -601,6 +602,7 @@ internal unsafe struct KindBlocks
         Sides[entity >> 6].Fixed &= ~bit;
         host.SlotsOf(entity, out var count);
         c->Load -= (ushort)count;
+        host.Count(entity);
     }
 
     internal int Crossed<THost>(THost host, int entity, KindCrossing* into, out bool cold) where THost : struct, IPackHost

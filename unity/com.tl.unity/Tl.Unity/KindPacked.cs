@@ -42,6 +42,7 @@ namespace Tl.Unity
         public global::Tl.MotionHistory HistoryOf(int row, int slot) => Cursor->HistoryOf(row - First, slot);
         public void SetHistory(int row, int slot, in global::Tl.MotionHistory history) => Cursor->SetHistory(row - First, slot, history);
         public bool Runs(int row, int slot, int by) => false;
+        public void Count(int row) { }
         public void ClearSlot(int row, int slot) => Cursor->ClearSlot(row - First, slot);
 
         public void Turn(int row)

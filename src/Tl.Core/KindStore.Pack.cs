@@ -419,6 +419,12 @@ public sealed unsafe partial class KindStore
             return store._players.Runs(row, slot, by);
         }
 
+        public void Count(int row)
+        {
+            using var held = store.Hold();
+            store._players.Count(row);
+        }
+
         public void ClearSlot(int row, int slot)
         {
             using var held = store.Hold();
