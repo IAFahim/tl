@@ -169,7 +169,12 @@ public sealed unsafe partial class KindStore
         int words = _players.PlayingWords, stride = _b.Pack != null && _b.Pack->Wide ? 256 : 128;
         var serial = m.Of(_b.Packed == null ? 0 : _b.Pack->Serial);
         if (serial == 0) return;
-        if (!m.Saving && (_b.Packed == null || _b.Pack->Serial != serial)) return;
+        if (!m.Saving && (_b.Packed == null || _b.Pack->Serial != serial))
+        {
+            if (m.Installing)
+                for (var row = 0; row < _players.EntityCapacity; row++) _players.Count(row);
+            return;
+        }
         var clock = m.Of(_b.Pack->Clock);
         var turns = m.Of((_b.Pack->Backward ? 1 : 0) | (_b.Turned == _b.Step + 1 ? 2 : 0));
         if (m.Installing)
@@ -417,6 +422,12 @@ public sealed unsafe partial class KindStore
         {
             using var held = store.Hold();
             return store._players.Runs(row, slot, by);
+        }
+
+        public void Count(int row)
+        {
+            using var held = store.Hold();
+            store._players.Count(row);
         }
 
         public void ClearSlot(int row, int slot)

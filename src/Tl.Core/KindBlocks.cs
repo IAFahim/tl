@@ -18,6 +18,7 @@ internal unsafe interface IPackHost
     MotionHistory HistoryOf(int row, int slot);
     void SetHistory(int row, int slot, in MotionHistory history);
     bool Runs(int row, int slot, int by);
+    void Count(int row);
     void ClearSlot(int row, int slot);
     bool Phases { get; }
     void Turn(int row);
@@ -563,6 +564,7 @@ internal unsafe struct KindBlocks
     [MethodImpl(Inline)]
     internal void Leave<THost>(THost host, int entity) where THost : struct, IPackHost
     {
+        host.Count(entity);
         var c = Chunks + (entity >> 6);
         var bit = 1ul << entity;
         Packed[entity >> 6] &= ~bit;
