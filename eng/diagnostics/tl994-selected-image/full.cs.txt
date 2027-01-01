@@ -1,0 +1,52 @@
+        [Test]
+        public void CompanionOwnerSelectionDoesNotCaptureARouteOnlyOwner()
+        {
+            var owner = _entities.CreateEntity(typeof(TimelineRequest), typeof(TlPickedActor),
+                typeof(TlTimelineSet), typeof(TlPickedRun));
+            _entities.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Loop });
+            _entities.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = _row, Slot = 0, Set = 0 });
+            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
+            _entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(-1, Loop, 0, 17));
+            var pick = _world.CreateSystem<TlPickRequestSystem>();
+            pick.Update(_world.Unmanaged);
+            _entities.CompleteAllTrackedJobs();
+            _entities.GetBuffer<TimelineRequest>(owner).Clear();
+
+            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
+            var routes = _entities.GetBuffer<TlPickedRun>(owner, true);
+            Assert.AreEqual(1, routes.Length);
+            var route = routes[0];
+            Assert.AreEqual(_row, route.Actor);
+            Assert.AreEqual(17u, route.OwnerKey);
+            Assert.AreEqual(Loop, route.Timeline);
+            Assert.AreNotEqual(0u, route.Key);
+            var requests = _entities.GetBuffer<TimelineRequest>(_row, true);
+            Assert.AreEqual(1, requests.Length);
+            Assert.AreEqual(global::Tl.RequestOp.Start, requests[0].Op);
+            Assert.AreEqual(route.Key, requests[0].InstanceKey);
+            Assert.AreEqual(Loop, requests[0].Timeline);
+
+            var selected = new TimelineCompanionOwners(_entities, new[] { owner, _row });
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            _entities.GetBuffer<TlPickedRun>(owner).Clear();
+            var changedSlots = _entities.GetBuffer<Playback>(_row);
+            changedSlots[0] = new Playback { Timeline = Loop, Tick = 21 };
+            _entities.GetBuffer<TimelineRequest>(_row).Clear();
+            Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, selected));
+
+            var slots = _entities.GetBuffer<Playback>(_row, true);
+            Assert.AreEqual(1, slots.Length);
+            Assert.AreEqual(Loop, slots[0].Timeline);
+            Assert.AreEqual(13, slots[0].Tick);
+            requests = _entities.GetBuffer<TimelineRequest>(_row, true);
+            Assert.AreEqual(1, requests.Length);
+            Assert.AreEqual(global::Tl.RequestOp.Start, requests[0].Op);
+            Assert.AreEqual(route.Key, requests[0].InstanceKey);
+            Assert.AreEqual(Loop, requests[0].Timeline);
+            Assert.IsTrue(_entities.Exists(owner));
+            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
+            Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(owner));
+            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length,
+                "Owner selection alone is not a route-owner capture schema.");
+        }
+

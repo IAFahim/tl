@@ -1,0 +1,154 @@
+name: TL 994 selected-owner snapshot experiment
+
+on:
+  push:
+    branches: [ci/994-selected-image-cdd4]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  standin-routes:
+    if: >-
+      ${{ github.repository == 'IAFahim/tl' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/ci/994-selected-image-cdd4' &&
+          github.event.created == true && github.event.deleted == false &&
+          github.event.forced == false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read first-push helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: helper
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Require exact scope and first-push parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'b8db88d8a80ee13c3deeb035a3b2988278a7f84f92aeacba514e7beaaf20646a' 'helper/eng/diagnostics/tl994-selected-image/prepare-and-judge.py' | sha256sum --strict --check -
+          python3 -I -B helper/eng/diagnostics/tl994-selected-image/prepare-and-judge.py guard
+
+      - name: Checkout exact TL main for test-only overlay
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: cdd4dce71857eed9362b0d32e84a260612e139ce
+          path: candidate
+          submodules: true
+          persist-credentials: false
+
+      - name: Create fresh isolated SDK location
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/tl994-selected-image-cdd4-sdk"
+          mkdir "$dir"
+          printf 'DOTNET_INSTALL_DIR=%s\nDOTNET_ROOT_X64=%s\n' "$dir" "$dir" >> "$GITHUB_ENV"
+
+      - name: Install only exact SDK 10.0.405 in isolated location
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/tl994-selected-image-cdd4-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+
+      - name: Prepare fresh owned receipts and public package cache
+        id: owned
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/tl994-selected-image-cdd4-receipts" "$RUNNER_TEMP/tl994-selected-image-cdd4-packages"
+          printf 'receipt_owned=true\n' >> "$GITHUB_OUTPUT"
+          printf 'NUGET_PACKAGES=%s\n' "$RUNNER_TEMP/tl994-selected-image-cdd4-packages" >> "$GITHUB_ENV"
+
+      - name: Record actual SDK carrier before source admission guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/tl994-selected-image-cdd4-receipts"
+          test ! -e "$receipt/sdk-info.log"
+          test ! -L "$receipt/sdk-info.log"
+          test ! -e "$receipt/sdk-info.exit"
+          test ! -L "$receipt/sdk-info.exit"
+          if (
+            cd "$GITHUB_WORKSPACE/candidate" || exit 1
+            printf 'DOTNET_INSTALL_DIR=%s\nDOTNET_ROOT=%s\nDOTNET_ROOT_X64=%s\n' "${DOTNET_INSTALL_DIR:-}" "${DOTNET_ROOT:-}" "${DOTNET_ROOT_X64:-}"
+            dotnet_path="$(command -v dotnet || true)"
+            printf 'dotnet command=%s\n' "$dotnet_path"
+            if [ -n "$dotnet_path" ]; then printf 'dotnet resolved=%s\n' "$(readlink -f "$dotnet_path")"; fi
+            failed=0
+            for arg in --version --list-sdks --list-runtimes --info; do
+              printf '\n$ dotnet %s\n' "$arg"
+              if dotnet "$arg"; then n=0; else n=$?; failed=1; fi
+              printf 'dotnet %s exit=%s\n' "$arg" "$n"
+            done
+            exit "$failed"
+          ) > "$receipt/sdk-info.log" 2>&1; then
+            rc=0
+          else
+            rc=$?
+          fi
+          printf '%s\n' "$rc" > "$receipt/sdk-info.exit"
+          cat "$receipt/sdk-info.log"
+          test "$rc" -eq 0
+
+      - name: Insert the pinned control and selected-owner experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B helper/eng/diagnostics/tl994-selected-image/prepare-and-judge.py prepare
+
+      - name: Run the focused StandIn cases with leak checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/tl994-selected-image-cdd4-receipts"
+          judge="$GITHUB_WORKSPACE/helper/eng/diagnostics/tl994-selected-image/prepare-and-judge.py"
+          run() {
+            local arm="$1" name="$2" rc
+            shift 2
+            test ! -e "$receipt/$name.log" || return 1
+            test ! -L "$receipt/$name.log" || return 1
+            test ! -e "$receipt/$name.exit" || return 1
+            test ! -L "$receipt/$name.exit" || return 1
+            if (cd "$GITHUB_WORKSPACE/$arm" && "$@") > "$receipt/$name.log" 2>&1; then
+              rc=0
+            else
+              rc=$?
+            fi
+            printf '%s\n' "$rc" > "$receipt/$name.exit"
+            cat "$receipt/$name.log"
+            test "$rc" -eq 0
+          }
+          run candidate publish bash eng/unity/standin/src/publish.sh
+          run candidate focused env STANDIN_LEAKS=1 STANDIN_TARGETS=Tl.Unity.Tests bash eng/unity/standin/run.sh unity '/^Tl\.Unity\.Tests\.TimelineSnapshotTests\.(CompanionOwnerSelectionDoesNotCaptureARouteOnlyOwner$|PrivateRouteOnlyImage)/' -v
+          python3 -I -B "$judge" finish
+
+      - name: Retain owned raw StandIn receipts
+        if: always() && steps.owned.outputs.receipt_owned == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl994-image-standin-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/START.json
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/TERMINAL.json
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/sdk-info.log
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/sdk-info.exit
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/publish.log
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/publish.exit
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/focused.log
+            ${{ runner.temp }}/tl994-selected-image-cdd4-receipts/focused.exit
+          if-no-files-found: error
+          retention-days: 7

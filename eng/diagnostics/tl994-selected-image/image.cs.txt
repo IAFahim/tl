@@ -1,0 +1,366 @@
+        sealed class RouteOnlyOwnerImage : IDisposable
+        {
+            const EntityQueryOptions Every = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab;
+            readonly World world;
+            readonly Entity owner;
+            readonly bool present;
+            readonly TlPickedActor[] picks;
+            readonly ushort[] sets;
+            readonly TlPickedRun[] runs;
+            readonly Entity[] playbacks;
+            readonly int pickOrder, setOrder, runOrder;
+            TimelineSnapshotter snapshotter;
+            TimelineSnapshot image;
+            bool disposed;
+
+            RouteOnlyOwnerImage(EntityManager manager, Entity owner)
+            {
+                world = manager.World;
+                this.owner = owner;
+                present = manager.HasBuffer<TlPickedRun>(owner);
+                picks = manager.GetBuffer<TlPickedActor>(owner, true).AsNativeArray().ToArray();
+                var rows = manager.GetBuffer<TlTimelineSet>(owner, true);
+                sets = new ushort[rows.Length];
+                for (var i = 0; i < sets.Length; i++) sets[i] = rows[i].Id;
+                runs = present ? manager.GetBuffer<TlPickedRun>(owner, true).AsNativeArray().ToArray()
+                    : Array.Empty<TlPickedRun>();
+                using var query = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(Every).Build(manager);
+                using var entities = query.ToEntityArray(Allocator.Temp);
+                playbacks = entities.ToArray();
+                pickOrder = manager.GetComponentOrderVersion<TlPickedActor>();
+                setOrder = manager.GetComponentOrderVersion<TlTimelineSet>();
+                runOrder = manager.GetComponentOrderVersion<TlPickedRun>();
+            }
+
+            static bool Role(EntityManager manager, Entity entity)
+                => manager.Exists(entity) && !manager.HasComponent<TlDestroyed>(entity)
+                    && !manager.HasBuffer<Playback>(entity)
+                    && !manager.HasComponent<Disabled>(entity) && !manager.HasComponent<Prefab>(entity)
+                    && manager.HasBuffer<TlPickedActor>(entity) && manager.HasBuffer<TlTimelineSet>(entity)
+                    && manager.HasBuffer<TimelineRequest>(entity)
+                    && manager.GetBuffer<TimelineRequest>(entity, true).Length == 0;
+
+            bool Route(EntityManager manager, TlPickedRun run)
+            {
+                if (run.Actor == owner || !manager.Exists(run.Actor) || Array.IndexOf(playbacks, run.Actor) < 0
+                    || !manager.HasBuffer<Playback>(run.Actor) || !manager.HasBuffer<TimelineRequest>(run.Actor)
+                    || manager.HasComponent<Disabled>(run.Actor) || manager.HasComponent<Prefab>(run.Actor)
+                    || (uint)run.Pick >= (uint)picks.Length || run.Key == 0 || run.Timeline == 0)
+                    return false;
+                var pick = picks[run.Pick];
+                return pick.Found == run.Actor && (uint)pick.Set < (uint)sets.Length && sets[pick.Set] == run.Timeline;
+            }
+
+            bool Eligible(EntityManager manager)
+            {
+                if (!Role(manager, owner) || manager.HasBuffer<TlPickedRun>(owner) != present
+                    || manager.GetComponentOrderVersion<TlPickedActor>() != pickOrder
+                    || manager.GetComponentOrderVersion<TlTimelineSet>() != setOrder
+                    || manager.GetComponentOrderVersion<TlPickedRun>() != runOrder)
+                    return false;
+
+                var known = manager.GetBuffer<TlPickedActor>(owner, true);
+                var table = manager.GetBuffer<TlTimelineSet>(owner, true);
+                if (known.Length != picks.Length || table.Length != sets.Length) return false;
+                for (var i = 0; i < table.Length; i++)
+                    if (table[i].Blob.IsCreated || table[i].Id != sets[i]) return false;
+                for (var i = 0; i < known.Length; i++)
+                {
+                    var a = known[i];
+                    var b = picks[i];
+                    if (a.Who != b.Who || a.Found != b.Found || !(a.Original == default) || !(a.Original == b.Original)
+                        || a.Slot != b.Slot || a.Set != b.Set
+                        || (uint)a.Slot >= (uint)sets.Length || (uint)a.Set >= (uint)sets.Length)
+                        return false;
+                }
+
+                using var query = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(Every).Build(manager);
+                using var entities = query.ToEntityArray(Allocator.Temp);
+                if (entities.Length != playbacks.Length) return false;
+                foreach (var entity in entities)
+                    if (manager.HasComponent<TlDestroyed>(entity) || Array.IndexOf(playbacks, entity) < 0) return false;
+
+                using var owners = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
+                    .WithOptions(Every | EntityQueryOptions.IncludeSystems).Build(manager);
+                using var live = owners.ToEntityArray(Allocator.Temp);
+                foreach (var entity in live)
+                    if (entity != owner && manager.GetBuffer<TlPickedRun>(entity, true).Length != 0) return false;
+                using var asking = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedActor, TimelineRequest>()
+                    .WithOptions(Every | EntityQueryOptions.IncludeSystems).Build(manager);
+                using var pending = asking.ToEntityArray(Allocator.Temp);
+                foreach (var entity in pending)
+                    if (entity != owner && manager.GetBuffer<TimelineRequest>(entity, true).Length != 0) return false;
+                foreach (var run in runs)
+                    if (!Route(manager, run)) return false;
+                if (present)
+                {
+                    var current = manager.GetBuffer<TlPickedRun>(owner, true);
+                    if (current.Capacity < runs.Length) return false;
+                    foreach (var run in current)
+                        if (!Route(manager, run)) return false;
+                }
+                return true;
+            }
+
+            public static RouteOnlyOwnerImage Capture(EntityManager manager, Entity owner)
+            {
+                manager.CompleteAllTrackedJobs();
+                if (!Role(manager, owner)) return null;
+                var result = new RouteOnlyOwnerImage(manager, owner);
+                var captured = false;
+                try
+                {
+                    captured = result.Eligible(manager) && result.snapshotter.Capture(manager, ref result.image);
+                    return captured ? result : null;
+                }
+                finally
+                {
+                    if (!captured) result.Dispose();
+                }
+            }
+
+            public bool Restore(EntityManager manager)
+            {
+                if (disposed || !world.IsCreated || !ReferenceEquals(world, manager.World) || !image.IsCreated) return false;
+                manager.CompleteAllTrackedJobs();
+                if (!Eligible(manager) || !snapshotter.Restore(manager, in image)) return false;
+                if (present)
+                {
+                    var buffer = manager.GetBuffer<TlPickedRun>(owner);
+                    buffer.ResizeUninitialized(runs.Length);
+                    for (var i = 0; i < runs.Length; i++) buffer[i] = runs[i];
+                }
+                return true;
+            }
+
+            public void Dispose()
+            {
+                if (disposed) return;
+                disposed = true;
+                snapshotter.Dispose();
+                image.Dispose();
+            }
+        }
+
+        Entity NewRouteOnlyOwner(bool present)
+        {
+            var owner = _entities.CreateEntity(typeof(TimelineRequest), typeof(TlPickedActor), typeof(TlTimelineSet));
+            if (present) _entities.AddBuffer<TlPickedRun>(owner);
+            _entities.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Loop });
+            _entities.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = _row, Slot = 0, Set = 0 });
+            return owner;
+        }
+
+        void PrepareRouteTarget()
+        {
+            _entities.RemoveComponent<TlKeepHandovers>(_library);
+            _entities.AddBuffer<PlaybackSideState>(_row);
+            _entities.AddComponentData(_row, new TimelinePlaying());
+            _entities.SetComponentEnabled<TimelinePlaying>(_row, false);
+        }
+
+        bool HasRouteImageLiveKey(uint key)
+        {
+            var slots = _entities.GetBuffer<Playback>(_row, true);
+            foreach (var side in _entities.GetBuffer<PlaybackSideState>(_row, true))
+                if (side.InstanceKey == key && side.Slot < slots.Length
+                    && slots[side.Slot].Timeline == Loop
+                    && (slots[side.Slot].Flags & global::Tl.PlaybackFlags.HasSideState) != 0
+                    && (slots[side.Slot].Flags & global::Tl.PlaybackFlags.Stopping) == 0)
+                    return true;
+            return false;
+        }
+
+        void RouteImageAsk(Entity owner, SystemHandle pick, TimelineRequest request, global::Tl.RequestOp op, uint? expectedKey = null)
+        {
+            _entities.GetBuffer<TimelineRequest>(owner).Add(request);
+            pick.Update(_world.Unmanaged);
+            _entities.CompleteAllTrackedJobs();
+            _entities.GetBuffer<TimelineRequest>(owner).Clear();
+            var forwarded = _entities.GetBuffer<TimelineRequest>(_row, true);
+            Assert.AreEqual(1, forwarded.Length);
+            Assert.AreEqual(op, forwarded[0].Op);
+            if (expectedKey.HasValue) Assert.AreEqual(expectedKey.Value, forwarded[0].InstanceKey);
+            StepOnce();
+        }
+
+        TlPickedRun StartRouteImageOwner(Entity owner, SystemHandle pick)
+        {
+            RouteImageAsk(owner, pick, TimelineRequest.Start(-1, Loop, 0, 17), global::Tl.RequestOp.Start);
+            var buffer = _entities.GetBuffer<TlPickedRun>(owner, true);
+            Assert.AreEqual(1, buffer.Length);
+            var run = buffer[0];
+            Assert.AreEqual(_row, run.Actor);
+            Assert.AreEqual(17u, run.OwnerKey);
+            Assert.AreEqual(Loop, run.Timeline);
+            Assert.AreNotEqual(0u, run.Key);
+            Assert.IsTrue(HasRouteImageLiveKey(run.Key));
+            return run;
+        }
+
+        void StopRouteImageOwner(Entity owner, SystemHandle pick, uint key)
+        {
+            RouteImageAsk(owner, pick, TimelineRequest.StopInstance(-1, 17), global::Tl.RequestOp.StopInstance, key);
+            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length);
+            Assert.IsFalse(HasRouteImageLiveKey(key));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PrivateRouteOnlyImageRestoresLiveRoutesAndKeepsDirectChild(bool empty)
+        {
+            PrepareRouteTarget();
+            var owner = NewRouteOnlyOwner(true);
+            var pick = _world.CreateSystem<TlPickRequestSystem>();
+            var route = StartRouteImageOwner(owner, pick);
+            var direct = route.Key == uint.MaxValue ? 1u : route.Key + 1u;
+            _entities.GetBuffer<TimelineRequest>(_row).Add(TimelineRequest.Start(-1, Loop, 0, direct));
+            StepOnce();
+            Assert.IsTrue(HasRouteImageLiveKey(direct));
+            if (empty) StopRouteImageOwner(owner, pick, route.Key);
+            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
+            Assert.IsNotNull(saved);
+            if (empty) Assert.AreEqual(route.Key, StartRouteImageOwner(owner, pick).Key);
+            else StopRouteImageOwner(owner, pick, route.Key);
+            Assert.IsTrue(HasRouteImageLiveKey(direct));
+            Assert.IsTrue(saved.Restore(_entities));
+            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
+            Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(owner));
+            Assert.IsTrue(HasRouteImageLiveKey(direct));
+            Assert.AreEqual(!empty, HasRouteImageLiveKey(route.Key));
+            var restored = _entities.GetBuffer<TlPickedRun>(owner, true);
+            Assert.AreEqual(empty ? 0 : 1, restored.Length);
+            if (empty) return;
+            var actual = restored[0];
+            Assert.AreEqual(route.Actor, actual.Actor);
+            Assert.AreEqual(route.Pick, actual.Pick);
+            Assert.AreEqual(route.Timeline, actual.Timeline);
+            Assert.AreEqual(route.OwnerKey, actual.OwnerKey);
+            Assert.AreEqual(route.Key, actual.Key);
+            StopRouteImageOwner(owner, pick, route.Key);
+            Assert.IsTrue(HasRouteImageLiveKey(direct));
+        }
+
+        [Test]
+        public void PrivateRouteOnlyImagePreservesAbsentCleanupBuffer()
+        {
+            var owner = NewRouteOnlyOwner(false);
+            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
+            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
+            Assert.IsNotNull(saved);
+            var slots = _entities.GetBuffer<Playback>(_row);
+            slots[0] = new Playback { Timeline = Loop, Tick = 21 };
+            Assert.IsTrue(saved.Restore(_entities));
+            Assert.AreEqual(13, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
+            Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(owner));
+            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
+        }
+
+        [TestCase("added")]
+        [TestCase("removed")]
+        [TestCase("role-aba")]
+        [TestCase("disabled")]
+        [TestCase("pending-owner")]
+        [TestCase("pending-actor")]
+        [TestCase("rebound")]
+        [TestCase("recycled")]
+        [TestCase("foreign")]
+        [TestCase("other-world")]
+        public void PrivateRouteOnlyImageRefusesBeforePlaybackMutation(string change)
+        {
+            var owner = NewRouteOnlyOwner(change != "added");
+            var foreign = change == "foreign" ? NewRouteOnlyOwner(true) : Entity.Null;
+            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
+            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
+            Assert.IsNotNull(saved);
+            var slots = _entities.GetBuffer<Playback>(_row);
+            slots[0] = new Playback { Timeline = Loop, Tick = 21 };
+            var replacement = Entity.Null;
+            switch (change)
+            {
+                case "added":
+                    _entities.AddBuffer<TlPickedRun>(owner);
+                    break;
+                case "removed":
+                    _entities.RemoveComponent<TlPickedRun>(owner);
+                    break;
+                case "role-aba":
+                    _entities.RemoveComponent<TlPickedRun>(owner);
+                    _entities.AddBuffer<TlPickedRun>(owner);
+                    Assert.IsTrue(_entities.Exists(owner));
+                    break;
+                case "disabled":
+                    _entities.AddComponent<Disabled>(owner);
+                    break;
+                case "pending-owner":
+                case "pending-actor":
+                {
+                    var retiring = change == "pending-owner" ? owner : _row;
+                    using (var commands = new EntityCommandBuffer(Allocator.Temp))
+                    {
+                        commands.TlDestroy(retiring);
+                        commands.Playback(_entities);
+                    }
+                    Assert.IsTrue(_entities.Exists(retiring));
+                    Assert.IsTrue(_entities.HasComponent<TlDestroyed>(retiring));
+                    Assert.IsFalse(_entities.HasComponent<Disabled>(retiring));
+                    using var denied = RouteOnlyOwnerImage.Capture(_entities, owner);
+                    Assert.IsNull(denied);
+                    break;
+                }
+                case "rebound":
+                    var picks = _entities.GetBuffer<TlPickedActor>(owner);
+                    var picked = picks[0];
+                    picked.Found = Entity.Null;
+                    picks[0] = picked;
+                    break;
+                case "recycled":
+                    _entities.DestroyEntity(owner);
+                    if (_entities.Exists(owner)) _entities.RemoveComponent<TlPickedRun>(owner);
+                    Assert.IsFalse(_entities.Exists(owner));
+                    replacement = NewRouteOnlyOwner(true);
+                    Assert.AreNotEqual(owner, replacement);
+                    _entities.GetBuffer<TlPickedRun>(replacement).Add(new TlPickedRun { Actor = _row, Timeline = Loop, OwnerKey = 17, Key = 999 });
+                    break;
+                case "foreign":
+                    _entities.GetBuffer<TlPickedRun>(foreign).Add(new TlPickedRun { Actor = _row, Timeline = Loop, OwnerKey = 17, Key = 999 });
+                    break;
+                case "other-world":
+                    using (var other = new World("Other route image world"))
+                    {
+                        var manager = other.EntityManager;
+                        var row = manager.CreateEntity(typeof(Playback), typeof(TimelineRequest));
+                        manager.GetBuffer<Playback>(row).Add(new Playback { Timeline = Loop, Tick = 37 });
+                        Assert.IsFalse(saved.Restore(manager));
+                        Assert.AreEqual(37, manager.GetBuffer<Playback>(row, true)[0].Tick);
+                    }
+                    Assert.AreEqual(21, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
+                    return;
+            }
+
+            Assert.IsFalse(saved.Restore(_entities));
+            Assert.AreEqual(21, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
+            if (replacement != Entity.Null)
+                Assert.AreEqual(999u, _entities.GetBuffer<TlPickedRun>(replacement, true)[0].Key);
+            if (foreign != Entity.Null)
+                Assert.AreEqual(999u, _entities.GetBuffer<TlPickedRun>(foreign, true)[0].Key);
+        }
+
+        [Test]
+        public void PrivateRouteOnlyImageRefusesLostBufferCapacityBeforePlaybackMutation()
+        {
+            PrepareRouteTarget();
+            var owner = NewRouteOnlyOwner(true);
+            var pick = _world.CreateSystem<TlPickRequestSystem>();
+            var route = StartRouteImageOwner(owner, pick);
+            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
+            Assert.IsNotNull(saved);
+            StopRouteImageOwner(owner, pick, route.Key);
+            var runs = _entities.GetBuffer<TlPickedRun>(owner);
+            runs.TrimExcess();
+            Assert.AreEqual(0, runs.Capacity);
+            Assert.IsFalse(saved.Restore(_entities));
+            Assert.IsFalse(HasRouteImageLiveKey(route.Key));
+            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length);
+        }
+
