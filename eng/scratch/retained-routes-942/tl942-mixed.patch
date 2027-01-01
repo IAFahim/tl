@@ -1,0 +1,435 @@
+diff --git a/eng/unity/picked-route-cost/Bench.cs b/eng/unity/picked-route-cost/Bench.cs
+--- a/eng/unity/picked-route-cost/Bench.cs
++++ b/eng/unity/picked-route-cost/Bench.cs
+@@ -48,9 +48,18 @@
+             new Shape("sparse2-far", 1024, 32, 3)
+         };
+ 
++        static readonly Shape[] MixedShapes = {
++            new Shape("retained8-replace24", 32, 128, 24),
++            new Shape("retained992-replace32", 1024, 32, 32)
++        };
++
++        static bool Mixed(Shape shape) => shape.Selection >= 4;
++
+         sealed class Result
+         {
+-            public ulong Digest;
++            public ulong Digest, LogicalDigest;
++            public int WarmRetained, VerifiedRounds;
++            public Entity[] MixedOwners=Array.Empty<Entity>(), MixedActors=Array.Empty<Entity>();
+             public long[] Cpu, Wall, Managed, Calls, MarkerNs;
+             public long UsedBefore, UsedAfter, ReservedBefore, ReservedAfter;
+             public Result(int rounds)
+@@ -125,11 +134,74 @@
+             if(shape.Selection==1) return new[]{0};
+             if(shape.Selection==2) return new[]{0,1};
+             if(shape.Selection==3) return new[]{0,shape.Rows-1};
+-            var all=new int[shape.Rows];
++            var all=new int[Mixed(shape) ? shape.Selection : shape.Rows];
+             for(int i=0;i<all.Length;i++) all[i]=i;
+             return all;
+         }
+ 
++        static uint CheckRoute(EntityManager em,Entity owner,Entity actor,uint ownerKey)
++        {
++            var runs=em.GetBuffer<TlPickedRun>(owner,true);
++            var key=Preferred(owner,ownerKey);
++            Require(runs.Length==1 && runs[0].Actor==actor && runs[0].Pick==0 &&
++                runs[0].Timeline==Cue && runs[0].OwnerKey==ownerKey && runs[0].Key==key,
++                "mixed exact route mismatch");
++            return runs[0].Key;
++        }
++
++        static void CheckLiveKey(EntityManager em,Entity entity,uint expected)
++        {
++            var slots=em.GetBuffer<Playback>(entity,true);
++            int live=-1;
++            for(int i=0;i<slots.Length;i++)
++            {
++                var p=slots[i];
++                if(p.Timeline==0 || (p.Flags&global::Tl.PlaybackFlags.Stopping)!=0) continue;
++                Require(live<0 && p.Timeline==Cue &&
++                    (p.Flags&global::Tl.PlaybackFlags.HasSideState)!=0,"mixed live slot mismatch");
++                live=i;
++            }
++            Require(live>=0,"mixed live slot missing");
++            int matches=0;
++            foreach(var side in em.GetBuffer<PlaybackSideState>(entity,true))
++                if(side.Slot==live)
++                {
++                    Require(side.InstanceKey==expected,"mixed live key mismatch");
++                    matches++;
++                }
++            Require(matches==1,"mixed live side count mismatch");
++        }
++
++        static void CheckEmptyRequests(EntityManager em,Entity entity)
++        {
++            Require(em.GetBuffer<TimelineRequest>(entity,true).Length==0,"mixed unexpected pending request");
++        }
++
++        static void CheckStart(EntityManager em,Entity entity,uint key)
++        {
++            var pending=em.GetBuffer<TimelineRequest>(entity,true);
++            Require(pending.Length==1 && pending[0].Op==global::Tl.RequestOp.Start &&
++                pending[0].Slot==-1 && pending[0].Timeline==Cue && pending[0].At==0 &&
++                !pending[0].Asset.IsValid && pending[0].InstanceKey==key,"mixed exact pending start mismatch");
++        }
++
++        static void CheckStopped(EntityManager em,Entity owner,Entity actor)
++        {
++            Require(em.GetBuffer<TlPickedRun>(owner,true).Length==0 &&
++                Live(em,owner)==0 && Live(em,actor)==0,"mixed selected route did not stop");
++            CheckEmptyRequests(em,owner);
++            CheckEmptyRequests(em,actor);
++        }
++
++        static void CheckEstablished(EntityManager em,Entity owner,Entity actor,uint ownerKey)
++        {
++            var key=CheckRoute(em,owner,actor,ownerKey);
++            CheckLiveKey(em,owner,ownerKey);
++            CheckLiveKey(em,actor,key);
++            CheckEmptyRequests(em,owner);
++            CheckEmptyRequests(em,actor);
++        }
++
+         static void Capture(ref ProfilerRecorder recorder,out long count,out long ns)
+         {
+             Require(recorder.Valid && !recorder.IsRunning && !recorder.WrappedAround &&
+@@ -175,7 +247,15 @@
+             for(int i=0;i<actors.Length;i++)
+                 Require(Live(em,actors[i])==1 && HasKey(em,actors[i],Preferred(owners[i],keys[i])),"initial preferred route mismatch");
+ 
+-            ulong digest=14695981039346656037UL;
++            bool mixed=Mixed(shape);
++            if(mixed)
++            {
++                Require((shape.Rows==32 && selected.Length==24) ||
++                    (shape.Rows==1024 && selected.Length==32),"unexpected mixed shape");
++                for(int i=0;i<actors.Length;i++) CheckEstablished(em,owners[i],actors[i],keys[i]);
++                result.MixedOwners=owners; result.MixedActors=actors;
++            }
++            ulong digest=14695981039346656037UL, logical=14695981039346656037UL;
+             for(int round=-Warm;round<shape.Rounds;round++)
+             {
+                 if(round==0)
+@@ -191,9 +271,22 @@
+                 foreach(int i in selected)
+                     em.GetBuffer<TimelineRequest>(owners[i],false).Add(TimelineRequest.StopInstance(-1,keys[i]));
+                 Pick(); Apply();
+-                foreach(int i in selected) Require(Live(em,actors[i])==0,"ordinary owner stop failed");
+                 foreach(int i in selected)
+                 {
++                    Require(Live(em,actors[i])==0,"ordinary owner stop failed");
++                    if(mixed) CheckStopped(em,owners[i],actors[i]);
++                }
++                if(mixed && round==-Warm)
++                {
++                    for(int i=selected.Length;i<actors.Length;i++)
++                    {
++                        CheckEstablished(em,owners[i],actors[i],keys[i]);
++                        result.WarmRetained++;
++                    }
++                    Require(result.WarmRetained==shape.Rows-selected.Length,"mixed warm prefill mismatch");
++                }
++                foreach(int i in selected)
++                {
+                     keys[i]++;
+                     em.GetBuffer<TimelineRequest>(owners[i],false).Add(TimelineRequest.Start(-1,Cue,0,keys[i]));
+                 }
+@@ -232,12 +325,53 @@
+                         digest=Fold(digest,keys[i]); digest=Fold(digest,preferred);
+                     }
+                 }
++                if(mixed)
++                {
++                    for(int i=0;i<actors.Length;i++)
++                    {
++                        var key=CheckRoute(em,owners[i],actors[i],keys[i]);
++                        if(i<selected.Length)
++                        {
++                            CheckStart(em,owners[i],keys[i]);
++                            CheckStart(em,actors[i],key);
++                            Require(Live(em,owners[i])==0 && Live(em,actors[i])==0,"mixed start was not pending");
++                        }
++                        else
++                        {
++                            Require(keys[i]==1,"mixed retained owner key changed");
++                            CheckLiveKey(em,owners[i],keys[i]);
++                            CheckLiveKey(em,actors[i],key);
++                            CheckEmptyRequests(em,owners[i]);
++                            CheckEmptyRequests(em,actors[i]);
++                        }
++                    }
++                }
+                 Apply();
+                 for(int i=0;i<actors.Length;i++)
+                 {
+                     Require(Live(em,actors[i])==1 && HasKey(em,actors[i],Preferred(owners[i],keys[i])),"ordinary live route mismatch");
+                     if(round>=0) digest=Fold(digest,1u);
++                    if(mixed)
++                    {
++                        CheckEstablished(em,owners[i],actors[i],keys[i]);
++                        if(round>=0)
++                        {
++                            var run=em.GetBuffer<TlPickedRun>(owners[i],true)[0];
++                            digest=Fold(digest,(uint)owners[i].Index);
++                            digest=Fold(digest,(uint)owners[i].Version);
++                            digest=Fold(digest,(uint)actors[i].Index);
++                            digest=Fold(digest,(uint)actors[i].Version);
++                            digest=Fold(digest,run.OwnerKey);
++                            digest=Fold(digest,run.Key);
++                            logical=Fold(logical,(uint)(i+1));
++                            logical=Fold(logical,run.OwnerKey);
++                            logical=Fold(logical,(uint)run.Pick);
++                            logical=Fold(logical,run.Timeline);
++                            logical=Fold(logical,i<selected.Length ? 2u : 0u);
++                        }
++                    }
+                 }
++                if(mixed && round>=0) result.VerifiedRounds++;
+             }
+             if(allocation)
+             {
+@@ -246,6 +380,7 @@
+                 Require(result.UsedAfter>0 && result.ReservedAfter>0,"Unity allocator pool counters unavailable");
+             }
+             result.Digest=digest;
++            result.LogicalDigest=logical;
+             return result;
+         }
+ 
+@@ -306,14 +441,23 @@
+             return recorder;
+         }
+ 
+-        public static void Run()
++        public static void Run() => RunCore(false);
++
++        public static void RunMixedTimed() => RunCore(true);
++
++        static void RunCore(bool mixedOnly)
+         {
++            var shapes=mixedOnly ? MixedShapes : Shapes;
+             var arm=Arg("-routeCostArm");
+             Require(arm=="stock" || arm=="shared" || arm=="cached","unknown arm");
+             int rep=int.Parse(Arg("-routeCostRep"),CultureInfo.InvariantCulture);
+             Require(rep>=1 && rep<=5,"invalid replicate");
+             var sha=Arg("-routeCostResolver");
+             Require(sha.Length==40,"invalid resolver identity");
++            if(mixedOnly)
++                Require((arm=="stock" && sha=="67985c9b6cc96f0f3194c1d8e2ace41979c6666a") ||
++                    (arm=="cached" && sha=="0ad0e5580dd709778b6c55182db6dd8d53625035"),
++                    "wrong current mixed resolver arm");
+             var output=Arg("-routeCostOut");
+             using var writer=new StreamWriter(new FileStream(output,FileMode.CreateNew,FileAccess.Write));
+             Require(Application.unityVersion=="7000.0.0b2","wrong Unity editor");
+@@ -325,18 +469,40 @@
+             Row(writer,$"ENV arm={arm} rep={rep} resolver={sha} unity={Application.unityVersion} burst={BurstCompiler.IsEnabled} safety={BurstCompiler.Options.EnableBurstSafetyChecks} jobDebugger={Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled} leaks={NativeLeakDetection.Mode} workers={Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount} frequency={Stopwatch.Frequency} warm={Warm} runtime64={Encode(RuntimeInformation.FrameworkDescription)} cpu64={Encode(SystemInfo.processorType)} processors={SystemInfo.processorCount} envProcessors={Environment.ProcessorCount} architecture={RuntimeInformation.ProcessArchitecture} pointerBytes={IntPtr.Size}");
+             AssemblyIdentity(writer,"product",typeof(TlPickRequestSystem));
+             AssemblyIdentity(writer,"bench",typeof(Bench));
+-            var timed=new ulong[Shapes.Length];
++            if(mixedOnly)
++                Row(writer,$"MIXED_SOURCE base=1e6db19a571599198099f224904c54fccf83987f stock_tree=6b224eed620dded2bd18a6b97df5ea04b0508cf5 candidate=b292d7adb3fb13a9c450816d0bf61fd94a021f0d candidate_tree=5112238a4e382309c368ed9caf7a2fa22cb73344 fixture_base=b664b60eda0d3a449c8fa0518efb4d5d37c281e9");
++            var timed=new ulong[shapes.Length];
+             var unused=default(ProfilerRecorder);
+-            for(int i=0;i<Shapes.Length;i++)
++            for(int i=0;i<shapes.Length;i++)
+             {
+-                var shape=Shapes[i]; var result=Measure(shape,false,ref unused);
++                var shape=shapes[i]; var result=Measure(shape,false,ref unused);
+                 timed[i]=result.Digest;
+                 int changed=Selected(shape).Length;
+                 Row(writer,$"TIME shape={shape.Name} rows={shape.Rows} changed={changed} rounds={shape.Rounds} starts={changed*shape.Rounds} digest={result.Digest:X16} cpu_ns={Total(result.Cpu)} wall_ticks={Total(result.Wall)} managed_bytes={Total(result.Managed)}");
+                 for(int j=0;j<shape.Rounds;j++)
+                     Row(writer,$"SAMPLE shape={shape.Name} i={j} cpu_ns={result.Cpu[j]} wall_ticks={result.Wall[j]} managed_bytes={result.Managed[j]}");
+                 Require(Total(result.Managed)==0,"managed allocation during timed ordinary Pick");
++                if(mixedOnly)
++                {
++                    ulong expectedLogical=shape.Rows==32 ? 0x7C7AE0E00386D025UL : 0x1015A6FB451BB8A5UL;
++                    Require(result.VerifiedRounds==shape.Rounds &&
++                        result.WarmRetained==shape.Rows-changed &&
++                        result.MixedOwners.Length==shape.Rows && result.MixedActors.Length==shape.Rows &&
++                        result.LogicalDigest==expectedLogical,"mixed coverage or logical result incomplete");
++                    Row(writer,$"MIXED shape={shape.Name} retained_warm={result.WarmRetained} changed={changed} rounds_verified={result.VerifiedRounds} logical_digest={result.LogicalDigest:X16}");
++                    for(int row=0;row<shape.Rows;row++)
++                    {
++                        var owner=result.MixedOwners[row]; var actor=result.MixedActors[row];
++                        Row(writer,$"MAP shape={shape.Name} row={row} owner_index={owner.Index} owner_version={owner.Version} actor_index={actor.Index} actor_version={actor.Version} key1={Preferred(owner,1)}");
++                    }
++                }
+             }
++            if(mixedOnly)
++            {
++                writer.WriteLine("MIXED_TIME_COMPLETE");
++                writer.Flush();
++                return;
++            }
+ 
+             var recorder=CreateRecorder(writer);
+             try
+diff --git a/eng/unity/picked-route-cost/verify_mixed_receipt.py b/eng/unity/picked-route-cost/verify_mixed_receipt.py
+new file mode 100644
+--- /dev/null
++++ b/eng/unity/picked-route-cost/verify_mixed_receipt.py
+@@ -0,0 +1,159 @@
++import argparse
++import base64
++import hashlib
++import json
++import re
++import sys
++from pathlib import Path
++
++BASE="1e6db19a571599198099f224904c54fccf83987f"
++BASE_TREE="6b224eed620dded2bd18a6b97df5ea04b0508cf5"
++HEAD="b292d7adb3fb13a9c450816d0bf61fd94a021f0d"
++CANDIDATE_TREE="5112238a4e382309c368ed9caf7a2fa22cb73344"
++BENCH_BASE="b664b60eda0d3a449c8fa0518efb4d5d37c281e9"
++RESOLVERS={"stock":"67985c9b6cc96f0f3194c1d8e2ace41979c6666a","cached":"0ad0e5580dd709778b6c55182db6dd8d53625035"}
++FIXTURES={"Bench.cs":"6172fdcc765b8f3f418537e575469c0896325c840031499627893d914cf0700d","Tl.Unity.PickedRouteCost.asmdef":"b59d2e6a123fa835189b91d460f3144c4825b8a361cd26c17f7d99c90f288301"}
++SHAPES={"retained8-replace24":(32,24,128,"7C7AE0E00386D025"),"retained992-replace32":(1024,32,32,"1015A6FB451BB8A5")}
++MASK32=(1<<32)-1
++MASK64=(1<<64)-1
++FNV=14695981039346656037
++
++def need(ok,message):
++    if not ok: raise ValueError(message)
++
++def regular(path):
++    need(path.is_absolute() and path.resolve()==path and path.is_file() and not path.is_symlink(),"canonical regular receipt/input required")
++    return path
++
++def file_sha(path):
++    with regular(path).open("rb") as stream:
++        h=hashlib.sha256()
++        for data in iter(lambda:stream.read(65536),b""): h.update(data)
++        return h.hexdigest()
++
++def num(value,minimum=0,maximum=None):
++    need(re.fullmatch(r"-?(?:0|[1-9][0-9]*)",value) is not None,"integer field")
++    n=int(value)
++    need(n>=minimum and (maximum is None or n<=maximum),"integer bounds")
++    return n
++
++def fields(row,kind,keys):
++    tokens=row.split(" ")
++    need(tokens[0]==kind and all("=" in x for x in tokens[1:]),"unexpected receipt row")
++    pairs=[x.split("=",1) for x in tokens[1:]]
++    f=dict(pairs)
++    need(len(f)==len(pairs) and set(f)==set(keys.split()),"wrong or duplicate receipt fields")
++    return f
++
++def decode(value):
++    text=base64.b64decode(value,validate=True).decode("utf-8")
++    need(bool(text) and "\x00" not in text,"invalid encoded field")
++    return text
++
++def fold(h,*words):
++    for word in words: h=((h^(word&MASK32))*1099511628211)&MASK64
++    return h
++
++def preferred(oi,ov,key):
++    return max(1,(oi*0xB492BF15+ov*0xD37220E3+key*0xE16BC89D+0x7AA07CD3)&MASK32)
++
++def expect(name,maps):
++    n,k,rounds,expected=SHAPES[name]
++    need(len(maps)==n,"map census")
++    seen=set()
++    for i,(row,oi,ov,ai,av,key1) in enumerate(maps):
++        need(row==i and ai>0 and oi>0 and ai!=oi and ai not in seen and oi not in seen,"map order and live identity uniqueness")
++        need(all(-(1<<31)<=v<(1<<31) for v in (oi,ov,ai,av)),"Entity field outside Int32")
++        need(key1==preferred(oi,ov,1),"independent initial key mismatch")
++        seen.update((ai,oi))
++    raw=logical=FNV
++    for r in range(rounds):
++        for _,oi,ov,ai,av,_ in maps[:k]:
++            key=14+r
++            raw=fold(raw,ai,av,oi,ov,key,preferred(oi,ov,key))
++        for i,(_,oi,ov,ai,av,_) in enumerate(maps):
++            key=14+r if i<k else 1
++            raw=fold(raw,1,oi,ov,ai,av,key,preferred(oi,ov,key))
++            logical=fold(logical,i+1,key,0,1,2 if i<k else 0)
++    need(f"{logical:016X}"==expected,"independent logical schedule mismatch")
++    return f"{raw:016X}",expected
++
++def parse(path,project,arm):
++    need(project.is_absolute() and project.resolve()==project and project.is_dir(),"canonical isolated project required")
++    for name,h in FIXTURES.items():
++        need(file_sha(project/"Assets/RouteCost/Editor"/name)==h,"actual fixture copy mismatch")
++    need(0<regular(path).stat().st_size<=2*1024*1024,"bounded raw receipt")
++    raw=regular(path).read_bytes()
++    need(0<len(raw)<=2*1024*1024,"bounded raw receipt")
++    lines=raw.decode("utf-8").splitlines()
++    need(lines and lines[-1]=="MIXED_TIME_COMPLETE" and lines.count("MIXED_TIME_COMPLETE")==1,"missing unique terminal")
++    rows=iter(lines[:-1])
++    def take(kind,keys): return fields(next(rows,""),kind,keys)
++    env=take("ENV","arm rep resolver unity burst safety jobDebugger leaks workers frequency warm runtime64 cpu64 processors envProcessors architecture pointerBytes")
++    fixed={"arm":arm,"resolver":RESOLVERS[arm],"unity":"7000.0.0b2","burst":"True","safety":"False","jobDebugger":"False","leaks":"Disabled","warm":"12","architecture":"X64","pointerBytes":"8"}
++    for key,val in fixed.items(): need(env.pop(key)==val,"unexpected runtime or product profile")
++    rep=num(env.pop("rep"),1,5)
++    num(env["workers"]); num(env["frequency"],1); num(env["processors"],1); num(env["envProcessors"],1)
++    for key in ("runtime64","cpu64"): env[key]=decode(env[key])
++    loaded={}
++    for kind,name in (("product","Tl.Unity.dll"),("bench","Tl.Unity.PickedRouteCost.dll")):
++        f=take("ASSEMBLY","kind path64 sha256")
++        actual=project/"Library/ScriptAssemblies"/name
++        need(f["kind"]==kind and decode(f["path64"])==str(actual),"unexpected loaded assembly path")
++        need(re.fullmatch(r"[0-9a-f]{64}",f["sha256"]) is not None and file_sha(actual)==f["sha256"],"loaded assembly hash mismatch")
++        loaded[kind]=f["sha256"]
++    source=take("MIXED_SOURCE","base stock_tree candidate candidate_tree fixture_base")
++    need(source=={"base":BASE,"stock_tree":BASE_TREE,"candidate":HEAD,"candidate_tree":CANDIDATE_TREE,"fixture_base":BENCH_BASE},"source marker mismatch")
++    cases={}
++    for name,(n,k,rounds,logical) in SHAPES.items():
++        t=take("TIME","shape rows changed rounds starts digest cpu_ns wall_ticks managed_bytes")
++        need(t["shape"]==name and tuple(num(t[x]) for x in ("rows","changed","rounds","starts","managed_bytes"))==(n,k,rounds,k*rounds,0),"wrong shape or allocation total")
++        need(re.fullmatch(r"[0-9A-F]{16}",t["digest"]) is not None,"raw digest format")
++        cpu=wall=0
++        for i in range(rounds):
++            sample=take("SAMPLE","shape i cpu_ns wall_ticks managed_bytes")
++            need(sample["shape"]==name and num(sample["i"])==i and num(sample["managed_bytes"])==0,"sample order or caller allocation")
++            cpu+=num(sample["cpu_ns"],1)
++            wall+=num(sample["wall_ticks"],1)
++        need(cpu==num(t["cpu_ns"],1) and wall==num(t["wall_ticks"],1),"sample total mismatch")
++        m=take("MIXED","shape retained_warm changed rounds_verified logical_digest")
++        need(m["shape"]==name and tuple(num(m[x]) for x in ("retained_warm","changed","rounds_verified"))==(n-k,k,rounds) and m["logical_digest"]==logical,"mixed coverage or logical result mismatch")
++        maps=[]
++        for i in range(n):
++            f=take("MAP","shape row owner_index owner_version actor_index actor_version key1")
++            need(f["shape"]==name and num(f["row"])==i,"map row order")
++            maps.append((i,*(num(f[x],-(1<<31),(1<<31)-1) for x in ("owner_index","owner_version","actor_index","actor_version")),num(f["key1"],1,MASK32)))
++        need(expect(name,maps)==(t["digest"],m["logical_digest"]),"independent physical or logical digest mismatch")
++        cases[name]={"rows":n,"changed":k,"rounds":rounds,"starts":k*rounds,"raw":t["digest"],"logical":m["logical_digest"],"map":maps}
++    need(next(rows,None) is None,"unexpected additional rows")
++    return {"receiptSHA256":hashlib.sha256(raw).hexdigest(),"environment":env,"rep":rep,"assemblies":loaded,"cases":cases}
++
++def compare(stock,candidate):
++    need(stock["rep"]==candidate["rep"] and stock["environment"]==candidate["environment"],"unmatched reported environment or pair number")
++    need(stock["assemblies"]["product"]!=candidate["assemblies"]["product"],"both arms report the same product DLL")
++    cases={}
++    matched=True
++    for name in SHAPES:
++        a,b=stock["cases"][name],candidate["cases"][name]
++        same=a["map"]==b["map"]
++        need(not same or a["raw"]==b["raw"],"same physical map produced different raw result")
++        need(a["logical"]==b["logical"],"logical outputs differ")
++        matched &= same
++        cases[name]={"logical":a["logical"],"stockRaw":a["raw"],"candidateRaw":b["raw"],"samePhysicalMap":same,"rows":a["rows"],"starts":a["starts"],"rounds":a["rounds"]}
++    return {"status":"PAIR_CONTENT_MATCHED" if matched else "HOLD_PHYSICAL_MAP_MISMATCH","rep":stock["rep"],"cases":cases,"stockReceiptSHA256":stock["receiptSHA256"],"candidateReceiptSHA256":candidate["receiptSHA256"],"stockAssemblies":stock["assemblies"],"candidateAssemblies":candidate["assemblies"],"semanticReceiptFieldsMatch":True,"physicalInputMatch":matched,"notCostQualification":True,"nativeAllocationMeasured":False,"allocationScope":"Caller thread managed bytes only, not worker, process or native allocations."}
++
++def main():
++    ap=argparse.ArgumentParser()
++    for arg in ("stock-receipt","stock-project","candidate-receipt","candidate-project"): ap.add_argument("--"+arg,required=True,type=Path)
++    a=ap.parse_args()
++    try:
++        need(a.stock_receipt.resolve()!=a.candidate_receipt.resolve() and a.stock_project.resolve()!=a.candidate_project.resolve(),"distinct arms required")
++        result=compare(parse(a.stock_receipt,a.stock_project,"stock"),parse(a.candidate_receipt,a.candidate_project,"cached"))
++        print(json.dumps(result,sort_keys=True))
++        return 0 if result["physicalInputMatch"] else 1
++    except (OSError,UnicodeError,ValueError) as e:
++        print(json.dumps({"status":"HOLD_INVALID_RECEIPT","error":str(e) if isinstance(e,ValueError) else type(e).__name__},sort_keys=True))
++        return 2
++
++if __name__=="__main__":
++    sys.exit(main())
