@@ -242,6 +242,7 @@ namespace Unity.Entities
         int _capacity = 1024;
         int _next = 1;
         readonly Stack<int> _free = new Stack<int>();
+        HashSet<Entity> _cleanupResidues;
         public readonly List<QueryData> Queries = new List<QueryData>();
         readonly Dictionary<int, SharedValues> _shared = new Dictionary<int, SharedValues>();
         public int EntityCount;
@@ -306,6 +307,7 @@ namespace Unity.Entities
                 TypeIndex type = types[i];
                 data->Types[i] = type;
                 ref readonly var info = ref TypeManager.GetTypeInfo(type);
+                archetype.HasCleanup |= type.IsCleanupComponent;
                 if (type.IsChunkComponent)
                 {
                     if (data->FirstChunk == n) data->FirstChunk = i;
@@ -319,7 +321,6 @@ namespace Unity.Entities
                     if (data->FirstShared == n) data->FirstShared = i;
                     continue;
                 }
-                archetype.HasCleanup |= type.IsCleanupComponent;
                 data->Sizes[i] = info.SizeInChunk;
                 data->Inline[i] = info.BufferCapacity;
                 total += info.SizeInChunk;
@@ -465,12 +466,22 @@ namespace Unity.Entities
             return new Entity { Index = index, Version = Versions[index] };
         }
 
-        void Forget(Entity entity)
+        public void MarkCleanupResidue(Entity entity, bool markOrder = false)
         {
+            if (!(_cleanupResidues ??= new HashSet<Entity>()).Add(entity) || !markOrder) return;
+            var chunk = ChunkOf(entity);
+            chunk->Versions[0] = GlobalSystemVersion;
+            BumpTypeOrder(chunk->Arch);
+        }
+
+        bool Forget(Entity entity)
+        {
+            var residue = _cleanupResidues != null && _cleanupResidues.Count != 0 && _cleanupResidues.Remove(entity);
             Versions[entity.Index]++;
             Chunks[entity.Index] = null;
             _free.Push(entity.Index);
             EntityCount--;
+            return residue;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -686,12 +697,29 @@ namespace Unity.Entities
         public void MoveEntity(Entity entity, Archetype archetype, TypeIndex changed = default, int value = 0)
         {
             var chunk = ChunkOf(entity);
+            if (archetype.Data->TypesCount == 1 && _cleanupResidues != null && _cleanupResidues.Count != 0
+                && _cleanupResidues.Contains(entity))
+            {
+                Destroy(entity);
+                return;
+            }
             var shared = SharedFor(chunk, archetype, changed, value);
             fixed (int* at = shared) Move(chunk, Rows[entity.Index], 1, archetype, at);
         }
 
         public void MoveChunk(Chunk* chunk, Archetype archetype, TypeIndex changed = default, int value = 0)
         {
+            if (archetype.Data->TypesCount == 1 && _cleanupResidues != null && _cleanupResidues.Count != 0)
+            {
+                for (var row = chunk->Count - 1; row >= 0; row--)
+                {
+                    var entity = chunk->Entities[row];
+                    if (!_cleanupResidues.Contains(entity)) continue;
+                    var last = chunk->Count == 1;
+                    Destroy(entity);
+                    if (last) return;
+                }
+            }
             var shared = SharedFor(chunk, archetype, changed, value);
             fixed (int* at = shared)
             {
@@ -841,8 +869,9 @@ namespace Unity.Entities
             for (var row = 0; row < chunk->Count; row++)
             {
                 var old = chunk->Entities[row];
-                source.Forget(old);
+                var residue = source.Forget(old);
                 var entity = NewEntity();
+                if (residue) MarkCleanupResidue(entity);
                 chunk->Entities[row] = entity;
                 Chunks[entity.Index] = chunk;
                 Rows[entity.Index] = row;
@@ -873,6 +902,7 @@ namespace Unity.Entities
                 archetype.WithRoom.Clear();
             }
             foreach (var query in Queries) query?.Drop();
+            _cleanupResidues = null;
             new Span<byte>(Chunks, _capacity * sizeof(Chunk*)).Clear();
         }
     }
