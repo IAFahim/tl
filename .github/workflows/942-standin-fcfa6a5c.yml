@@ -1,0 +1,214 @@
+name: TL 942 fcfa StandIn verification
+
+on:
+  push:
+    branches: ['ci/942-standin-fcfa6a5c']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  standin-fcfa:
+    if: >-
+      ${{ github.repository == 'IAFahim/tl' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/ci/942-standin-fcfa6a5c' &&
+          github.event.created == true &&
+          github.event.deleted == false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Read first-push helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: helper
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Require exact scope and first-push parent
+        working-directory: helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              event = json.load(f)
+          assert os.environ["GITHUB_REPOSITORY"] == "IAFahim/tl"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert event["ref"] == os.environ["GITHUB_REF"] == "refs/heads/ci/942-standin-fcfa6a5c"
+          assert event["created"] is True and event["deleted"] is False
+          assert event["before"] == "0" * 40
+          assert event["after"] == os.environ["GITHUB_SHA"]
+          PY
+          candidate=fcfa6a5c941b273eb5f61114e26e8760f12a8e3a
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $candidate"
+          test "$(git rev-parse "$candidate^{tree}")" = 7a4939472f8ba3a59423b0b99a0225b3d3d806f7
+          test "$(git diff --name-status "$candidate" HEAD --)" = "$(printf 'A\t.github/workflows/942-standin-fcfa6a5c.yml')"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          git show -s --format='helper %H tree %T parent %P' HEAD
+          git ls-tree HEAD .github/workflows/942-standin-fcfa6a5c.yml
+          test ! -e "$GITHUB_WORKSPACE/candidate"
+          test ! -L "$GITHUB_WORKSPACE/candidate"
+
+      - name: Checkout exact candidate and pinned Motion
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: fcfa6a5c941b273eb5f61114e26e8760f12a8e3a
+          path: candidate
+          submodules: true
+          persist-credentials: false
+
+      - name: Require immutable candidate source
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = fcfa6a5c941b273eb5f61114e26e8760f12a8e3a
+          test "$(git rev-parse 'HEAD^{tree}')" = 7a4939472f8ba3a59423b0b99a0225b3d3d806f7
+          test "$(git ls-tree HEAD packs/Motion)" = "$(printf '160000 commit 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6\tpacks/Motion')"
+          test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          submodule="$(git submodule status --recursive)"
+          test "$(printf '%s\n' "$submodule" | wc -l)" -eq 1
+          test "${submodule:0:54}" = " 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6 packs/Motion"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test -z "$(git -C packs/Motion status --porcelain=v1 --untracked-files=all)"
+          git show -s --format='candidate %H tree %T' HEAD
+          printf '%s\n' "$submodule"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: candidate/global.json
+
+      - name: Record runtime
+        working-directory: candidate
+        run: dotnet --info
+
+      - name: The package holds the same code as src
+        working-directory: candidate
+        run: tools/sync-unity.sh --check
+
+      - name: Generated Unity fixture check
+        working-directory: candidate
+        run: dotnet run --project tools/Tl.Unity.Fixtures -c Release -- unity --check
+
+      - working-directory: candidate
+        run: bash eng/unity/standin/src/publish.sh
+
+      - working-directory: candidate
+        run: bash eng/unity/play/check.sh
+
+      - name: EditMode tests without Unity and complete routing census
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/tl942-standin-fcfa.stdout.log"
+          test ! -e "$log"
+          test ! -L "$log"
+          bash eng/unity/standin/run.sh unity --all -v 2>&1 | tee "$log"
+          python3 - "$log" <<'PY'
+          import collections, re, sys
+          with open(sys.argv[1], encoding="utf-8") as f:
+              lines = f.read().splitlines()
+          expected = {
+              "ChimeGame.ChimeTests": [1,0,0],
+              "CombineLaw.CombineLawTests": [1,0,0],
+              "DirectGame.DirectApplyTests": [2,0,0],
+              "GeneratedGame.GeneratedRegistrationTests": [1,0,0],
+              "GeneratedGame.TwoKindAssembliesTests": [4,0,0],
+              "KindGame.ControlTests": [5,0,0],
+              "KindGame.KindBurstTests": [11,0,1],
+              "KindGame.KindHashTests": [16,0,0],
+              "KindGame.KindHorizonTests": [15,0,2],
+              "KindGame.KindRewindTests": [6,0,0],
+              "KindGame.KindRuleTests": [57,0,0],
+              "KindGame.KindSpeedTests": [6,0,0],
+              "KindGame.KindStepTests": [1,0,0],
+              "KindGame.KindSystemTests": [4,0,1],
+              "KindPure.DenseDeliveryEnableTests": [4,0,0],
+              "KindPure.DenseOracleTests": [321,0,0],
+              "KindPure.PrecombineControlTests": [30,0,0],
+              "KindPure.PureHashTests": [15,0,0],
+              "KindPure.RewindTests": [32,0,0],
+              "KindPure.RewindUseTests": [49,0,1],
+              "KindPure.TurnTests": [524,0,0],
+              "PackedRows.PackedRowsRandomTests": [60,0,0],
+              "PackedRows.PackedRowsTests": [3,0,0],
+              "ParamsGame.ParamsTests": [7,0,1],
+              "ParityTests.HostParityTests": [9,0,0],
+              "PushTests.PushTwoAssemblyTests": [3,0,0],
+              "Tl.Unity.ForceContract.Tests.ForceContractTests": [7,0,0],
+              "Tl.Unity.Library.Tests.FixedStepWarningTests": [6,0,0],
+              "Tl.Unity.Library.Tests.TickZeroPulseTests": [21,0,0],
+              "Tl.Unity.Library.Tests.TlLibraryTests": [101,0,0],
+              "Tl.Unity.Tests.BurstSortTests": [0,0,3],
+              "Tl.Unity.Tests.GlideKernelTests": [0,0,2],
+              "Tl.Unity.Tests.KindFreeStepTests": [6,0,0],
+              "Tl.Unity.Tests.PickedActorIdentityTests": [2,0,0],
+              "Tl.Unity.Tests.PickedActorOwnershipCases": [26,0,0],
+              "Tl.Unity.Tests.PlaybackRulesTests": [19,0,0],
+              "Tl.Unity.Tests.RouteCountReuseTests": [21,0,0],
+              "Tl.Unity.Tests.TimelineEventsTests": [2,0,0],
+              "Tl.Unity.Tests.TimelineSnapshotTests": [24,0,0],
+          }
+          group = {}
+          found = collections.Counter()
+          pass_count = 0
+          summaries = []
+          builds = []
+          prefix = "Tl.Unity.Tests.RouteCountReuseTests.SmallRouteCensusOrFallbackPreservesOldAndQueuedKeys"
+          names = {prefix + "(" + str(n) + "," + str(b) + ")"
+                   for n in (10, 11) for b in (True, False)}
+          for line in lines:
+              m = re.fullmatch(r"  ([^:]+): (\d+) passed, (\d+) failed(?:, (\d+) skipped)?, [\d.]+ s", line)
+              if m:
+                  assert m[1] not in group, ("duplicate group", m[1])
+                  group[m[1]] = [int(m[2]), int(m[3]), int(m[4] or "0")]
+              m = re.fullmatch(r"(pass|skip|FAIL)  (.+)  \d+ ms", line)
+              if m:
+                  if m[1] == "pass":
+                      pass_count += 1
+                  if m[2].startswith(prefix):
+                      assert m[1] == "pass", ("nonpassing target", m[2], m[1])
+                      found[m[2]] += 1
+              if re.match(r"^(PASS|FAIL): ", line):
+                  summaries.append(line)
+              if re.match(r"^built \d+ assemblies in ", line):
+                  builds.append(line)
+          assert len(builds) == 1 and builds[0].startswith("built 24 assemblies in "), builds
+          assert group == expected, ("fixture census", group)
+          assert pass_count == 1422, ("visible passing rows", pass_count)
+          assert found == {name: 1 for name in names}, ("four exact target passes", found)
+          assert len(summaries) == 1 and re.fullmatch(
+              r"PASS: 1422 passed, 0 failed, 11 skipped of 1433 in [\d.]+ s", summaries[0]), summaries
+          print("Exact fcfa StandIn fixture census: 1422 passed, 0 failed, 11 established skips; four new rows passed once each.")
+          PY
+
+      - working-directory: candidate
+        run: bash eng/unity/standin/test-cli.sh unity
+
+      - working-directory: candidate
+        run: bash eng/unity/cross/check.sh
+
+      - name: Recheck immutable tracked sources
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = fcfa6a5c941b273eb5f61114e26e8760f12a8e3a
+          test "$(git rev-parse 'HEAD^{tree}')" = 7a4939472f8ba3a59423b0b99a0225b3d3d806f7
+          test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          git diff --exit-code --ignore-submodules=untracked
+          git diff --cached --exit-code --ignore-submodules=untracked
+          git -C packs/Motion diff --exit-code
+          git -C packs/Motion diff --cached --exit-code
