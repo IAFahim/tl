@@ -50,7 +50,9 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
         var timeline = new TypedTimeline { Name = "loop", Duration = Duration, Loops = true };
         timeline.Tracks.Add(TestDomain.Track(domain.Domain.GetType("FirstLoopFixture.LoopClip", true)!,
             (0, Duration, TestDomain.Pack(0))));
-        return new Fixture(TestDomain.Library([timeline], domain.Domain),
+        var other = new TypedTimeline { Name = "other", Duration = 100, Loops = true };
+        other.Tracks.Add(TestDomain.Track(domain.Domain.GetType("FirstLoopFixture.LoopClip", true)!, (90, 100, TestDomain.Pack(0))));
+        return new Fixture(TestDomain.Library([timeline, other], domain.Domain),
             domain.Host.GetType("LoopHost", true)!.GetMethod("Bind")!);
     });
 
@@ -94,6 +96,23 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
         }
 
         public void Detach() => _kinds.Dispose();
+        public void StopPacking() => _kinds.DenseEnabled = false;
+
+        public void StartSlowNeighbour()
+        {
+            var other = _world.Find("other");
+            for (var row = 0; row < Cohort; row++)
+            {
+                Players.Start(row, other);
+                Players.SetSpeed(row, other, 8);
+            }
+        }
+
+        public void Write(int first, ushort tick)
+        {
+            var view = Players.View;
+            for (var row = first; row < first + Cohort; row++) view.SlotOf(row, 0)->Tick = tick;
+        }
         public void Advance(bool forward) => _world.Advance(Players, forward);
 
         public int PackedRows(int first)
@@ -143,6 +162,27 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
             Players.Dispose();
             _world.Dispose();
         }
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ATickTheGameWritesDoesNotAddALapThatWasNotPlayed(bool leaves, bool neighbour)
+    {
+        using var packed = new Game(true);
+        using var plain = new Game(false);
+        foreach (var game in new[] { packed, plain })
+        {
+            game.Start(0);
+            if (neighbour) game.StartSlowNeighbour();
+            for (var i = 0; i <= Duration + 1; i++) game.Step(true);
+            if (leaves) game.StopPacking();
+            game.Step(true);
+            game.Write(0, 0);
+            for (var i = 1; i < Duration; i++) game.Step(true);
+        }
+        for (var row = 0; row < Cohort; row++)
+            Assert.Equal(plain.Players.HistoryOf(row, 0).Before(plain.Timeline, -1), packed.Players.HistoryOf(row, 0).Before(packed.Timeline, -1));
     }
 
     [Theory]

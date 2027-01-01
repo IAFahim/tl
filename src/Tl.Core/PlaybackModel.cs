@@ -372,7 +372,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         var history = _history.Seek(key);
         if (history == null || history->Empty || history->Generation != HistoryGeneration) return false;
         var duration = (int)Library!._view.Timelines[at.Timeline - 1].Duration;
-        return (at.Flags & PlaybackFlags.Reverse) != 0 ? history->Run(Time + by + at.Tick, -duration) : history->Run(Time + by - at.Tick, duration);
+        return (at.Flags & PlaybackFlags.Reverse) != 0 ? history->Run(Time + by + at.Tick, -duration, Time) : history->Run(Time + by - at.Tick, duration, Time);
     }
 
     internal void Count(int entity)
