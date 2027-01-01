@@ -1,0 +1,390 @@
+name: TL 959 ambiguous proof current Linux diagnostic
+
+on:
+  push:
+    branches: ['ci/959-ambiguous-linux-60b75cd0']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  ambiguous-proof:
+    if: >-
+      ${{ github.repository == 'IAFahim/tl' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/ci/959-ambiguous-linux-60b75cd0' &&
+          github.event.created == true &&
+          github.event.deleted == false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read first-push helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: helper
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Require exact helper and fresh evidence destination
+        working-directory: helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              event = json.load(f)
+          assert os.environ["GITHUB_REPOSITORY"] == "IAFahim/tl"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert event["ref"] == os.environ["GITHUB_REF"] == "refs/heads/ci/959-ambiguous-linux-60b75cd0"
+          assert event["created"] is True and event["deleted"] is False
+          assert event["before"] == "0" * 40
+          assert event["after"] == os.environ["GITHUB_SHA"]
+          PY
+          base=60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $base"
+          test "$(git rev-parse "$base^{tree}")" = fa1060b08a1fe662baf705f075be2fff4b422095
+          test "$(git diff --name-status "$base" HEAD --)" = "$(printf 'A\t.github/workflows/959-ambiguous-linux-60b75cd0.yml\nA\teng/scratch/ambiguous-proof-959/judge.py')"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          printf '%s  %s\n' '9d8de9f2ff3145971bc4d38202ae8513d86a3b87cdb7f14c288c98de78cd4b1e' eng/scratch/ambiguous-proof-959/judge.py | sha256sum -c -
+          git show -s --format='helper %H tree %T parent %P' HEAD
+          for dest in "$GITHUB_WORKSPACE"/{packet,stock,fixed} "$RUNNER_TEMP/tl959-linux-60b"; do
+            test ! -e "$dest"
+            test ! -L "$dest"
+          done
+          mkdir -p "$RUNNER_TEMP/tl959-linux-60b/evidence"/{stock,fixed}
+          mkdir "$RUNNER_TEMP/tl959-linux-60b/nuget"
+
+      - name: Checkout immutable published diagnostic patch donor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: be546d045db3a9eaf3404579802f18e7b41a66a1
+          path: packet
+          fetch-depth: 2
+          submodules: false
+          persist-credentials: false
+
+      - name: Verify published patch bytes
+        working-directory: packet
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = be546d045db3a9eaf3404579802f18e7b41a66a1
+          test "$(git rev-parse 'HEAD^{tree}')" = 845f45001510c3cc9ee6f2265751102bc08dbf57
+          test "$(git rev-list --parents -n 1 HEAD)" = 'be546d045db3a9eaf3404579802f18e7b41a66a1 1e6db19a571599198099f224904c54fccf83987f'
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 6b224eed620dded2bd18a6b97df5ea04b0508cf5
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          p=eng/scratch/ambiguous-proof-959
+          test "$(git hash-object "$p/tl959-demo.patch")" = eefec90495cf2a51c97b212557cb1c1734188cfc
+          test "$(git hash-object "$p/tl959-failclear.patch")" = 4162b932377832c0f1f9c4ee679d32c0126567d5
+          printf '%s  %s\n' \
+            'f8a96371bba39c5b437b9da45f07048c4b55511d1312cf7abcbba45bab92af2e' "$p/tl959-demo.patch" \
+            '47b77193b194bdd071f22e13a03ef0e7fe60dcbfcd95b29b63d31b16b5591830' "$p/tl959-failclear.patch" | sha256sum -c -
+          sha256sum "$p"/tl959-{demo,failclear}.patch > "$RUNNER_TEMP/tl959-linux-60b/evidence/patches.sha256.txt"
+
+      - name: Checkout fresh exact stock
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+          path: stock
+          submodules: true
+          persist-credentials: false
+
+      - name: Checkout fresh exact candidate base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+          path: fixed
+          submodules: true
+          persist-credentials: false
+
+      - name: Verify and stage only diagnostic inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/tl959-linux-60b/evidence"
+          patch="$GITHUB_WORKSPACE/packet/eng/scratch/ambiguous-proof-959"
+          base=60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+          tree=fa1060b08a1fe662baf705f075be2fff4b422095
+          stock_tree=0bc8dd6016ef6eb65401a82cde1f7504b0ce351e
+          fixed_tree=a273412ebb780ebe80f360a2119cc9aa68eb069c
+          for arm in stock fixed; do
+            (
+              cd "$GITHUB_WORKSPACE/$arm"
+              test "$(git rev-parse HEAD)" = "$base"
+              test "$(git rev-parse 'HEAD^{tree}')" = "$tree"
+              test "$(git write-tree)" = "$tree"
+              test -z "$(git status --porcelain=v1 --untracked-files=all)"
+              test "$(git ls-tree HEAD packs/Motion)" = "$(printf '160000 commit 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6\tpacks/Motion')"
+              test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+              test -z "$(git -C packs/Motion status --porcelain=v1 --untracked-files=all)"
+              test "$(git hash-object extensions/Tl.Testing/GoesBack.cs)" = 8c8dfb86d76d3c9b3b0fdaac5466f7c06aa7b95e
+              test "$(git hash-object unity/com.tl.unity/Tl.Unity.Testing/Rules/GoesBack.cs)" = 8c8dfb86d76d3c9b3b0fdaac5466f7c06aa7b95e
+              test ! -e diagnostics/Tl959
+              test ! -L diagnostics/Tl959
+              test ! -e extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs
+              git apply --check --index --whitespace=error-all "$patch/tl959-demo.patch"
+              git apply --index "$patch/tl959-demo.patch"
+              test "$(git write-tree)" = "$stock_tree"
+              if test "$arm" = fixed; then
+                git apply --check --index --whitespace=error-all "$patch/tl959-failclear.patch"
+                git apply --index "$patch/tl959-failclear.patch"
+                expected="$fixed_tree"
+                resolver=e4905ebbd50c14fb0ae6ee2554a987c9be09f70a
+              else
+                expected="$stock_tree"
+                resolver=8c8dfb86d76d3c9b3b0fdaac5466f7c06aa7b95e
+              fi
+              git diff --cached --check
+              git diff --exit-code
+              test "$(git write-tree)" = "$expected"
+              test "$(git hash-object extensions/Tl.Testing/GoesBack.cs)" = "$resolver"
+              test "$(git hash-object unity/com.tl.unity/Tl.Unity.Testing/Rules/GoesBack.cs)" = "$resolver"
+              test "$(git hash-object extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs)" = 166fe21b7e311789af29a715872cc87405cd398b
+              git status --porcelain=v1 --untracked-files=all > "$evidence/$arm/source-before.txt"
+              git diff --cached --name-status
+              git show -s --format='base %H tree %T' HEAD
+              printf 'staged tree=%s\n' "$expected"
+              for project in extensions/Tl.Testing.Tests extensions/Tl.Testing extensions/Tl.Rewind src/Tl.Core src/Tl.Gen.CSharp tools/Tl.Gen.Tlb demos/shared/Inventory.DotNet demos/shared/Stats.DotNet diagnostics/Tl959/OrderA diagnostics/Tl959/OrderB; do
+                test ! -e "$project/bin"
+                test ! -L "$project/bin"
+                test ! -e "$project/obj"
+                test ! -L "$project/obj"
+                test ! -e "$project/bin~"
+                test ! -L "$project/bin~"
+                test ! -e "$project/obj~"
+                test ! -L "$project/obj~"
+              done
+            )
+          done
+          printf 'prepared\n' > "$evidence/prepared.txt"
+
+      - name: Install the ordinary pinned SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: stock/global.json
+
+      - name: Fresh ordinary Release builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/tl959-linux-60b/evidence"
+          export NUGET_PACKAGES="$RUNNER_TEMP/tl959-linux-60b/nuget"
+          test -z "$(find "$NUGET_PACKAGES" -mindepth 1 -print -quit)"
+          build() {
+            local name="$1" project="$2" log="$dest/build-$1.log"
+            test ! -e "$log"
+            dotnet build "$project" -c Release 2>&1 | tee "$log"
+            python3 - "$log" <<'PY'
+          import re, sys
+          from pathlib import Path
+          text = Path(sys.argv[1]).read_text(encoding="utf-8")
+          assert re.findall(r"(?m)^\s*(\d+) Warning\(s\)\s*$", text) == ["0"], "nonzero/missing build warning summary"
+          assert re.findall(r"(?m)^\s*(\d+) Error\(s\)\s*$", text) == ["0"], "nonzero/missing build error summary"
+          PY
+          }
+          for arm in stock fixed; do
+            (
+              cd "$GITHUB_WORKSPACE/$arm"
+              dest="$evidence/$arm"
+              if test "$arm" = stock; then sdk="$evidence/sdk.log"; else sdk="$evidence/fixed-sdk.log"; fi
+              test ! -e "$sdk"
+              dotnet --info | tee "$sdk"
+              build dynamic extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj
+              build order-a diagnostics/Tl959/OrderA/Tl959.OrderA.csproj
+              build order-b diagnostics/Tl959/OrderB/Tl959.OrderB.csproj
+              for pair in 'OrderA order-a' 'OrderB order-b'; do
+                read -r name tag <<< "$pair"
+                mapfile -d '' generated < <(find "diagnostics/Tl959/$name/obj/generated" -type f -name Tl.EveryClipGoesBack.g.cs -print0)
+                test "${#generated[@]}" -eq 1
+                grep -Fq 'MemberData' "${generated[0]}"
+                grep -Fq 'GoesBack.Cases' "${generated[0]}"
+                grep -Fq 'GoesBack.Prove' "${generated[0]}"
+                cp "${generated[0]}" "$dest/generated-$tag.cs"
+                cmp "${generated[0]}" "$dest/generated-$tag.cs"
+              done
+            )
+          done
+
+      - name: Match actual restored graph and save raw assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          ws = Path(os.environ["GITHUB_WORKSPACE"])
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "tl959-linux-60b/evidence"
+          cache = Path(os.environ["RUNNER_TEMP"]) / "tl959-linux-60b/nuget"
+          projects = {
+              "src/Tl.Core/Tl.Core.csproj": {"net10.0", "netstandard2.1"},
+              "src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj": {"net10.0", "netstandard2.0"},
+              "extensions/Tl.Rewind/Tl.Rewind.csproj": {"net10.0"},
+              "extensions/Tl.Testing/Tl.Testing.csproj": {"net10.0"},
+              "extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj": {"net10.0"},
+              "tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj": {"net10.0"},
+              "demos/shared/Inventory.DotNet/Tl.Pack.Inventory.csproj": {"net10.0"},
+              "demos/shared/Stats.DotNet/Tl.Pack.Stats.csproj": {"net10.0"},
+              "diagnostics/Tl959/OrderA/Tl959.OrderA.csproj": {"net10.0"},
+              "diagnostics/Tl959/OrderB/Tl959.OrderB.csproj": {"net10.0"},
+          }
+          def norm(value, root):
+              if isinstance(value, str):
+                  return value.replace(str(root) + "/", "/_SOURCE_/") if value != str(root) else "/_SOURCE_"
+              if isinstance(value, list):
+                  return [norm(v, root) for v in value]
+              if isinstance(value, dict):
+                  return {norm(k, root): norm(v, root) for k, v in value.items()}
+              return value
+          graphs = {}
+          for arm in ("stock", "fixed"):
+              root = (ws / arm).resolve()
+              current = {}
+              graphdir = evidence / arm / "graphs"
+              graphdir.mkdir()
+              for rel, tfms in projects.items():
+                  project = root / rel
+                  intermediate = "obj~" if rel.startswith("demos/shared/") else "obj"
+                  p = project.parent / intermediate / "project.assets.json"
+                  assert p.is_file() and not p.is_symlink(), p
+                  raw = p.read_bytes()
+                  value = json.loads(raw)
+                  restore = value["project"]["restore"]
+                  assert Path(restore["projectPath"]).resolve() == project
+                  assert Path(restore["packagesPath"]).resolve() == cache.resolve()
+                  assert set(restore["sources"]) == {"https://api.nuget.org/v3/index.json"}
+                  assert set(restore["originalTargetFrameworks"]) == tfms, (rel, restore["originalTargetFrameworks"])
+                  assert set(value["targets"]) == tfms, (rel, list(value["targets"]))
+                  for lib in value["libraries"].values():
+                      if lib["type"] == "project":
+                          q = (project.parent / lib["path"]).resolve().relative_to(root).as_posix()
+                          assert q in projects, (rel, q)
+                  target = graphdir / p.relative_to(root)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+                  current[rel] = norm(value, root)
+              graphs[arm] = current
+          assert graphs["stock"] == graphs["fixed"], "actual restore graph differs beyond worktree path"
+          data = {rel: hashlib.sha256(json.dumps(g, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                  for rel, g in graphs["stock"].items()}
+          (evidence / "matched-graph-sha256.json").write_text(json.dumps(data, sort_keys=True, indent=2) + "\n")
+          print("10 fresh project graphs matched; only absolute source-root path normalized.")
+          PY
+
+      - name: Run six independent diagnostic test processes and preserve actual exits
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/tl959-linux-60b/evidence"
+          export NUGET_PACKAGES="$RUNNER_TEMP/tl959-linux-60b/nuget"
+          run_case() {
+            local name="$1" project="$2"
+            shift 2
+            local log="$dest/$name.stdout.log" trx="$dest/$name.trx" exit_file="$dest/$name.exit"
+            test ! -e "$log"
+            test ! -e "$trx"
+            test ! -e "$exit_file"
+            set +e
+            dotnet test "$project" -c Release --no-build --no-restore "$@" --logger "trx;LogFileName=$name.trx" --results-directory "$dest" 2>&1 | tee "$log"
+            local codes=("${PIPESTATUS[@]}")
+            set -e
+            printf '%s\n' "${codes[0]}" > "$exit_file"
+            test "${#codes[@]}" -eq 2
+            test "${codes[1]}" -eq 0
+            printf '%s actual exit=%s\n' "$name" "${codes[0]}"
+          }
+          for arm in stock fixed; do
+            (
+              cd "$GITHUB_WORKSPACE/$arm"
+              dest="$evidence/$arm"
+              dlls=(
+                "$PWD/extensions/Tl.Testing/bin/Release/net10.0/Tl.Testing.dll"
+                "$PWD/extensions/Tl.Testing.Tests/bin/Release/net10.0/Tl.Testing.Tests.dll"
+                "$PWD/extensions/Tl.Testing.Tests/bin/Release/net10.0/Tl.Testing.dll"
+                "$PWD/diagnostics/Tl959/OrderA/bin/Release/net10.0/Tl959.OrderA.dll"
+                "$PWD/diagnostics/Tl959/OrderA/bin/Release/net10.0/Tl.Testing.dll"
+                "$PWD/diagnostics/Tl959/OrderB/bin/Release/net10.0/Tl959.OrderB.dll"
+                "$PWD/diagnostics/Tl959/OrderB/bin/Release/net10.0/Tl.Testing.dll"
+              )
+              for dll in "${dlls[@]}"; do test -f "$dll"; test ! -L "$dll"; done
+              for i in 2 4 6; do cmp "${dlls[0]}" "${dlls[i]}"; done
+              sha256sum "${dlls[@]}" > "$dest/assembly-sha256.txt"
+              run_case dynamic extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj --filter 'FullyQualifiedName~Tl.Testing.Tests.AmbiguousProofNameTests'
+              run_case order-a diagnostics/Tl959/OrderA/Tl959.OrderA.csproj
+              run_case order-b diagnostics/Tl959/OrderB/Tl959.OrderB.csproj
+              sha256sum "${dlls[@]}" > "$dest/assembly-sha256-after.txt"
+              cmp "$dest/assembly-sha256.txt" "$dest/assembly-sha256-after.txt"
+            )
+          done
+
+      - name: Judge actual expected reds and independent generated rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/tl959-linux-60b/evidence"
+          judge="$GITHUB_WORKSPACE/helper/eng/scratch/ambiguous-proof-959/judge.py"
+          printf '%s  %s\n' '9d8de9f2ff3145971bc4d38202ae8513d86a3b87cdb7f14c288c98de78cd4b1e' "$judge" | sha256sum -c -
+          python3 -I -B "$judge" "$evidence" "$GITHUB_WORKSPACE/stock" "$GITHUB_WORKSPACE/fixed" | tee "$evidence/judgment.log"
+
+      - name: Recheck immutable staged source and raw graph custody
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/tl959-linux-60b/evidence"
+          if test ! -f "$evidence/prepared.txt"; then
+            printf '%s\n' "No complete prepared source pair; previous failure retained."
+            exit 0
+          fi
+          for arm in stock fixed; do
+            (
+              cd "$GITHUB_WORKSPACE/$arm"
+              test "$(git rev-parse HEAD)" = 60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+              test "$(git rev-parse 'HEAD^{tree}')" = fa1060b08a1fe662baf705f075be2fff4b422095
+              if test "$arm" = stock; then staged=0bc8dd6016ef6eb65401a82cde1f7504b0ce351e
+              else staged=a273412ebb780ebe80f360a2119cc9aa68eb069c; fi
+              test "$(git write-tree)" = "$staged"
+              git diff --cached --check
+              git diff --exit-code
+              git status --porcelain=v1 --untracked-files=all > "$evidence/$arm/source-after.txt"
+              cmp "$evidence/$arm/source-before.txt" "$evidence/$arm/source-after.txt"
+              test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+              test -z "$(git -C packs/Motion status --porcelain=v1 --untracked-files=all)"
+            )
+          done
+          (
+            cd "$GITHUB_WORKSPACE/packet"
+            sha256sum -c "$evidence/patches.sha256.txt"
+          )
+          if test -f "$evidence/matched-graph-sha256.json"; then
+            python3 - <<'PY'
+          import os
+          from pathlib import Path
+          ws = Path(os.environ["GITHUB_WORKSPACE"])
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "tl959-linux-60b/evidence"
+          for arm in ("stock", "fixed"):
+              folder = evidence / arm / "graphs"
+              assets = sorted(folder.rglob("project.assets.json"))
+              assert len(assets) == 10, (arm, len(assets))
+              for p in assets:
+                  assert p.read_bytes() == (ws / arm / p.relative_to(folder)).read_bytes(), p
+          PY
+          fi
+
+      - name: Retain raw diagnostic receipts, including failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl959-ambiguous-linux-60b75cd0
+          path: ${{ runner.temp }}/tl959-linux-60b/evidence
+          if-no-files-found: warn
+          retention-days: 7
