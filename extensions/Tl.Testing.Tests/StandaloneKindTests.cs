@@ -31,6 +31,14 @@ public sealed class StandaloneKindTests
     static void HealsNeverSent(Stage stage) => stage
         .EachTick(static (world, players, kinds, forward) => HealingNeverSent.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
 
+    [GoesBack(typeof(HealingOnlyBoxed), typeof(Health))]
+    static void HealsOnlyBoxed(Stage stage) => stage
+        .EachTick(static (world, players, kinds, forward) => HealingOnlyBoxed.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
+
+    [GoesBack(typeof(HealingOnlyAnArgument), typeof(Health))]
+    static void HealsOnlyAnArgument(Stage stage) => stage
+        .EachTick(static (world, players, kinds, forward) => HealingOnlyAnArgument.Apply(forward ? 5 : -5, ref kinds.Column<Health>()[0]));
+
     [GoesBack(typeof(RelayClip), typeof(Health))]
     static void Relays(Stage stage) => stage.Play(new RelayClip { Heals = 5 });
 
@@ -114,6 +122,8 @@ public sealed class KindsBehindASystemTests
     [Theory]
     [InlineData(typeof(HealingOnlyNamed))]
     [InlineData(typeof(HealingNeverSent))]
+    [InlineData(typeof(HealingOnlyBoxed))]
+    [InlineData(typeof(HealingOnlyAnArgument))]
     public void NamingAKindWithoutCallingItProvesNothing(Type kind)
     {
         var found = GoesBack.Check(static stage => stage.Play(new RelayClip { Heals = 5 }), new GoesBackAttribute(kind, typeof(Health)));
@@ -128,6 +138,19 @@ public sealed class KindsBehindASystemTests
         Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughAnObject)));
         Assert.True(Runs(typeof(Healing), typeof(HealsThroughABoxedValue)));
         Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughABoxedValue)));
+        Assert.True(Runs(typeof(Healing), typeof(HealsThroughAGenericValue)));
+        Assert.False(Runs(typeof(HealingNeverSent), typeof(HealsThroughAGenericValue)));
+        Assert.False(Runs(typeof(HealingOnlyAnArgument), typeof(HealsThroughAGenericValue)));
+    }
+
+    [Fact]
+    public void AValueGivenToOutsideCodeRunsWhatItImplementsAndItsTypeAloneDoesNot()
+    {
+        Assert.True(Runs(typeof(Healing), typeof(ComparesGivenKeys)));
+        Assert.True(Runs(typeof(Healing), typeof(SortsGivenKeys)));
+        Assert.True(Runs(typeof(Healing), typeof(ComparesKeys)));
+        Assert.True(Runs(typeof(Healing), typeof(WaitsForAKey)));
+        Assert.False(Runs(typeof(Healing), typeof(HasNoKeys)));
     }
 
     [Fact]
@@ -137,6 +160,8 @@ public sealed class KindsBehindASystemTests
     {
         public static Type Name() => typeof(HealingOnlyNamed);
         public static Type Other() => typeof(HealingNeverSent);
+        public static object Boxed() => default(HealingOnlyBoxed);
+        public static void Argument() => Heals.Nothing<HealingOnlyAnArgument>();
     }
 
     static class HealsThroughAnObject
@@ -172,6 +197,85 @@ public sealed class KindsBehindASystemTests
         {
             IHealer healer = new Healer();
             healer.Heal(ref health);
+        }
+    }
+
+    readonly struct Key(int value) : IComparable<Key>
+    {
+        static Health health;
+
+        public int CompareTo(Key other)
+        {
+            Healing.Apply(value, ref health);
+            return 0;
+        }
+    }
+
+    static class ComparesKeys
+    {
+        public static int Run() => Comparer<Key>.Default.Compare(new Key(5), default);
+    }
+
+    static class ComparesGivenKeys
+    {
+        public static int Run(in Key left, in Key right) => Comparer<Key>.Default.Compare(left, right);
+    }
+
+    static class SortsGivenKeys
+    {
+        public static void Run(List<Key> keys) => keys.Sort();
+    }
+
+    static class WaitsForAKey
+    {
+        static Health health;
+
+        public static async Task Run()
+        {
+            await Task.Yield();
+            Healing.Apply(5, ref health);
+        }
+    }
+
+    static class HasNoKeys
+    {
+        public static void Run()
+        {
+            GC.KeepAlive(Array.Empty<Key>());
+            GC.KeepAlive(Comparer<Key>.Default);
+        }
+    }
+
+    static class HealsThroughAGenericValue
+    {
+        interface IHealer
+        {
+            void Heal(ref Health health);
+        }
+
+        struct Healer : IHealer
+        {
+            void IHealer.Heal(ref Health health) => Healing.Apply(5, ref health);
+            public void Never(ref Health health) => HealingNeverSent.Apply(5, ref health);
+        }
+
+        struct Idler : IHealer
+        {
+            void IHealer.Heal(ref Health health) => HealingOnlyAnArgument.Apply(5, ref health);
+        }
+
+        static void Heal<T>(ref Health health) where T : struct, IHealer => default(T).Heal(ref health);
+        static void Deeper<T>(int depth, ref Health health)
+        {
+            if (depth > 0) Deeper<List<T>>(depth - 1, ref health);
+            Heals.Nothing<T>();
+        }
+
+        public static void Run(ref Health health)
+        {
+            Deeper<Idler>(3, ref health);
+            Heals.Nothing<Healer>();
+            Heal<Healer>(ref health);
         }
     }
 
@@ -228,6 +332,8 @@ static class Heals
     public static readonly Healer Stored = HealingThroughADelegate.Apply;
 
     public static void With<T>(int total, ref Health health) where T : IHeal => T.Heal(total, ref health);
+
+    public static void Nothing<T>() => GC.KeepAlive(typeof(T));
 }
 
 [TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 7)]
@@ -242,6 +348,21 @@ public struct HealingNeverSent
 {
     public static void Combine(ref int total, in int next) => total += next;
     public static void Apply(in int total, ref Health health) => health.Value += total;
+}
+
+[TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 9)]
+public struct HealingOnlyBoxed
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Health health) => health.Value += total;
+}
+
+[TlKind(Accepts = KindEntries.Pulses, GamePulses = 2, Order = 10)]
+public struct HealingOnlyAnArgument : IHeal
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Health health) => health.Value += total;
+    static void IHeal.Heal(int total, ref Health health) => Apply(total, ref health);
 }
 
 [TlClip("Sample/Relay")]
@@ -270,5 +391,7 @@ public struct Relaying
         Healing.Apply(total, ref health);
         Heals.With<HealingThroughAGeneric>(total, ref health);
         Heals.Stored(total, ref health);
+        GC.KeepAlive(default(HealingOnlyBoxed));
+        Heals.Nothing<HealingOnlyAnArgument>();
     }
 }
