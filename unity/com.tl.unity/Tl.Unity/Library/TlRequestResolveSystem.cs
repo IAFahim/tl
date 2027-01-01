@@ -62,7 +62,7 @@ namespace Tl.Unity
     [UpdateBefore(typeof(TlRequestResolveSystem))]
     public partial struct TlPickRequestSystem : ISystem
     {
-        const int MostRuns = 64;
+        internal const int MostRuns = 64;
 
         EntityQuery _asking;
         EntityQuery _fresh;
