@@ -216,6 +216,66 @@ public sealed class MixedRateSettersTests
         Assert.Equal((2, 1f, true), (after.Strength, after.Glow, after.Up));
     }
 
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    public void RemovingAPlaybackDoesNotMoveAnUnrelatedStandingSetter(bool stopped, bool eager, bool sameKind)
+    {
+        var duration = stopped ? 24 : 2;
+        var first = sameKind
+            ? Libraries.Line(duration, false, null, (0, duration, new ShieldClip { Strength = 1 }))
+            : Libraries.Line(duration, false, null, (0, duration, new HeatClip { Rate = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 2);
+
+        table[0].Start(Fast);
+        table[0].Start(Slow);
+        table.Tick();
+        Assert.Equal(sameKind ? 3 : 2, table.Read<Shield>(0).Strength);
+        table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+
+        if (stopped)
+        {
+            table[0].Stop(Fast);
+            table.Tick();
+            Assert.Equal(-1, TickOf(table, 0, Fast));
+            Assert.Equal(0, TickOf(table, 0, Slow));
+        }
+
+        void CheckShield(int strength, float glow, bool up)
+        {
+            var value = table.Read<Shield>(0);
+            Assert.Equal((strength, glow, up), (value.Strength, value.Glow, value.Up));
+        }
+
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+        CheckShield(99, 99f, false);
+        if (eager) table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(-1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(1, table.CountOf(0));
+        if (sameKind) CheckShield(2, 0f, true);
+        else CheckShield(99, 99f, false);
+
+        if (!stopped)
+        {
+            table.Tick();
+            Assert.Equal(0, TickOf(table, 0, Slow));
+            if (sameKind) CheckShield(2, 0f, true);
+            else CheckShield(99, 99f, false);
+        }
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Slow));
+        CheckShield(2, 1f, true);
+    }
+
     [Fact]
     public void ASetterStaysOnBetweenItsStepsAfterASeek()
     {
