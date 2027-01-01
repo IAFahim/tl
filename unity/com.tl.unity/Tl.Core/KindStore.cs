@@ -872,6 +872,7 @@ public sealed unsafe partial class KindStore : IDisposable
         var words = _players.PlayingWords;
         if (_players.Viewed && _players.Settled) Compare();
         _players.Unview(forward);
+        for (var e = 0; (_players.Time & (1 << 30) - 1) == 1 << 29 && e < _players.EntityCapacity; e++) Touch(e);
         ClearSamples();
         for (var k = 0; k < _kindCount; k++) if (_owner[k] == k && _tables[k] != null) _tables[k]->Trim(_players.Steps);
         var h = _players.Params.Header;
