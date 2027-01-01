@@ -1,0 +1,109 @@
+name: TL929 composed fixed-only portable proof
+
+on:
+  push:
+    branches: [ci/929-fixed88-56f]
+
+permissions:
+  contents: read
+
+jobs:
+  fixed88:
+    if: github.repository == 'IAFahim/tl' && github.run_attempt == 1 && github.event.created == true && github.event.forced == false && github.event.deleted == false && github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout branch-only diagnostic
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: diagnostic
+          persist-credentials: false
+          submodules: false
+      - name: Checkout exact previous public integration source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5fa95f9d8f9dad959ed5e356ad219cc9b5fcc47d
+          path: prior
+          persist-credentials: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /extensions/Tl.Testing/GoesBack.cs
+            /unity/com.tl.unity/Tl.Unity.Testing/Rules/GoesBack.cs
+            /extensions/Tl.Testing/Rehearsal.cs
+            /unity/com.tl.unity/Tl.Unity.Testing/Rehearsal.cs
+            /extensions/Tl.Testing/WorldState.cs
+            /unity/com.tl.unity/Tl.Unity.Testing/WorldState.cs
+            /unity/com.tl.unity/Tl.Unity.Testing/Stage.cs
+            /extensions/Tl.Testing.Tests/ValueAttributionWitness.cs
+            /unity/com.tl.unity/Tl.Unity.GoesBack.Tests/GoesBackTests.cs
+            /docs/going-back-tests.md
+            /extensions/Tl.Testing/Stage.cs
+            /extensions/Tl.Testing/Libraries.cs
+      - name: Confirm first-push event before installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import importlib.util,pathlib
+          p=pathlib.Path("diagnostic").resolve()
+          s=importlib.util.spec_from_file_location("proof",p/"eng/diagnostics/tl929-fixed88/run.py")
+          m=importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print(m.event_guard(p))
+          PY
+      - name: Install exact .NET 10 SDK
+        id: install
+        env:
+          SDK_SHA512: b7b3d8461cf98b07d2552ce9199702fa3ad010ac2671a5f8cd5136f7534e50f6855ba7bbb02b11494563f1d04156276a31cda1103b900e5eecd0d9473dc7b9c5
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/tl929-fixed88-sdk"
+          mkdir "$dir" "$RUNNER_TEMP/tl929-fixed88-receipts"
+          printf 'owned=true\n' >> "$GITHUB_OUTPUT"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --max-time 300 \
+            -o "$dir/sdk.tgz" https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.403/dotnet-sdk-10.0.403-linux-x64.tar.gz
+          printf '%s  %s\n' "$SDK_SHA512" "$dir/sdk.tgz" | sha512sum --strict --check -
+          tar -xzf "$dir/sdk.tgz" -C "$dir" --no-same-owner
+      - name: Materialize public source and run unfiltered fixed proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B diagnostic/eng/diagnostics/tl929-fixed88/run.py
+      - name: Retain new portable receipts only
+        if: always() && steps.install.outputs.owned == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl929-fixed88-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/tl929-fixed88-receipts/sdk.log
+            ${{ runner.temp }}/tl929-fixed88-receipts/sdk.exit.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/restore-analyzer.log
+            ${{ runner.temp }}/tl929-fixed88-receipts/restore-analyzer.exit.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/restore-test.log
+            ${{ runner.temp }}/tl929-fixed88-receipts/restore-test.exit.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/build.log
+            ${{ runner.temp }}/tl929-fixed88-receipts/build.exit.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/test.log
+            ${{ runner.temp }}/tl929-fixed88-receipts/test.exit.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/START.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/graph.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-0.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-1.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-2.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-3.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-4.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-5.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-6.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/assets-7.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/compiler.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/image-before.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/image-after.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/testing.trx
+            ${{ runner.temp }}/tl929-fixed88-receipts/TERMINAL.json
+            ${{ runner.temp }}/tl929-fixed88-receipts/HOLD.json
+          if-no-files-found: error
+          retention-days: 7

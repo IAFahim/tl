@@ -1,0 +1,963 @@
+{
+  "base": "56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef",
+  "baseTree": "22ce95d8bcfdedf4469b7f0de3d29f7661814464",
+  "prior": "5fa95f9d8f9dad959ed5e356ad219cc9b5fcc47d",
+  "priorTree": "5d8a36575541ef64be05c05e4e39d42f66a04e8e",
+  "owner": "3f3b7ba95dc4f4258b5ce9de5fbc4ff0fc3dbd31",
+  "combined": "a2653f2b714abf114db5fe65fa21e8d4ed908b79",
+  "combinedLeaves": 2366,
+  "selected": {
+    "tree": "e8e75ba4f233380c1d58c6bc637680abf2dbdbc9",
+    "files": 158,
+    "bytes": 1263495
+  },
+  "overlay": [
+    {
+      "path": "extensions/Tl.Testing/GoesBack.cs",
+      "mode": "100644",
+      "oldGit": "e4905ebbd50c14fb0ae6ee2554a987c9be09f70a",
+      "donorGit": "ab86158e7d83478338d8fbe442fd038e5b390c1a",
+      "newGit": "d4f6af95270e3796f0f49809720830e35c2e11f5",
+      "bytes": 17928,
+      "sha256": "b33a2671b90b418821fd1aedfa2238f8da0f5d6d027efcdbb07affc3c8d54e01"
+    },
+    {
+      "path": "unity/com.tl.unity/Tl.Unity.Testing/Rules/GoesBack.cs",
+      "mode": "100644",
+      "oldGit": "e4905ebbd50c14fb0ae6ee2554a987c9be09f70a",
+      "donorGit": "ab86158e7d83478338d8fbe442fd038e5b390c1a",
+      "newGit": "d4f6af95270e3796f0f49809720830e35c2e11f5",
+      "bytes": 17928,
+      "sha256": "b33a2671b90b418821fd1aedfa2238f8da0f5d6d027efcdbb07affc3c8d54e01"
+    },
+    {
+      "path": "extensions/Tl.Testing/Rehearsal.cs",
+      "mode": "100644",
+      "oldGit": "3de9fd8ad65102a3627ff4bf70f8e5b2759ee067",
+      "donorGit": "519d9035a21af70cfcaae5d7348b25f34108a83f",
+      "newGit": "519d9035a21af70cfcaae5d7348b25f34108a83f",
+      "bytes": 6043,
+      "sha256": "47298dbd3d5a25e3e67d732fb157de7ece753025429f3116c7b4ec14b697b9bf"
+    },
+    {
+      "path": "unity/com.tl.unity/Tl.Unity.Testing/Rehearsal.cs",
+      "mode": "100644",
+      "oldGit": "e957f595fa75936bee5e457912267ff374aab6a1",
+      "donorGit": "c84d85620a585a2b4d4febd0a5e9843691e28c38",
+      "newGit": "c84d85620a585a2b4d4febd0a5e9843691e28c38",
+      "bytes": 8946,
+      "sha256": "5c7e7fc16c3fcba8d0989323bc1620e13e2e3d9bafeb7d0f18a4fd6963511111"
+    },
+    {
+      "path": "extensions/Tl.Testing/WorldState.cs",
+      "mode": "100644",
+      "oldGit": "3222a97327009b77d783fe244fd6b522a2398fba",
+      "donorGit": "ed2bea0e0935ffe535d077195803ed7583dc80ea",
+      "newGit": "ed2bea0e0935ffe535d077195803ed7583dc80ea",
+      "bytes": 3258,
+      "sha256": "55223e8ca3f082b55e65bc31f5ac64495b33ab1706ed411c6a661615b6a35467"
+    },
+    {
+      "path": "unity/com.tl.unity/Tl.Unity.Testing/WorldState.cs",
+      "mode": "100644",
+      "oldGit": "738fe204423dac241297ee554da94e8659c0f181",
+      "donorGit": "1a09cd20a7992e23bf75256bab8d98a67178e69e",
+      "newGit": "1a09cd20a7992e23bf75256bab8d98a67178e69e",
+      "bytes": 15074,
+      "sha256": "da93d21a136e192bd3108fe7b074f16d5d1f542e1378c966a8ebb155ac6f9c97"
+    },
+    {
+      "path": "unity/com.tl.unity/Tl.Unity.Testing/Stage.cs",
+      "mode": "100644",
+      "oldGit": "c3b5f3ce7b828398432683ffb04063d0163a68d9",
+      "donorGit": "fd10bf3cabdcd1c48cd815cc95f5ffff887a4977",
+      "newGit": "fd10bf3cabdcd1c48cd815cc95f5ffff887a4977",
+      "bytes": 3479,
+      "sha256": "2f13e6003d8ffab0c0dd792d561fd108fc06e3fe4baec46dab13ae08b7af8e67"
+    },
+    {
+      "path": "extensions/Tl.Testing.Tests/ValueAttributionWitness.cs",
+      "mode": "100644",
+      "oldGit": null,
+      "donorGit": "dbdfebff05ccdf5b9f8b3680410b4aa9e16064b4",
+      "newGit": "dbdfebff05ccdf5b9f8b3680410b4aa9e16064b4",
+      "bytes": 9178,
+      "sha256": "77c8fba32e88917a838a16ac438ebd17b63a816920a119e194ba1d61c62186ce"
+    },
+    {
+      "path": "unity/com.tl.unity/Tl.Unity.GoesBack.Tests/GoesBackTests.cs",
+      "mode": "100644",
+      "oldGit": "8ac863c2227ca98b7b0fa9ff77821e6ea76c9115",
+      "donorGit": "8a52cdb95a31bbcc4e15c3f42b561da166ec3ebb",
+      "newGit": "8a52cdb95a31bbcc4e15c3f42b561da166ec3ebb",
+      "bytes": 23242,
+      "sha256": "28877312670216eef601e13e855fc7abb6ff4f231fb8f5257d1c1b74f00931e4"
+    },
+    {
+      "path": "docs/going-back-tests.md",
+      "mode": "100644",
+      "oldGit": "a84d9cacd9b5b05b473336c1a44fce9d37c87425",
+      "donorGit": "1b05679bc0242e78d2a1ef82e64174c46da6c984",
+      "newGit": "1b05679bc0242e78d2a1ef82e64174c46da6c984",
+      "bytes": 12704,
+      "sha256": "a268093c492d9bfc2dd69ca6ffefe82f9f0b4f0b38bf16cd8d202452a054d815"
+    },
+    {
+      "path": "extensions/Tl.Testing/Stage.cs",
+      "mode": "100644",
+      "oldGit": "e5f4cd8485f8efbd6710709e76564d784aace348",
+      "donorGit": "25b77b32999ad1e3599bdb12059629814213ff31",
+      "newGit": "25b77b32999ad1e3599bdb12059629814213ff31",
+      "bytes": 2855,
+      "sha256": "27f489a0905a8b9d42052eaef04f410b8a4541dd397e3d813a294014171026ba"
+    },
+    {
+      "path": "extensions/Tl.Testing/Libraries.cs",
+      "mode": "100644",
+      "oldGit": "0e068db04d48d5153046a8ec668f1706d3f2f017",
+      "donorGit": "e78740f7b4218bac3b4f030471f96756f7c0319b",
+      "newGit": "e78740f7b4218bac3b4f030471f96756f7c0319b",
+      "bytes": 2458,
+      "sha256": "d2b70b2dffdfebecc095b87fc31713e1106743de04dbf6b624961319845e68e0"
+    }
+  ],
+  "goesBackReplacements": [
+    [
+      "=> new[] { EveryClipHasAProof }.Concat(Samples(tests).Select(NameOf)).ToList();",
+      "=> Samples(tests).Select(NameOf).Distinct().Prepend(EveryClipHasAProof).ToList();"
+    ],
+    [
+      ": Check(Samples(tests).First(sample => NameOf(sample) == name));",
+      ": Check(Samples(tests).Single(sample => NameOf(sample) == name));"
+    ]
+  ],
+  "source": {
+    ".editorconfig": {
+      "mode": "100644",
+      "git": "114030db9daeba8a1fbc8afe370703e874e585a5",
+      "bytes": 649
+    },
+    ".gitattributes": {
+      "mode": "100644",
+      "git": "6ae2527e2d34b2b5ab16bc7052e04dd73c34a394",
+      "bytes": 116
+    },
+    ".gitignore": {
+      "mode": "100644",
+      "git": "5ad365ce366a2fc601e631c3dc07929640ca1fb4",
+      "bytes": 564
+    },
+    "AGENTS.md": {
+      "mode": "100644",
+      "git": "2855b3bdf3a4a67fad85cafa0be6ccd32849d5a4",
+      "bytes": 25154
+    },
+    "Directory.Build.props": {
+      "mode": "100644",
+      "git": "444da9aa30aea5df4780d8a895f5d8604887d8e7",
+      "bytes": 2905
+    },
+    "Directory.Build.targets": {
+      "mode": "100644",
+      "git": "e98b9c6dc2f9a35aa88edc42f6fe8bb3eb619add",
+      "bytes": 306
+    },
+    "LICENSE": {
+      "mode": "100644",
+      "git": "2425ddbb9fa2c422a55b6cd69c78d3b405b1ef11",
+      "bytes": 1064
+    },
+    "NuGet.Config": {
+      "mode": "100644",
+      "git": "4d736c19ec5ff475609182bf1152633c566d1458",
+      "bytes": 217
+    },
+    "README.md": {
+      "mode": "100644",
+      "git": "a91723f1508d6bd679cc30632876bc76729dbb36",
+      "bytes": 27125
+    },
+    "demos/shared/Directory.Build.props": {
+      "mode": "100644",
+      "git": "5a10a55d053f24bf121895591d411265cb1ebe9b",
+      "bytes": 219
+    },
+    "demos/shared/Inventory.DotNet/Tl.Pack.Inventory.csproj": {
+      "mode": "100644",
+      "git": "4b3bd01e0c5ac2736ad9920b31897ed303e2d273",
+      "bytes": 1037
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/Inventory.cs": {
+      "mode": "100644",
+      "git": "ff2d140411d943a2db6984ff5cc71a57ec33d926",
+      "bytes": 3175
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/Inventory.cs.meta": {
+      "mode": "100644",
+      "git": "71b6fd33391738e2b25ed1d64f92df291326f008",
+      "bytes": 59
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/Tl.Pack.Inventory.asmdef": {
+      "mode": "100644",
+      "git": "a0288707d57144699cc7087b7c7a8b59554006f0",
+      "bytes": 420
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/Tl.Pack.Inventory.asmdef.meta": {
+      "mode": "100644",
+      "git": "b254d011019416da6992923cbf492ee8ca581512",
+      "bytes": 166
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/csc.rsp": {
+      "mode": "100644",
+      "git": "2d66b0292b83d4943275bd71a4c11aa325d87069",
+      "bytes": 17
+    },
+    "demos/shared/Inventory/Tl.Pack.Inventory/csc.rsp.meta": {
+      "mode": "100644",
+      "git": "1683cf442a30e16aa18503f4e78b76c1dee15603",
+      "bytes": 155
+    },
+    "demos/shared/Stats.DotNet/Tl.Pack.Stats.csproj": {
+      "mode": "100644",
+      "git": "d4a83b19486ef4a805f816985e57f33a5ae1ae93",
+      "bytes": 1065
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/Stats.cs": {
+      "mode": "100644",
+      "git": "738e4b42c3f99e7117210996db39d5951c9490e5",
+      "bytes": 3022
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/Stats.cs.meta": {
+      "mode": "100644",
+      "git": "8c8dc122ac9387684f28113377eb1f2341c2aab8",
+      "bytes": 59
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/Tl.Pack.Stats.asmdef": {
+      "mode": "100644",
+      "git": "b2e76ea5213d6cd55a2a8113b8b3f686e391b4de",
+      "bytes": 412
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/Tl.Pack.Stats.asmdef.meta": {
+      "mode": "100644",
+      "git": "019c4887577ea993e521d29d49b7c9fc5d48f8c1",
+      "bytes": 166
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/csc.rsp": {
+      "mode": "100644",
+      "git": "2d66b0292b83d4943275bd71a4c11aa325d87069",
+      "bytes": 17
+    },
+    "demos/shared/Stats/Tl.Pack.Stats/csc.rsp.meta": {
+      "mode": "100644",
+      "git": "cbbcaa95fb6732b94f456b2f03332935678b4ce9",
+      "bytes": 155
+    },
+    "docs/going-back-tests.md": {
+      "mode": "100644",
+      "git": "1b05679bc0242e78d2a1ef82e64174c46da6c984",
+      "bytes": 12704
+    },
+    "docs/rewind.md": {
+      "mode": "100644",
+      "git": "1bccd4ee20d0749eb14443b07d91f25efb46a842",
+      "bytes": 19411
+    },
+    "extensions/Tl.Rewind/RewindBuffer.cs": {
+      "mode": "100644",
+      "git": "466da359f8372caf6bf7cd03557c1f5556a3f433",
+      "bytes": 15289
+    },
+    "extensions/Tl.Rewind/RewindColumn.cs": {
+      "mode": "100644",
+      "git": "7bc00f615342857cd9c34d3192ec2ceb018e0b6d",
+      "bytes": 9897
+    },
+    "extensions/Tl.Rewind/RewindLog.cs": {
+      "mode": "100644",
+      "git": "7c2cc9549c4ac37432bfcb469bf8f12e13cff999",
+      "bytes": 4027
+    },
+    "extensions/Tl.Rewind/RewindSlots.cs": {
+      "mode": "100644",
+      "git": "b9ec0dfb0d048c0ea84a58ad9bb756a10a8cb456",
+      "bytes": 19212
+    },
+    "extensions/Tl.Rewind/Tl.Rewind.csproj": {
+      "mode": "100644",
+      "git": "71ff30eb7b2c061a8aecc971cc628fdfd5722ce0",
+      "bytes": 651
+    },
+    "extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs": {
+      "mode": "100644",
+      "git": "166fe21b7e311789af29a715872cc87405cd398b",
+      "bytes": 5882
+    },
+    "extensions/Tl.Testing.Tests/DemoClips.cs": {
+      "mode": "100644",
+      "git": "c93f01f73e6d55ed26f876cd2aab904828ae939a",
+      "bytes": 1164
+    },
+    "extensions/Tl.Testing.Tests/GlobalHealing.cs": {
+      "mode": "100644",
+      "git": "55ba62656c6da4bbd9759f98838efad218396b01",
+      "bytes": 298
+    },
+    "extensions/Tl.Testing.Tests/Glow.cs": {
+      "mode": "100644",
+      "git": "eee05efc3ce6c0014ce500e9ad0158085c406d6e",
+      "bytes": 1016
+    },
+    "extensions/Tl.Testing.Tests/GoesBackTests.cs": {
+      "mode": "100644",
+      "git": "bbc6d68bddadd8fbcf11e5331e0fa194b3d35a3b",
+      "bytes": 12218
+    },
+    "extensions/Tl.Testing.Tests/PublicApi.approved.txt": {
+      "mode": "100644",
+      "git": "0229a0a682144d0bad66b684e15946fee046199d",
+      "bytes": 2137
+    },
+    "extensions/Tl.Testing.Tests/PublicApiTests.cs": {
+      "mode": "100644",
+      "git": "8223a7bd189fb911ec6a375d01147b56ebf094d0",
+      "bytes": 1611
+    },
+    "extensions/Tl.Testing.Tests/StandaloneKindTests.cs": {
+      "mode": "100644",
+      "git": "2763569198cf86358bf2f8499d50028a17de2495",
+      "bytes": 15602
+    },
+    "extensions/Tl.Testing.Tests/Summon.cs": {
+      "mode": "100644",
+      "git": "1b26ff5b5394c4d2873aef81375b91ec384866d7",
+      "bytes": 5088
+    },
+    "extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj": {
+      "mode": "100644",
+      "git": "b8bb181eb4b95f5f9624eeb8db2661c111f5363d",
+      "bytes": 1513
+    },
+    "extensions/Tl.Testing.Tests/ValueAttributionWitness.cs": {
+      "mode": "100644",
+      "git": "dbdfebff05ccdf5b9f8b3680410b4aa9e16064b4",
+      "bytes": 9178
+    },
+    "extensions/Tl.Testing/DoesNotGoBackException.cs": {
+      "mode": "100644",
+      "git": "e6775ad22dd50644650c54d947cc073e93e9a227",
+      "bytes": 201
+    },
+    "extensions/Tl.Testing/GoesBack.cs": {
+      "mode": "100644",
+      "git": "d4f6af95270e3796f0f49809720830e35c2e11f5",
+      "bytes": 17928
+    },
+    "extensions/Tl.Testing/GoesBackAttribute.cs": {
+      "mode": "100644",
+      "git": "1d1e3758350bf849fd16a89bbb574d88b68f8eae",
+      "bytes": 739
+    },
+    "extensions/Tl.Testing/Kept.cs": {
+      "mode": "100644",
+      "git": "ca3a72e58d42cc0a213934d44c958dfa9ffbfb47",
+      "bytes": 1087
+    },
+    "extensions/Tl.Testing/Libraries.cs": {
+      "mode": "100644",
+      "git": "e78740f7b4218bac3b4f030471f96756f7c0319b",
+      "bytes": 2458
+    },
+    "extensions/Tl.Testing/Rehearsal.cs": {
+      "mode": "100644",
+      "git": "519d9035a21af70cfcaae5d7348b25f34108a83f",
+      "bytes": 6043
+    },
+    "extensions/Tl.Testing/Stage.cs": {
+      "mode": "100644",
+      "git": "25b77b32999ad1e3599bdb12059629814213ff31",
+      "bytes": 2855
+    },
+    "extensions/Tl.Testing/Tl.Testing.csproj": {
+      "mode": "100644",
+      "git": "e12ee7051e151eb3e3e8f9679e3363bfdd3ac40b",
+      "bytes": 1075
+    },
+    "extensions/Tl.Testing/WorldState.cs": {
+      "mode": "100644",
+      "git": "ed2bea0e0935ffe535d077195803ed7583dc80ea",
+      "bytes": 3258
+    },
+    "global.json": {
+      "mode": "100644",
+      "git": "e1c5e9980fedfa6ce8a2a67c128634c78c392f46",
+      "bytes": 109
+    },
+    "icon.png": {
+      "mode": "100644",
+      "git": "dd88b3c1fcab0d197de4a127e919de2944f93b96",
+      "bytes": 627
+    },
+    "src/Tl.Core/AssemblyInfo.cs": {
+      "mode": "100644",
+      "git": "6313e411ae1c2642ea19ef659a97119e63bcb58f",
+      "bytes": 1042
+    },
+    "src/Tl.Core/BurstDiscard.cs": {
+      "mode": "100644",
+      "git": "e55d18971bc4dbb5b3c26e5696573dc39911de44",
+      "bytes": 126
+    },
+    "src/Tl.Core/Checked.cs": {
+      "mode": "100644",
+      "git": "90e9fb7778b29cf8523f4b0cebc3d42db8da3e3d",
+      "bytes": 298
+    },
+    "src/Tl.Core/CoderApi.cs": {
+      "mode": "100644",
+      "git": "56ceda8b1029e2489fbdcfd0b006f16cbd6815f6",
+      "bytes": 7745
+    },
+    "src/Tl.Core/Compiled.cs": {
+      "mode": "100644",
+      "git": "1d831075b36117eeac226754e1cdb89b960a0fa2",
+      "bytes": 1029
+    },
+    "src/Tl.Core/Data.cs": {
+      "mode": "100644",
+      "git": "00553b4856154e13cadad3fe9a4922cac4b16345",
+      "bytes": 10399
+    },
+    "src/Tl.Core/Events.cs": {
+      "mode": "100644",
+      "git": "0b59912f909f3984ca46576b58d820cb49597f25",
+      "bytes": 10500
+    },
+    "src/Tl.Core/GlideKernel.cs": {
+      "mode": "100644",
+      "git": "bce7e99f9e9d64e6bd3442ca0b5dd25703cc5205",
+      "bytes": 282
+    },
+    "src/Tl.Core/Hooks.cs": {
+      "mode": "100644",
+      "git": "7f69b9e310fef526177ffe4d0b1a5d1f4114ad8c",
+      "bytes": 225
+    },
+    "src/Tl.Core/Horizon.cs": {
+      "mode": "100644",
+      "git": "15a5b80f7d23734962a7e522c8111d50d1d3e07e",
+      "bytes": 1744
+    },
+    "src/Tl.Core/KindAttributes.cs": {
+      "mode": "100644",
+      "git": "a5a238ade6c4033b6bbc670050f13a244859c575",
+      "bytes": 1262
+    },
+    "src/Tl.Core/KindBlocks.cs": {
+      "mode": "100644",
+      "git": "d3f849cac9cc5be3ebd7dd541ae325b79459b36e",
+      "bytes": 36981
+    },
+    "src/Tl.Core/KindCalm.cs": {
+      "mode": "100644",
+      "git": "32599a2c41d0f1f1909e44a82fa6de7a3ccb9831",
+      "bytes": 1947
+    },
+    "src/Tl.Core/KindEars.cs": {
+      "mode": "100644",
+      "git": "f11a236c180e163c6d55574b50acb5d80ba97960",
+      "bytes": 4006
+    },
+    "src/Tl.Core/KindLists.cs": {
+      "mode": "100644",
+      "git": "5e04b4fe62326f6d27a4e406bd08e7e6b801a97c",
+      "bytes": 11949
+    },
+    "src/Tl.Core/KindPack.cs": {
+      "mode": "100644",
+      "git": "c27eb735c3ba9bb5d3ebd09700cceaa3d9c3f2b6",
+      "bytes": 13836
+    },
+    "src/Tl.Core/KindPackBuild.cs": {
+      "mode": "100644",
+      "git": "bc649b78e5dbf497a267cc72eb807117de634ee7",
+      "bytes": 38265
+    },
+    "src/Tl.Core/KindPayload.cs": {
+      "mode": "100644",
+      "git": "71a1ea01837d417cf04ebb5b341be7c9d6cf944b",
+      "bytes": 5897
+    },
+    "src/Tl.Core/KindRewind.cs": {
+      "mode": "100644",
+      "git": "4edb7fe6d4d855ad01b33d8fd84248ac5e402301",
+      "bytes": 2196
+    },
+    "src/Tl.Core/KindRules.cs": {
+      "mode": "100644",
+      "git": "2768319f540027d626076138f86aa15279bce996",
+      "bytes": 23026
+    },
+    "src/Tl.Core/KindScore.cs": {
+      "mode": "100644",
+      "git": "ed06854c55afb5455f30175a24a24589d9bdbb91",
+      "bytes": 18202
+    },
+    "src/Tl.Core/KindSection.cs": {
+      "mode": "100644",
+      "git": "1af3b69c36685f5156dc1f76c5ceb25cc766d873",
+      "bytes": 8445
+    },
+    "src/Tl.Core/KindStore.Pack.cs": {
+      "mode": "100644",
+      "git": "2b4a12f285397cf94f8733fc554c7f60242e6bc3",
+      "bytes": 19250
+    },
+    "src/Tl.Core/KindStore.cs": {
+      "mode": "100644",
+      "git": "d8930aacff5c3926c45196ca492cdcd4b8db1656",
+      "bytes": 58393
+    },
+    "src/Tl.Core/KindTable.cs": {
+      "mode": "100644",
+      "git": "0d600d1d2642d114c23ee21663b7d3fabb997a45",
+      "bytes": 14725
+    },
+    "src/Tl.Core/LazyTicks.cs": {
+      "mode": "100644",
+      "git": "13935d0dbde89a15e21628295c15a4a4e91c9e33",
+      "bytes": 3105
+    },
+    "src/Tl.Core/LibraryAssembler.cs": {
+      "mode": "100644",
+      "git": "1b413e200581d256730764df7d46dad6ae43948b",
+      "bytes": 20559
+    },
+    "src/Tl.Core/LibraryView.cs": {
+      "mode": "100644",
+      "git": "1abfb0656e9332cc6df93fd747495b84ae29ae33",
+      "bytes": 4856
+    },
+    "src/Tl.Core/MarkerFrame.cs": {
+      "mode": "100644",
+      "git": "034ac3ea2cf8b46a2e02c1ca61aa3d2d2cbfa80c",
+      "bytes": 529
+    },
+    "src/Tl.Core/MarkerTableRegistry.cs": {
+      "mode": "100644",
+      "git": "a1b146f2385f9aac2d8cb5e7083523bc1a7ae876",
+      "bytes": 614
+    },
+    "src/Tl.Core/Mathematics.cs": {
+      "mode": "100644",
+      "git": "6b09b2d183d64515092afde82be1f478ba3b3c27",
+      "bytes": 843
+    },
+    "src/Tl.Core/PackKernels.cs": {
+      "mode": "100644",
+      "git": "48a8b2cbeca8e4698e93c8fcb410cbec4dc5fd24",
+      "bytes": 22200
+    },
+    "src/Tl.Core/Params.cs": {
+      "mode": "100644",
+      "git": "bc64db2720d09ef8ddbaf68231f2da72fa5b657f",
+      "bytes": 5289
+    },
+    "src/Tl.Core/Playback.cs": {
+      "mode": "100644",
+      "git": "53ebe15054617e0c68efbc5e375434d94761128e",
+      "bytes": 320
+    },
+    "src/Tl.Core/PlaybackImage.cs": {
+      "mode": "100644",
+      "git": "27434e87cadced5e667075e0c54559193b1a3935",
+      "bytes": 6972
+    },
+    "src/Tl.Core/PlaybackModel.cs": {
+      "mode": "100644",
+      "git": "b7497e43c9553fbb3d9fa5325abc10367a114f40",
+      "bytes": 28363
+    },
+    "src/Tl.Core/PlaybackRules.cs": {
+      "mode": "100644",
+      "git": "14822280452c556dafd5f311b62083112cd4e69f",
+      "bytes": 22266
+    },
+    "src/Tl.Core/Polyfills.cs": {
+      "mode": "100644",
+      "git": "188bf483e38a56bbab1b10f9edd3612e0a755c8a",
+      "bytes": 2090
+    },
+    "src/Tl.Core/Requests.cs": {
+      "mode": "100644",
+      "git": "0a12e987f154c0dfaf7f3626e520381f9b30e010",
+      "bytes": 10811
+    },
+    "src/Tl.Core/SlotWord.cs": {
+      "mode": "100644",
+      "git": "0366369e8cc6246d01d01b26219c1cc7cf61eaed",
+      "bytes": 1337
+    },
+    "src/Tl.Core/SparseRows.cs": {
+      "mode": "100644",
+      "git": "8460b619dcc2c744cb559649a25840a4257627d7",
+      "bytes": 2814
+    },
+    "src/Tl.Core/StateHash.cs": {
+      "mode": "100644",
+      "git": "805298a09d237385d5c8ca61cb7ddbcfa8ae1442",
+      "bytes": 2370
+    },
+    "src/Tl.Core/TimelineSystem.cs": {
+      "mode": "100644",
+      "git": "9f0329661a6c2e8b826f1055202d2bdf0beeaee0",
+      "bytes": 466
+    },
+    "src/Tl.Core/TimelineWorld.Library.cs": {
+      "mode": "100644",
+      "git": "c581b38f1843492104bb642f728156391e74f685",
+      "bytes": 32730
+    },
+    "src/Tl.Core/TimelineWorld.Systems.cs": {
+      "mode": "100644",
+      "git": "ca55566c3c78f30314e4120a023156d7ca0be7ff",
+      "bytes": 15201
+    },
+    "src/Tl.Core/TimelineWorld.cs": {
+      "mode": "100644",
+      "git": "5427669e8f2a167f4be840bab4f919d77f3407f4",
+      "bytes": 128
+    },
+    "src/Tl.Core/Tl.Core.csproj": {
+      "mode": "100644",
+      "git": "e37d610647b45ad75544fc41f30e69cd2160818b",
+      "bytes": 774
+    },
+    "src/Tl.Core/TlModule.cs": {
+      "mode": "100644",
+      "git": "2683eec012cea2063b44fca4dd5904224fa8b803",
+      "bytes": 1775
+    },
+    "src/Tl.Core/TlWorkers.cs": {
+      "mode": "100644",
+      "git": "8db0e84daf0f5a3a27d4fbeaabb9bb8841972e66",
+      "bytes": 5806
+    },
+    "src/Tl.Gen.CSharp/Analysis/Connections.cs": {
+      "mode": "100644",
+      "git": "8dfc35c6976a9da26cee47d68ce5fb00d08d031e",
+      "bytes": 7912
+    },
+    "src/Tl.Gen.CSharp/Analysis/DeclarationDiagnostic.cs": {
+      "mode": "100644",
+      "git": "236f8369df719375692c2ecc0b3b32fd4d5f642b",
+      "bytes": 892
+    },
+    "src/Tl.Gen.CSharp/Analysis/DerivedKinds.cs": {
+      "mode": "100644",
+      "git": "bde37c6521652a1e4bee1ffbbd711694760bc4a0",
+      "bytes": 5427
+    },
+    "src/Tl.Gen.CSharp/Analysis/JobReader.cs": {
+      "mode": "100644",
+      "git": "b8c340cd84f7d095b89517386fb56d9c9d3d2dda",
+      "bytes": 2620
+    },
+    "src/Tl.Gen.CSharp/Analysis/KindShapes.cs": {
+      "mode": "100644",
+      "git": "2e878770f84ba6f0292bc29ae4e6a8bbc35a1a4d",
+      "bytes": 9206
+    },
+    "src/Tl.Gen.CSharp/Analysis/LaneBody.cs": {
+      "mode": "100644",
+      "git": "f0baff166e9eeeb9b4013c1cbde838266d03d8bf",
+      "bytes": 6409
+    },
+    "src/Tl.Gen.CSharp/Analysis/NewStyle.cs": {
+      "mode": "100644",
+      "git": "94919dfedb3c48276d9ec410bd7c5697fa1f02c2",
+      "bytes": 4323
+    },
+    "src/Tl.Gen.CSharp/Analysis/StructShape.cs": {
+      "mode": "100644",
+      "git": "375f5b3e449798f3af133e89a87caf492e058637",
+      "bytes": 1155
+    },
+    "src/Tl.Gen.CSharp/Analysis/Symbols.cs": {
+      "mode": "100644",
+      "git": "4f91249e6a3c3e1062d8ac7a7e99bae39ebde59f",
+      "bytes": 1638
+    },
+    "src/Tl.Gen.CSharp/Analysis/SystemModels.cs": {
+      "mode": "100644",
+      "git": "7c72cf23ee6c9ce7d4c048e9a223c416e6db1101",
+      "bytes": 4285
+    },
+    "src/Tl.Gen.CSharp/Analysis/SystemReader.Models.cs": {
+      "mode": "100644",
+      "git": "1cafdee784337f01b064ba969ea24bff748b3665",
+      "bytes": 22133
+    },
+    "src/Tl.Gen.CSharp/Analysis/SystemReader.cs": {
+      "mode": "100644",
+      "git": "30d49b4613bc1b87b1496c265301f8c60e20d3d1",
+      "bytes": 59773
+    },
+    "src/Tl.Gen.CSharp/Analysis/TypeAnalyzer.cs": {
+      "mode": "100644",
+      "git": "fe8f94695945ef2d980d7ba02995c02068d57d4e",
+      "bytes": 6676
+    },
+    "src/Tl.Gen.CSharp/AssemblyInfo.cs": {
+      "mode": "100644",
+      "git": "590090c1047f555eb1406975408ae8dc80b5b32d",
+      "bytes": 145
+    },
+    "src/Tl.Gen.CSharp/CompileArtifact.cs": {
+      "mode": "100644",
+      "git": "40fa062d3a0848ae775d50f65706b8b7d7f6cb08",
+      "bytes": 103
+    },
+    "src/Tl.Gen.CSharp/DerivedKindsEmitter.cs": {
+      "mode": "100644",
+      "git": "48cd0ecdfba3a2afc296b2384bcd2359559593c4",
+      "bytes": 1862
+    },
+    "src/Tl.Gen.CSharp/GoesBackEmitter.cs": {
+      "mode": "100644",
+      "git": "8cc5cc8d688ce24f7d965eef1440bb36d667c460",
+      "bytes": 2998
+    },
+    "src/Tl.Gen.CSharp/JobEmitter.cs": {
+      "mode": "100644",
+      "git": "bc999231c32c608efe7420cdc88c0a6f3ac1e3fa",
+      "bytes": 421
+    },
+    "src/Tl.Gen.CSharp/KindText.cs": {
+      "mode": "100644",
+      "git": "1dcb9d394497e87df0991631d3c9d83209d50fe8",
+      "bytes": 14238
+    },
+    "src/Tl.Gen.CSharp/Model/Jobs.cs": {
+      "mode": "100644",
+      "git": "cd7f672e2872ee149f334bec2f3cb88bf748ec65",
+      "bytes": 334
+    },
+    "src/Tl.Gen.CSharp/Model/SystemModel.cs": {
+      "mode": "100644",
+      "git": "152d9d995c9f1b30bd99270cadfd3ce29f286d96",
+      "bytes": 3875
+    },
+    "src/Tl.Gen.CSharp/Polyfills.cs": {
+      "mode": "100644",
+      "git": "e92dbf70113f382c369ccb37431237ac016f4372",
+      "bytes": 338
+    },
+    "src/Tl.Gen.CSharp/PulseHelpers.cs": {
+      "mode": "100644",
+      "git": "775f89ebee6478bf4d5cf8f8c44fff0c36b215d5",
+      "bytes": 739
+    },
+    "src/Tl.Gen.CSharp/SystemEmitter.cs": {
+      "mode": "100644",
+      "git": "8f8e3b5a29b2c83676bfb7fa4e4eaee4d31dfed8",
+      "bytes": 61027
+    },
+    "src/Tl.Gen.CSharp/SystemGeneration.cs": {
+      "mode": "100644",
+      "git": "53089638afb5d231655e83989ff9c2a3a43fdd71",
+      "bytes": 1986
+    },
+    "src/Tl.Gen.CSharp/TimelineGeneration.cs": {
+      "mode": "100644",
+      "git": "0fe015523de5380e9977a8b00ccb3f7cbf9feab0",
+      "bytes": 2774
+    },
+    "src/Tl.Gen.CSharp/TimelineIncrementalGenerator.cs": {
+      "mode": "100644",
+      "git": "74119b80add4bd407f92963596a7e455ec29fb54",
+      "bytes": 9114
+    },
+    "src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj": {
+      "mode": "100644",
+      "git": "a7179f4c5d2c2d2b040703ab5a1c5df332cc7a2a",
+      "bytes": 1641
+    },
+    "src/Tl.Gen.CSharp/build/Tl.Gen.CSharp.targets": {
+      "mode": "100644",
+      "git": "e6e799fdf021b501497401afb3226dbc9881dc61",
+      "bytes": 810
+    },
+    "tools/Tl.Gen.Tlb/AssemblyInfo.cs": {
+      "mode": "100644",
+      "git": "7695353014d687f0b0efd811910dd44cd74d03c5",
+      "bytes": 313
+    },
+    "tools/Tl.Gen.Tlb/BakeCacheKey.cs": {
+      "mode": "100644",
+      "git": "15fcf9c3b81b31a85f3e497add6fa4ff56f39322",
+      "bytes": 1826
+    },
+    "tools/Tl.Gen.Tlb/BakeDiagnostics.cs": {
+      "mode": "100644",
+      "git": "e3c37278f1f7d551a49534e1d27580ba275b5bd4",
+      "bytes": 272
+    },
+    "tools/Tl.Gen.Tlb/BakeWorkspace.cs": {
+      "mode": "100644",
+      "git": "45a3c17a9a778ddacdc47959e15deece1d4d1a95",
+      "bytes": 2284
+    },
+    "tools/Tl.Gen.Tlb/BakerAssemblyResolver.cs": {
+      "mode": "100644",
+      "git": "3752ac7b9cf63cffb1f6bb6dff1ad52b419ca3a0",
+      "bytes": 10389
+    },
+    "tools/Tl.Gen.Tlb/FastNumber.cs": {
+      "mode": "100644",
+      "git": "d6a592e176da998d29f1cf825655b0bea11e0d24",
+      "bytes": 9754
+    },
+    "tools/Tl.Gen.Tlb/JsonStructuralIndex.cs": {
+      "mode": "100644",
+      "git": "247cf3e4efe2ccfc8cc04651d364fd7debc74cb4",
+      "bytes": 3758
+    },
+    "tools/Tl.Gen.Tlb/KindCatalog.cs": {
+      "mode": "100644",
+      "git": "dc33c4485e95df2d479c481bf84086c7405e4d41",
+      "bytes": 10631
+    },
+    "tools/Tl.Gen.Tlb/KindLayout.cs": {
+      "mode": "100644",
+      "git": "2a435f1501fe9e69303b3a73c7f5916942676bcc",
+      "bytes": 12467
+    },
+    "tools/Tl.Gen.Tlb/LibraryBake.cs": {
+      "mode": "100644",
+      "git": "265567afab2b575cc1239d018094d147f4ef9276",
+      "bytes": 2935
+    },
+    "tools/Tl.Gen.Tlb/NetCompat.cs": {
+      "mode": "100644",
+      "git": "e2f2922792726bf8915f998171b5ed31433e1fa4",
+      "bytes": 2987
+    },
+    "tools/Tl.Gen.Tlb/TimelineBaker.cs": {
+      "mode": "100644",
+      "git": "0d63b6cce01903d86ee878253b3c9f6aab505874",
+      "bytes": 4578
+    },
+    "tools/Tl.Gen.Tlb/TimelineBakerFast.cs": {
+      "mode": "100644",
+      "git": "13a5a36c845d2f11ed4be1349d8feae344cd3771",
+      "bytes": 103037
+    },
+    "tools/Tl.Gen.Tlb/TimelineBakerSimd.cs": {
+      "mode": "100644",
+      "git": "ec13d1ae0d58c42b4db8e499a762749deaabaf29",
+      "bytes": 47005
+    },
+    "tools/Tl.Gen.Tlb/TimelineJson.cs": {
+      "mode": "100644",
+      "git": "3243193996471eea3d35c1ee4f1cdca2cbe7d361",
+      "bytes": 11140
+    },
+    "tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj": {
+      "mode": "100644",
+      "git": "1cc7b504815d9edf8dd0b1f476315834a9d8f15a",
+      "bytes": 444
+    },
+    "tools/Tl.Gen.Tlb/TlJson.cs": {
+      "mode": "100644",
+      "git": "5380e00afb9e8f6183f02de2bceda7507a16f290",
+      "bytes": 10404
+    },
+    "tools/Tl.Gen.Tlb/TlScene.cs": {
+      "mode": "100644",
+      "git": "d583fbf83a534038779208456c74ac0be70645ee",
+      "bytes": 13445
+    },
+    "tools/Tl.Gen.Tlb/TlbInspection.cs": {
+      "mode": "100644",
+      "git": "d703b1270520b0e2185112f0c3cadd373130461f",
+      "bytes": 6374
+    },
+    "tools/Tl.Gen.Tlb/TlbIntrospection.cs": {
+      "mode": "100644",
+      "git": "592eb573b9410d9c2b4abc43ae1a9fc259d68cd5",
+      "bytes": 9354
+    },
+    "tools/Tl.Gen.Tlb/TlbLayout.cs": {
+      "mode": "100644",
+      "git": "7b34e45ae5564e3b2c8e46a0e20258a03120fff9",
+      "bytes": 1394
+    },
+    "tools/Tl.Gen.Tlb/TlbLayouting.cs": {
+      "mode": "100644",
+      "git": "d3ceebf5e524864a4a09ac4983a7dd750369d470",
+      "bytes": 1059
+    },
+    "tools/Tl.Gen.Tlb/TlbMetadata.cs": {
+      "mode": "100644",
+      "git": "1c2f1734fcf7fe8b295cb033cbd00e6958a89469",
+      "bytes": 14281
+    },
+    "tools/Tl.Gen.Tlb/TlbReport.cs": {
+      "mode": "100644",
+      "git": "03b9f7f8223b9abca453588bccd2cc3aec811235",
+      "bytes": 3906
+    },
+    "tools/Tl.Gen.Tlb/TypeNames.cs": {
+      "mode": "100644",
+      "git": "b59713aac15143ec4db6addf90493466db72948f",
+      "bytes": 3018
+    },
+    "tools/Tl.Gen.Tlb/TypedTimeline.cs": {
+      "mode": "100644",
+      "git": "793652cec50d7a72d1f25ef428c470259f6b4d4f",
+      "bytes": 4919
+    },
+    "tools/Tl.Gen.Tlb/ValueJson.cs": {
+      "mode": "100644",
+      "git": "161296b1d3762df1b44afbd141565ed38142c6c8",
+      "bytes": 11157
+    }
+  },
+  "motion": [
+    "160000",
+    "3c7293f7e308b0baf9f662c7bc88eb91774e7ee6"
+  ],
+  "packageGraphDigests": {
+    "demos/shared/Inventory.DotNet/obj~/project.assets.json": "6cc682a70a94d2ef06200d305da08b66067006597815de1186188b8ef69bca42",
+    "demos/shared/Stats.DotNet/obj~/project.assets.json": "6cc682a70a94d2ef06200d305da08b66067006597815de1186188b8ef69bca42",
+    "extensions/Tl.Rewind/obj/project.assets.json": "6cc682a70a94d2ef06200d305da08b66067006597815de1186188b8ef69bca42",
+    "extensions/Tl.Testing.Tests/obj/project.assets.json": "bd5840155c1555691a06b77395997321efe49b89d0963adbff8207961fecb222",
+    "extensions/Tl.Testing/obj/project.assets.json": "19e6c76ff04b998498b7b9ba6629f4ee6de0a24c532e3b1ab3b6adff4ca8b4fe",
+    "src/Tl.Core/obj/project.assets.json": "eec1df91a79d2d911f64fe7ea03888249d46cd70a6150894d7daf11b5ad2b15c",
+    "src/Tl.Gen.CSharp/obj/project.assets.json": "abf32533fccb239ff45a4e4b3ce146008dd72c32d739731002c59a633df813d9",
+    "tools/Tl.Gen.Tlb/obj/project.assets.json": "6cc682a70a94d2ef06200d305da08b66067006597815de1186188b8ef69bca42"
+  },
+  "stablePrior83Digest": "44b7318bcdfcda619c0b1cd68324ffef6d0b08073db6ec1969a0b59b9705cabf",
+  "newCases": {
+    "Tl.Testing.Tests.AmbiguousProofNameTests.AmbiguousLabelCannotDispatchEitherNamespace(reverse: False)": [
+      "Tl.Testing.Tests.AmbiguousProofNameTests",
+      "AmbiguousLabelCannotDispatchEitherNamespace"
+    ],
+    "Tl.Testing.Tests.AmbiguousProofNameTests.AmbiguousLabelCannotDispatchEitherNamespace(reverse: True)": [
+      "Tl.Testing.Tests.AmbiguousProofNameTests",
+      "AmbiguousLabelCannotDispatchEitherNamespace"
+    ],
+    "Tl.Testing.Tests.AmbiguousProofNameTests.RecordedAndDirectionalLabelsRemainDistinct": [
+      "Tl.Testing.Tests.AmbiguousProofNameTests",
+      "RecordedAndDirectionalLabelsRemainDistinct"
+    ],
+    "Tl.Testing.Tests.AmbiguousProofNameTests.AmbiguousOverloadsCannotDispatchEitherMethod": [
+      "Tl.Testing.Tests.AmbiguousProofNameTests",
+      "AmbiguousOverloadsCannotDispatchEitherMethod"
+    ],
+    "Tl.Testing.Tests.AmbiguousProofNameTests.TheSameUniqueLabelInSeparateAssembliesDispatchesLocally": [
+      "Tl.Testing.Tests.AmbiguousProofNameTests",
+      "TheSameUniqueLabelInSeparateAssembliesDispatchesLocally"
+    ]
+  }
+}
