@@ -11,14 +11,17 @@ namespace Tl.Unity
     {
         [NativeDisableUnsafePtrRestriction] internal byte* Live;
         [NativeDisableUnsafePtrRestriction] internal RewindBlock** Blocks;
-        internal int Size, Count;
+        internal RewindUnits Units;
+        internal int Count;
+
+        internal readonly int Size => Units.Size;
 
         internal readonly int Length => Count + RewindWorld.Room - 1 >> 7;
 
         internal void Open(RewindWorld* world, void* live, int size, int count)
         {
             Live = (byte*)live;
-            (Size, Count) = (size, count);
+            (Units, Count) = (new RewindUnits(size), count);
             Blocks = (RewindBlock**)world->Take((long)Length * sizeof(RewindBlock*));
             for (var i = 0; i < Length; i++)
             {
@@ -47,37 +50,25 @@ namespace Tl.Unity
         internal readonly void Record(RewindWorld* world, int at, int tick, bool keeps)
         {
             var block = Blocks[at];
-            var track = block->Track;
-            var live = At(at);
             world->Age(block);
-            var changed = RewindBytes.Differ(live, track->Shadow, Size, block->Used, null);
-            if (changed.None) return;
-            if (keeps)
-            {
-                var record = changed;
-                if (track->Since > RewindWorld.KeyAfter * block->Rows * Size) (record, track->Since) = (block->Used, 0);
-                var data = world->Write(block, tick, record.Count * Size);
-                track->Since += record.Count * Size + sizeof(RewindMark);
-                track->Values.Add(world, new RewindMark { Tick = tick, Rows = record, Data = data });
-                for (; record.Next(out var row); data += Size) RewindBytes.Copy(data, track->Shadow + (long)row * Size, Size);
-            }
-            while (changed.Next(out var row)) RewindBytes.Copy(track->Shadow + (long)row * Size, live + (long)row * Size, Size);
+            var differs = stackalloc ulong[RewindWorld.Room];
+            RewindBytes.Record(world, block, block->Track, in Units, At(at), null, block->Used, default, tick, keeps, true, differs);
         }
 
         internal readonly void Land(RewindWorld* world, int at, int from, int to)
         {
             var block = Blocks[at];
-            var rows = world->Looking ? block->Used : RewindBytes.Found(in block->Track->Values, math.min(from, to), block->Used);
-            if (!rows.None) RewindBytes.Columns(block->Track, to, rows, Size, At(at), null);
+            var done = stackalloc ulong[RewindWorld.Room];
+            RewindBytes.Columns(block, block->Track, block->PageAfter(math.min(from, to)), in Units, from, to, block->Used, world->Looking ? block->Used : default, At(at), null, done);
         }
 
         internal readonly void Cut(RewindWorld* world, int tick)
         {
+            var done = stackalloc ulong[RewindWorld.Room];
             for (var i = 0; i < Length; i++)
             {
                 var block = Blocks[i];
-                var rows = RewindBytes.Found(in block->Track->Values, tick, block->Used);
-                if (!rows.None) RewindBytes.Columns(block->Track, tick, rows, Size, block->Track->Shadow, null);
+                RewindBytes.Columns(block, block->Track, block->PageAfter(tick), in Units, world->Latest, tick, block->Used, default, block->Track->Shadow, null, done);
                 world->Cut(block, tick);
             }
         }
