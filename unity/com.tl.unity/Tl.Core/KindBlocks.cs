@@ -326,6 +326,9 @@ internal unsafe struct KindBlocks
     }
 
     [MethodImpl(Inline)]
+    static int Gap(int calm) => calm == ushort.MaxValue ? Never : calm;
+
+    [MethodImpl(Inline)]
     int Wait(Playback* s, int step, bool runs)
     {
         var f = s->Flags;
@@ -337,8 +340,7 @@ internal unsafe struct KindBlocks
         if (s->Rate != 0) return 1;
         var t = s->Timeline - 1;
         var reverse = (f & Reverse) != 0;
-        int due = Pack->CalmOf(t, reverse, s->Tick, step < 0);
-        if (due == ushort.MaxValue) due = Never;
+        int due = Gap(Pack->CalmOf(t, reverse, s->Tick, step < 0));
         if (runs && (f & HasSideState) != 0 && Tls[t].Loop != 0 && reverse == step < 0) return due;
         due = Math.Min(due, Lap(s, step < 0));
         return (f & HasSideState) == 0 ? due : Math.Min(due, reverse == step < 0 ? Pack->Duration[t] - s->Tick : Pack->Holds && s->Tick != 0 ? s->Tick : s->Tick + 1);
@@ -367,8 +369,8 @@ internal unsafe struct KindBlocks
             if (s->Timeline != 0 && ((byte)(s->Flags & ~Reverse) | s->Rate) == 0)
             {
                 var at = p->At(s->Timeline - 1, s->Flags != 0, s->Tick, back);
-                int lap = Lap(s, back), calm = Math.Min(lap, p->Calm[at]);
-                if (calm != ushort.MaxValue) due = Math.Min(due, calm);
+                int lap = Lap(s, back), calm = Math.Min(lap, Gap(p->Calm[at]));
+                due = Math.Min(due, calm);
                 acts |= stays ? ((PackEdge)p->Edges[at] & PackEdge.Outside) != 0 || s->Tick == 0 && lap == 1 : calm == 1;
                 continue;
             }
@@ -510,12 +512,12 @@ internal unsafe struct KindBlocks
             if ((s->Flags & ~Reverse) == 0 && s->Rate == 0 && Pack->Duration[t] != 0)
             {
                 var reverse = s->Flags != 0;
-                var calm = Math.Min(Lap(s, back), Pack->CalmOf(t, reverse, s->Tick, back));
+                var calm = Math.Min(Lap(s, back), Gap(Pack->CalmOf(t, reverse, s->Tick, back)));
                 if (calm > 1 && Pack->First[reverse ? t + Pack->Timelines : t] != 0)
                 {
                     s->Tick = Beside(s, back);
                     cells[i] = cell != Empty ? cell : Pack->CellOf(t, reverse, s->Tick, 0);
-                    if (calm != ushort.MaxValue) due = Math.Min(due, calm - 1);
+                    due = Math.Min(due, calm - 1);
                     live = true;
                     continue;
                 }
