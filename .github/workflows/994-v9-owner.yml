@@ -1,0 +1,101 @@
+name: Picked-route restore owner boundary and chunk census
+on:
+  push:
+    branches: [ci/994-v9-owner-a1b881c8]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/994-v9-owner-a1b881c8' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Compare isolated fresh source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=a1b881c8e315658ff8c6d57b7f60623eed920b4a
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = 71241b05066c71298b7b7956ba5976d75d34fa93
+          test "$(git diff --name-only "$base" HEAD)" = "$(printf '%s\n' .github/workflows/994-v9-owner.yml unity/com.tl.unity/Tl.Unity.Tests/KindFreeStepTests.cs unity/com.tl.unity/Tl.Unity/TimelineSnapshot.cs docs/playback-control.md | LC_ALL=C sort)"
+          for arm in stock repaired; do
+            dir="$RUNNER_TEMP/tl994route-$arm"
+            test ! -e "$dir"
+            git worktree add --detach "$dir" "$base"
+            test "$(git -C "$dir" rev-parse HEAD:packs/Motion)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git -C "$dir" -c submodule.recurse=false submodule update --init -- packs/Motion
+            test "$(git -C "$dir/packs/Motion" rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git show "HEAD:unity/com.tl.unity/Tl.Unity.Tests/KindFreeStepTests.cs" > "$dir/unity/com.tl.unity/Tl.Unity.Tests/KindFreeStepTests.cs"
+            tree=e5903ddd58b616137d945265eb439a447390263a
+            if [[ "$arm" == repaired ]]; then
+              git show "HEAD:unity/com.tl.unity/Tl.Unity/TimelineSnapshot.cs" > "$dir/unity/com.tl.unity/Tl.Unity/TimelineSnapshot.cs"
+              git show "HEAD:docs/playback-control.md" > "$dir/docs/playback-control.md"
+              tree=085fedfe36a0c992cb624172dfcebb0f67032c57
+            fi
+            git -C "$dir" add -u
+            test "$(git -C "$dir" write-tree)" = "$tree"
+            echo "$arm $tree"
+          done
+          dir="$RUNNER_TEMP/tl994route-sdk"
+          mkdir "$dir"
+          printf 'DOTNET_INSTALL_DIR=%s\nDOTNET_ROOT_X64=%s\n' "$dir" "$dir" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/tl994route-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+      - name: Require the legacy owner failure, verify all repaired cases and compare identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in stock repaired; do
+            cd "$RUNNER_TEMP/tl994route-$arm"
+            test "$(dotnet --version)" = 10.0.405
+            test "$(readlink -f "$(command -v dotnet)")" = "$DOTNET_INSTALL_DIR/dotnet"
+            test "$(dotnet --list-sdks)" = "10.0.405 [$DOTNET_INSTALL_DIR/sdk]"
+            bash eng/unity/standin/src/publish.sh
+            rc=0
+            STANDIN_LEAKS=1 STANDIN_TARGETS=Tl.Unity.KindsPure.Tests,Tl.Unity.Tests bash eng/unity/standin/run.sh unity 'PickedRouteRestoreTests' -v > "$RUNNER_TEMP/tl994route-$arm.log" 2>&1 || rc=$?
+            cat "$RUNNER_TEMP/tl994route-$arm.log"
+            git diff --exit-code
+            printf '%s\n' "$rc" > "$RUNNER_TEMP/tl994route-$arm.code"
+          done
+          python3 -I -B - <<'PY'
+          import pathlib, hashlib, os, re
+          results = []
+          for arm in ('stock','repaired'):
+              base = pathlib.Path(os.environ['RUNNER_TEMP']) / ('tl994route-' + arm)
+              raw = base.with_suffix('.log').read_bytes()
+              print(arm, hashlib.sha256(raw).hexdigest())
+              log = raw.decode()
+              red = arm == 'stock'
+              def require(ok, why):
+                  if not ok: raise SystemExit(arm + ': ' + why)
+              require(base.with_suffix('.code').read_text().strip() == str(int(red)), 'unexpected exit')
+              require('no leaks: every Persistent and TempJob block was freed' in log and 'running only what compiled' not in log, 'incomplete build or allocations')
+              rows = re.findall(r'^(pass|FAIL|skip)  (Tl\.Unity\.Tests\.PickedRouteRestoreTests\..+?)  [0-9.]+ ms\s*$', log, re.M)
+              require(not re.search(r'^(leak:|note OneTimeTearDown:|.*process died|.*timed out)', log, re.M|re.I), 'teardown or worker failure')
+              require(len(rows) == 30 and len(set(n for k,n in rows)) == 30 and not any(k == 'skip' for k,n in rows), 'missing or skipped case')
+              results.append(sorted(n for k,n in rows))
+              failed = [n for k,n in rows if k == 'FAIL']
+              require(failed == (['Tl.Unity.Tests.PickedRouteRestoreTests.LegacySnapshotRefusesALaterOwnerThatWasAlreadyAPlayer'] if red else []), 'unexpected failures')
+              if red: require('A legacy image cannot overwrite the playback of a later route owner' in log, 'unexpected stock failure')
+              require(len(re.findall(r'^(?:PASS|FAIL): \d+ passed,',log,re.M)) == 1, 'summary count')
+              require(('FAIL: 29 passed, 1 failed, 0 skipped of 30 in ' if red else 'PASS: 30 passed, 0 failed, 0 skipped of 30 in ') in log, 'bad count')
+          if results[0] != results[1]: raise SystemExit('case identities differ')
+          PY
