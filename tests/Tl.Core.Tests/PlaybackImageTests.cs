@@ -243,6 +243,33 @@ public sealed unsafe class PlaybackImageTests
         }
     }
 
+    struct ReservationAllocationStage
+    {
+        internal long Bytes;
+        internal int NonzeroSamples;
+        internal int NegativeSamples;
+        internal int FirstPass;
+        internal int FirstIndex;
+    }
+
+    static object? reservationAllocationControl;
+
+    static void ReservationAllocationSample(ref ReservationAllocationStage stage, int pass, int index, ref long previous)
+    {
+        var current = GC.GetAllocatedBytesForCurrentThread();
+        var delta = current - previous;
+        previous = current;
+        stage.Bytes += delta;
+        if (delta < 0) stage.NegativeSamples++;
+        if (delta == 0) return;
+        if (stage.NonzeroSamples == 0)
+        {
+            stage.FirstPass = pass;
+            stage.FirstIndex = index;
+        }
+        stage.NonzeroSamples++;
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
@@ -254,22 +281,75 @@ public sealed unsafe class PlaybackImageTests
         image.Begin(true);
         image.Of(1);
         image.End();
+        Span<ReservationAllocationStage> stages = stackalloc ReservationAllocationStage[8];
+        for (var i = 0; i < stages.Length; i++) stages[i] = default;
         var before = GC.GetAllocatedBytesForCurrentThread();
+        var previous = before;
         for (var pass = 0; pass < 2; pass++)
         {
             image.Begin(false, true);
-            for (var i = 0; i < blocks; i++) if (image.Acquire((nuint)(8 + 64 * i)) != null) Assert.Fail("reserving returned a block");
+            ReservationAllocationSample(ref stages[0], pass, -1, ref previous);
+            for (var i = 0; i < blocks; i++)
+            {
+                if (image.Acquire((nuint)(8 + 64 * i)) != null) Assert.Fail("reserving returned a block");
+                ReservationAllocationSample(ref stages[1], pass, i, ref previous);
+            }
             image.Begin(false);
+            ReservationAllocationSample(ref stages[2], pass, -1, ref previous);
             for (var i = 0; i < blocks - pass; i++)
             {
                 var block = (byte*)image.Acquire((nuint)(8 + 64 * i));
+                ReservationAllocationSample(ref stages[3], pass, i, ref previous);
                 if (new ReadOnlySpan<byte>(block, 8 + 64 * i).ContainsAnyExcept((byte)0)) Assert.Fail("a reserved block is not empty");
+                ReservationAllocationSample(ref stages[4], pass, i, ref previous);
                 new Span<byte>(block, 8 + 64 * i).Fill(0xA5);
+                ReservationAllocationSample(ref stages[5], pass, i, ref previous);
                 NativeMemory.AlignedFree(block);
+                ReservationAllocationSample(ref stages[6], pass, i, ref previous);
             }
             image.ReleaseReservations();
+            ReservationAllocationSample(ref stages[7], pass, -1, ref previous);
         }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        var after = GC.GetAllocatedBytesForCurrentThread();
+        var allocated = after - before;
+        var trailing = after - previous;
+        long attributed = trailing;
+        bool nonnegative = trailing >= 0;
+        for (var i = 0; i < stages.Length; i++)
+        {
+            attributed += stages[i].Bytes;
+            nonnegative &= stages[i].Bytes >= 0 && stages[i].NegativeSamples == 0;
+        }
+
+        if (allocated != 0 || attributed != allocated || !nonnegative)
+        {
+            ReservationAllocationStage idle = default, positive = default;
+            var controlBefore = GC.GetAllocatedBytesForCurrentThread();
+            var controlPrevious = controlBefore;
+            ReservationAllocationSample(ref idle, 0, -1, ref controlPrevious);
+            reservationAllocationControl = new byte[257];
+            ReservationAllocationSample(ref positive, 0, 0, ref controlPrevious);
+            var controlAfter = GC.GetAllocatedBytesForCurrentThread();
+            GC.KeepAlive(reservationAllocationControl);
+            reservationAllocationControl = null;
+
+            var calibration = idle.Bytes == 0 && idle.NonzeroSamples == 0 &&
+                positive.Bytes >= 257 && positive.NonzeroSamples == 1 &&
+                positive.FirstPass == 0 && positive.FirstIndex == 0 &&
+                controlAfter - controlPrevious == 0 && controlAfter - controlBefore == positive.Bytes;
+
+            string[] names = ["reserve-begin", "reserve-acquire", "install-begin", "install-acquire",
+                "zero-check", "poison-fill", "free-block", "release-reservations"];
+            var report = new System.Text.StringBuilder();
+            for (var i = 0; i < names.Length; i++)
+            {
+                var stage = stages[i];
+                report.AppendLine($"{names[i]} bytes={stage.Bytes} samples={stage.NonzeroSamples} negative={stage.NegativeSamples} firstPass={stage.FirstPass} firstIndex={stage.FirstIndex}");
+            }
+            Assert.Fail($"RESERVATION_ALLOCATION blocks={blocks} allocated={allocated} attributed={attributed} trailing={trailing} " +
+                $"calibrated={calibration} idle={idle.Bytes} positive={positive.Bytes} controlTotal={controlAfter - controlBefore}\n{report}");
+        }
+        Assert.Equal(0, allocated);
         Assert.Throws<InvalidOperationException>(() => { image.Acquire(8); });
     }
 

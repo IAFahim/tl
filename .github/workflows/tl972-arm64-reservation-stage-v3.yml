@@ -1,0 +1,234 @@
+name: TL 972 ARM64 V3 allocation stage diagnostic
+
+on:
+  push:
+    branches: ['ci/972-arm64-reservation-stage-v3']
+    paths:
+      - '.github/workflows/tl972-arm64-reservation-stage-v3.yml'
+      - 'tests/Tl.Core.Tests/PlaybackImageTests.cs'
+      - 'eng/diagnostics/tl972-stage-judge.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tl972-arm64-reservation-stage-v3-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stage-diagnostic:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    env:
+      LC_ALL: C.UTF-8
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: '1'
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+      BuildInParallel: 'false'
+      RestoreBuildInParallel: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: source
+          persist-credentials: false
+          fetch-depth: 2
+          submodules: false
+      - name: Require exact new diagnostic branch, immutable parent and literals
+        id: admit
+        shell: bash
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REPOSITORY" = IAFahim/tl
+          test "$GITHUB_REF" = refs/heads/ci/972-arm64-reservation-stage-v3
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = aarch64
+          python3 -I -B - <<'PY'
+          import json,os
+          e=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert e["created"] is True and e["deleted"] is False and e["forced"] is False
+          assert e["before"]=="0"*40 and e["after"]==os.environ["GITHUB_SHA"] and e["ref"]==os.environ["GITHUB_REF"]
+          PY
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = eee8e787adc3ebc429d2004f9aa6126eedd6a423
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 81711ea219d2426b090f1a3ecb91e67300f0c0fb
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git diff --name-status HEAD^ HEAD | LC_ALL=C sort)" = "$(printf 'A\t%s\nA\t%s\nM\t%s\n' '.github/workflows/tl972-arm64-reservation-stage-v3.yml' 'eng/diagnostics/tl972-stage-judge.py' 'tests/Tl.Core.Tests/PlaybackImageTests.cs' | LC_ALL=C sort)"
+          git diff --check HEAD^ HEAD
+          test "$(git rev-parse 'HEAD^:tests/Tl.Core.Tests/PlaybackImageTests.cs')" = b2cebd100e98c6314494a37110e56344e5195858
+          test "$(git hash-object tests/Tl.Core.Tests/PlaybackImageTests.cs)" = 6b6c03aa012be6193a8a006a698b13ff9f40801a
+          test "$(git hash-object eng/diagnostics/tl972-stage-judge.py)" = 0dd7d2d176c3db70e66c68a531b441360cffd10f
+          printf '%s  %s\n' f5a227373439b54a65ffaebb81803290b91def30ee4ae1955d14474c293e0d2f tests/Tl.Core.Tests/PlaybackImageTests.cs f90ef409eeddb0d1f1b301d9ce14ade96bb4ba8d8ada65fd33e7fd975718713c eng/diagnostics/tl972-stage-judge.py | sha256sum -c -
+          python3 -I -B eng/diagnostics/tl972-stage-judge.py --self-test
+          for p in tl972-v3-evidence tl972-v3-receipts tl972-v3-packages tl972-v3-home tl972-v3-http; do
+            test ! -e "$RUNNER_TEMP/$p"
+            test ! -L "$RUNNER_TEMP/$p"
+          done
+          mkdir -m700 "$RUNNER_TEMP/tl972-v3-evidence" "$RUNNER_TEMP/tl972-v3-receipts" "$RUNNER_TEMP/tl972-v3-packages" "$RUNNER_TEMP/tl972-v3-home" "$RUNNER_TEMP/tl972-v3-http"
+          printf '{"helperCommit":"%s","helperTree":"%s","parent":"eee8e787adc3ebc429d2004f9aa6126eedd6a423","runId":"%s","attempt":1}\n' "$GITHUB_SHA" "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_RUN_ID" >"$RUNNER_TEMP/tl972-v3-receipts/owner.json"
+          printf 'owned=true\n' >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.405'
+      - name: One standalone full Core V3 attribution diagnostic, not original gate
+        shell: bash
+        working-directory: source
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          root="$(pwd -P)"
+          ev="$RUNNER_TEMP/tl972-v3-evidence"
+          receipt="$RUNNER_TEMP/tl972-v3-receipts"
+          pkg="$RUNNER_TEMP/tl972-v3-packages"
+          export NUGET_PACKAGES="$pkg" DOTNET_CLI_HOME="$RUNNER_TEMP/tl972-v3-home" NUGET_HTTP_CACHE_PATH="$RUNNER_TEMP/tl972-v3-http"
+          export DOTNET_NOLOGO=1
+          guard() {
+            awk '/^MemAvailable:/ {ok=($2>=5450000)} END {exit !ok}' /proc/meminfo
+            df -Pk "$root" | awk 'NR==2 {ok=($4>=8388608)} END {exit !ok}'
+            df -Pk "$RUNNER_TEMP" | awk 'NR==2 {ok=($4>=1048576)} END {exit !ok}'
+          }
+          source_check() {
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            test -z "$(git status --porcelain=v1 --untracked-files=all)"
+            git diff --quiet
+            git diff --cached --quiet
+            test "$(git hash-object tests/Tl.Core.Tests/PlaybackImageTests.cs)" = 6b6c03aa012be6193a8a006a698b13ff9f40801a
+            test "$(git hash-object eng/diagnostics/tl972-stage-judge.py)" = 0dd7d2d176c3db70e66c68a531b441360cffd10f
+            test "$(git hash-object tests/Tl.Core.Tests/Tl.Core.Tests.csproj)" = e785014cc947761e65171e924bad80ef64bf99e9
+            test "$(git hash-object src/Tl.Core/Tl.Core.csproj)" = e37d610647b45ad75544fc41f30e69cd2160818b
+            test "$(git hash-object src/Tl.Core/PlaybackImage.cs)" = 6c700761cbea6d09ef53094a6f8dbe45d1238bab
+            test "$(git hash-object NuGet.Config)" = 4d736c19ec5ff475609182bf1152633c566d1458
+            test "$(git hash-object global.json)" = e1c5e9980fedfa6ce8a2a67c128634c78c392f46
+            test "$(git hash-object Directory.Build.props)" = 444da9aa30aea5df4780d8a895f5d8604887d8e7
+            test "$(git hash-object Directory.Build.targets)" = e98b9c6dc2f9a35aa88edc42f6fe8bb3eb619add
+          }
+          # Only the pinned hosted setup action's DOTNET_ROOT and known benign CLI settings.
+          # No inherited runtime/GC/tier/ISA/processor/profile/trace overrides.
+          python3 -I -B - <<'PY'
+          import os,pathlib,shutil
+          exe=shutil.which("dotnet")
+          assert exe is not None
+          expected={
+              "DOTNET_ROOT":str(pathlib.Path(exe).resolve().parent),
+              "DOTNET_CLI_TELEMETRY_OPTOUT":"1",
+              "DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE":"1",
+              "DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER":"1",
+              "DOTNET_CLI_HOME":str(pathlib.Path(os.environ["RUNNER_TEMP"])/"tl972-v3-home"),
+              "DOTNET_NOLOGO":"1",
+          }
+          actual={k:v for k,v in os.environ.items() if k.lower().startswith(("dotnet_","complus_"))}
+          # The official Ubuntu ARM64 image persists these two legacy defaults.
+          # Accept their exact values only when inherited; do not set or remove them.
+          image_defaults={"DOTNET_SKIP_FIRST_TIME_EXPERIENCE":"1","DOTNET_MULTILEVEL_LOOKUP":"0"}
+          expected.update({k:v for k,v in image_defaults.items() if k in actual})
+          assert actual==expected
+          assert not any(k.lower().startswith(("coreclr_","corehost_trace","cor_profiler")) or
+                         k.lower() in ("cor_enable_profiling","tlchecked","tlcoretfm","ld_preload","ld_audit")
+                         for k in os.environ)
+          PY
+          test "$(dotnet --version)" = 10.0.405
+          test "$(dotnet --list-runtimes | awk '$1=="Microsoft.NETCore.App" && $2 ~ /^10[.]0[.][0-9]+$/ {print $2}' | sort -V | tail -n1)" = 10.0.16
+          dotnet --info >"$ev/sdk.txt"
+          grep -Eq 'RID:[[:space:]]+linux-arm64' "$ev/sdk.txt"
+          source_check
+          for d in tests/Tl.Core.Tests src/Tl.Core; do
+            for p in bin obj; do
+              test ! -e "$d/$p"
+              test ! -L "$d/$p"
+            done
+          done
+          guard
+          rc=0
+          project=tests/Tl.Core.Tests/Tl.Core.Tests.csproj
+          dotnet restore "$project" --configfile NuGet.Config --disable-parallel --disable-build-servers -m:1 -nr:false -p:NuGetAudit=false >"$ev/restore.log" 2>&1 || rc=$?
+          printf '%s\n' "$rc" >"$ev/restore.exit"
+          test "$rc" = 0
+          guard
+          rc=0
+          dotnet build "$project" -c Release --no-restore -v:normal -m:1 -nr:false -warnaserror -p:NuGetAudit=false -p:UseSharedCompilation=false --disable-build-servers >"$ev/build.log" 2>&1 || rc=$?
+          printf '%s\n' "$rc" >"$ev/build.exit"
+          test "$rc" = 0
+          guard
+          source_check
+          python3 -I -B eng/diagnostics/tl972-stage-judge.py --root "$root" --evidence "$ev" --packages "$pkg" --pre >"$ev/pre.json"
+          guard
+          rc=0
+          dotnet test "$project" -c Release --no-build --no-restore -p:NuGetAudit=false --logger 'trx;LogFileName=v3.trx' --results-directory "$ev" >"$ev/test.log" 2>&1 || rc=$?
+          printf '%s\n' "$rc" >"$ev/test.exit"
+          guard
+          source_check
+          judge_rc=0
+          python3 -I -B eng/diagnostics/tl972-stage-judge.py --root "$root" --evidence "$ev" --packages "$pkg" --result >"$receipt/result.json" || judge_rc=$?
+          cat "$receipt/result.json"
+          exit "$judge_rc"
+      - name: Retain sanitized exact custody without promoting original HOLD
+        id: seal
+        if: always()
+        env:
+          TL972_ADMITTED: ${{ steps.admit.outputs.owned }}
+          TL972_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import os, pathlib, hashlib, json, re
+          t=pathlib.Path(os.environ["RUNNER_TEMP"])
+          ev=t/"tl972-v3-evidence"
+          receipt=t/"tl972-v3-receipts"
+          def hold():
+              print('{"status":"HOLD","reason":"no verified owned receipt; upload skipped","originalGateStillHold":true}')
+              raise SystemExit(1)
+          if os.environ.get("TL972_ADMITTED")!="true": hold()
+          if any(not d.is_dir() or d.is_symlink() or d.resolve()!=d for d in (ev,receipt)): hold()
+          marker=receipt/"owner.json"
+          if not marker.is_file() or marker.is_symlink() or marker.stat().st_size>1024: hold()
+          try: m=json.loads(marker.read_bytes())
+          except (ValueError,OSError): hold()
+          if not isinstance(m,dict) or set(m)!={"helperCommit","helperTree","parent","runId","attempt"}: hold()
+          if m["helperCommit"]!=os.environ["GITHUB_SHA"] or m["parent"]!="eee8e787adc3ebc429d2004f9aa6126eedd6a423" or m["runId"]!=os.environ["GITHUB_RUN_ID"] or m["attempt"]!=1 or os.environ["GITHUB_RUN_ATTEMPT"]!="1": hold()
+          if not isinstance(m["helperTree"],str) or not re.fullmatch(r"[0-9a-f]{40}",m["helperTree"]): hold()
+          if any(p.name not in {"owner.json","result.json"} or not p.is_file() or p.is_symlink() for p in receipt.iterdir()): hold()
+          info={}
+          for leaf in ("sdk.txt","restore.log","restore.exit","build.log","build.exit","pre.json","test.log","test.exit","v3.trx"):
+              p=ev/leaf
+              if p.is_symlink(): hold()
+              if not p.is_file(): continue
+              with p.open("rb") as f: h=hashlib.file_digest(f,"sha256").hexdigest()
+              info[leaf]={"sha256":h,"bytes":p.stat().st_size}
+              if leaf.endswith(".exit") and p.stat().st_size<=16:
+                  b=p.read_bytes()
+                  if re.fullmatch(br"[0-9]{1,3}\n",b): info[leaf]["actualExit"]=int(b)
+          reason=None
+          p=ev/"pre.json"
+          if p.is_file() and not p.is_symlink() and p.stat().st_size<=1024:
+              try: x=json.loads(p.read_bytes())
+              except (OSError,ValueError): x=None
+              allowed={"EVIDENCE_MISSING","EVIDENCE_SIZE","TEST_IMAGE","BUILD_DIAGNOSTICS","CSC_TEST_IMAGE","CSC_CORE_IMAGE","CSC_RELEASE_PROFILE","RESTORE_SOURCE","BUILD_EXIT","CORE_COPY","TEST_TFM","CORE_RUNTIME_DEPENDENCY","PACKAGE_ARCHIVES","ARGS","UNEXPECTED"}
+              if isinstance(x,dict) and x.get("status")=="HOLD":
+                  z=x.get("reasonCode")
+                  reason=z if isinstance(z,str) and z in allowed else "UNRECOGNIZED_PRE_HOLD"
+          status="HOLD_NO_RESULT"
+          q=receipt/"result.json"
+          if q.is_file() and q.stat().st_size<=65536:
+              try: result=json.loads(q.read_bytes())
+              except (OSError,ValueError): result=None
+              allowed={"HOLD","UNRELATED_FAILURE_HOLD","V3_300_INTERVAL_CREDIT_OBSERVED_ORIGINAL_HOLD","V3_OTHER_INTERVAL_CREDIT_ORIGINAL_HOLD","V3_CLEAN_ORIGINAL_HOLD","V3_DIAGNOSTIC_RED_UNATTRIBUTED_HOLD"}
+              if isinstance(result,dict) and result.get("originalGateStillHold") is True and result.get("status") in allowed: status=result["status"]
+          out={"status":status,"originalGateStillHold":True,"jobStatus":os.environ["TL972_JOB_STATUS"],
+               "previousFailedJob":164144467565,"previousStrictBytes":776,"previousStrictLimit":0,
+               "preHoldReason":reason,"rawCustody":info,"rawHostPathsNotPublished":True}
+          with (receipt/"custody.json").open("x") as f: json.dump(out,f,sort_keys=True);f.write("\n")
+          print(json.dumps(out,sort_keys=True))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("owned=true\n")
+          PY
+      - name: Retain only sanitized diagnostic results
+        if: ${{ always() && steps.seal.outputs.owned == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl972-arm64-v3-diagnostic-receipts
+          path: ${{ runner.temp }}/tl972-v3-receipts/*.json
+          if-no-files-found: error
+          retention-days: 3
