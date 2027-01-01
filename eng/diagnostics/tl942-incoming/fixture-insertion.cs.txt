@@ -1,0 +1,169 @@
+#if TL_STANDIN
+        static uint IncomingCensusRouteHash(Entity actor, uint key)
+        {
+            unchecked
+            {
+                var h = (uint)actor.Index * 0x9E3779B9u ^ (uint)actor.Version * 0x85EBCA6Bu ^ key;
+                h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu; h ^= h >> 16;
+                return h;
+            }
+        }
+
+        static List<uint> IncomingCensusRawKeys(Entity actor, Entity[] oldOwners, Entity[] newOwners, int count, bool collideHashes)
+        {
+            var forbidden = new HashSet<uint>();
+            foreach (var owner in oldOwners)
+                forbidden.Add(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, 0u)));
+            foreach (var owner in newOwners)
+                forbidden.Add(math.hash(new uint4((uint)owner.Index, (uint)owner.Version, 0u, 0u)));
+            var keys = new List<uint>(count);
+            for (uint raw = 1; raw < 1000000u && keys.Count < count; raw++)
+            {
+                if (forbidden.Contains(raw)) continue;
+                if (collideHashes ? (IncomingCensusRouteHash(actor, raw) & 63u) != 0 : (raw & 1u) == 0) continue;
+                keys.Add(raw);
+            }
+            Assert.That(keys.Count, Is.EqualTo(count));
+            Assert.That(new HashSet<uint>(keys).Count, Is.EqualTo(count));
+            return keys;
+        }
+
+        static void IncomingCensusCheckOld(EntityManager em, Entity actor, Entity[] owners, Dictionary<Entity, Dictionary<uint, uint>> expected)
+        {
+            foreach (var owner in owners)
+            {
+                var runs = em.GetBuffer<TlPickedRun>(owner, true);
+                var keys = expected[owner];
+                Assert.That(runs.Length, Is.EqualTo(keys.Count));
+                var seen = new HashSet<uint>();
+                foreach (var run in runs)
+                {
+                    Assert.That(run.Actor, Is.EqualTo(actor));
+                    Assert.That(run.Pick, Is.EqualTo(0));
+                    Assert.That(run.Timeline, Is.EqualTo(Cue));
+                    Assert.That(seen.Add(run.OwnerKey), Is.True);
+                    Assert.That(keys.TryGetValue(run.OwnerKey, out var expectedRaw), Is.True);
+                    Assert.That(run.Key, Is.EqualTo(expectedRaw));
+                }
+            }
+        }
+
+        [TestCase(991, true, false)]
+        [TestCase(991, true, true)]
+        [TestCase(16350, false, true)]
+        [TestCase(16351, false, true)]
+        [TestCase(16369, false, true)]
+        public void IncomingPreferredCensusPreservesEveryStaleAndNewOwnerAtHashAndCapEdges(int retained, bool collideHashes, bool forceFullFallback)
+        {
+            const int starts = 33, mostRuns = 64;
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            using var world = new World("IncomingPreferredCensusEdges");
+            var em = world.EntityManager;
+            SetupLibrary(em, timelines);
+            var actor = Actor(em);
+            var oldOwners = new Entity[(retained + mostRuns - 1) / mostRuns];
+            var newOwners = new Entity[starts];
+            for (var i = 0; i < oldOwners.Length; i++) oldOwners[i] = Owner(em, actor);
+            for (var i = 0; i < starts; i++) newOwners[i] = Owner(em, actor);
+            var rawKeys = IncomingCensusRawKeys(actor, oldOwners, newOwners, retained + starts, collideHashes);
+            var allRaw = new HashSet<uint>(rawKeys);
+            var byOwner = new Dictionary<Entity, Dictionary<uint, uint>>();
+            var byRaw = new Dictionary<uint, (Entity Owner, uint OwnerKey)>();
+            foreach (var owner in oldOwners) byOwner.Add(owner, new Dictionary<uint, uint>());
+            for (var i = 0; i < retained; i++)
+            {
+                var owner = oldOwners[i / mostRuns];
+                var raw = rawKeys[starts + i];
+                var ownerKey = OwnerKey(owner, raw);
+                byOwner[owner].Add(ownerKey, raw);
+                byRaw.Add(raw, (owner, ownerKey));
+                em.GetBuffer<TlPickedRun>(owner).Add(new TlPickedRun
+                {
+                    Actor = actor, Pick = 0, Timeline = Cue, OwnerKey = ownerKey, Key = raw
+                });
+            }
+            foreach (var owner in oldOwners) em.RemoveComponent<TimelineRequest>(owner);
+            Assert.That(byRaw.Count, Is.EqualTo(retained));
+            IncomingCensusCheckOld(em, actor, oldOwners, byOwner);
+            Assert.That(Live(em, actor), Is.Empty);
+            Assert.That(em.GetBuffer<PlaybackSideState>(actor, true).Length, Is.Zero);
+            Assert.That(em.GetBuffer<TimelineRequest>(actor, true).Length, Is.Zero);
+
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+            Entity[] order;
+            using (var asking = new EntityQueryBuilder(global::Unity.Collections.Allocator.Temp)
+                .WithAll<TlPickedActor, TlTimelineSet, TimelineRequest>().Build(em))
+            using (var capture = asking.ToEntityArray(global::Unity.Collections.Allocator.Temp))
+                order = capture.ToArray();
+            Assert.That(order.Length, Is.EqualTo(starts));
+            CollectionAssert.AreEquivalent(newOwners, order);
+            var preferred = new uint[starts];
+            preferred[0] = rawKeys[starts - 1];
+            for (var i = 1; i < starts; i++) preferred[i] = rawKeys[i - 1];
+            var collided = new List<uint>(2);
+            if (forceFullFallback)
+            {
+                for (var i = rawKeys.Count - 1; i >= starts && collided.Count < 2; i--)
+                {
+                    var raw = rawKeys[i];
+                    if (!allRaw.Contains(raw + 1u)) collided.Add(raw);
+                }
+                Assert.That(collided.Count, Is.EqualTo(2));
+                preferred[starts - 2] = collided[0];
+                preferred[starts - 1] = collided[1];
+            }
+            Assert.That(new HashSet<uint>(preferred).Count, Is.EqualTo(starts));
+            var expected = new uint[starts];
+            var ownerKeys = new uint[starts];
+            for (var i = 0; i < starts; i++)
+            {
+                expected[i] = byRaw.ContainsKey(preferred[i]) ? preferred[i] + 1u : preferred[i];
+                Assert.That(byRaw.ContainsKey(expected[i]), Is.False);
+                ownerKeys[i] = OwnerKey(order[i], preferred[i]);
+                Start(em, order[i], ownerKeys[i]);
+                Assert.That(em.GetBuffer<TimelineRequest>(order[i], true).Length, Is.EqualTo(1));
+                Assert.That(em.GetBuffer<TlPickedActor>(order[i], true).Length, Is.EqualTo(1));
+            }
+            Assert.That(new HashSet<uint>(expected).Count, Is.EqualTo(starts));
+            pick.Update(world.Unmanaged);
+            em.CompleteAllTrackedJobs();
+            var pending = em.GetBuffer<TimelineRequest>(actor, true);
+            Assert.That(pending.Length, Is.EqualTo(starts));
+            for (var i = 0; i < starts; i++)
+            {
+                Assert.That(pending[i].Op, Is.EqualTo(global::Tl.RequestOp.Start));
+                Assert.That(pending[i].InstanceKey, Is.EqualTo(expected[i]));
+                var runs = em.GetBuffer<TlPickedRun>(order[i], true);
+                Assert.That(runs.Length, Is.EqualTo(1));
+                Assert.That(runs[0].Actor, Is.EqualTo(actor));
+                Assert.That(runs[0].Pick, Is.EqualTo(0));
+                Assert.That(runs[0].Timeline, Is.EqualTo(Cue));
+                Assert.That(runs[0].OwnerKey, Is.EqualTo(ownerKeys[i]));
+                Assert.That(runs[0].Key, Is.EqualTo(expected[i]));
+            }
+            IncomingCensusCheckOld(em, actor, oldOwners, byOwner);
+            Apply(world, pick, requests, advance, false);
+            CollectionAssert.AreEquivalent(expected, Live(em, actor));
+
+            var release = forceFullFallback ? collided : new List<uint> { rawKeys[starts] };
+            var reopened = new HashSet<Entity>();
+            foreach (var raw in release)
+            {
+                var held = byRaw[raw];
+                if (reopened.Add(held.Owner)) em.AddBuffer<TimelineRequest>(held.Owner);
+                Stop(em, held.Owner, held.OwnerKey);
+                Assert.That(byOwner[held.Owner].Remove(held.OwnerKey), Is.True);
+            }
+            Apply(world, pick, requests, advance, true);
+            IncomingCensusCheckOld(em, actor, oldOwners, byOwner);
+            CollectionAssert.AreEquivalent(expected, Live(em, actor));
+            for (var i = 0; i < starts; i++) Stop(em, order[i], ownerKeys[i]);
+            Apply(world, pick, requests, advance, true);
+            foreach (var owner in newOwners) Assert.That(Mapped(em, owner), Is.Empty);
+            Assert.That(Live(em, actor), Is.Empty);
+            IncomingCensusCheckOld(em, actor, oldOwners, byOwner);
+        }
+#endif
+
