@@ -870,6 +870,25 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void TheBuiltInPickedRouteHandleLeavesTheOrdinaryCapacityUnchanged()
+        {
+            Assert.AreEqual(264, RewindHandles.Capacity);
+            var stride = sizeof(DynamicComponentTypeHandle);
+            Assert.Greater(stride, 0);
+            Assert.AreEqual(8 * stride, sizeof(HandlesOf8));
+            Assert.AreEqual(64 * stride, sizeof(HandlesOf64));
+            Assert.AreEqual(265 * stride, sizeof(RewindHandles));
+            var handles = default(RewindHandles);
+            var start = (byte*)&handles;
+            Assert.IsTrue(RewindHandles.At(&handles, 0) == &handles.A.A.A);
+            Assert.IsTrue(RewindHandles.At(&handles, 263) == &handles.Tail.H);
+            Assert.IsTrue(RewindHandles.At(&handles, 264) == &handles.Picked);
+            Assert.AreEqual(263L * stride, (byte*)&handles.Tail.H - start);
+            Assert.AreEqual(264L * stride, (byte*)&handles.Picked - start);
+            Assert.AreEqual((long)sizeof(RewindHandles), (byte*)(&handles.Picked + 1) - start);
+        }
+
+        [Test]
         public void AProjectWhoseKindsOutgrowTheBufferOpensItForTheKindsItsLibraryPlays()
         {
             const int rows = 40;
