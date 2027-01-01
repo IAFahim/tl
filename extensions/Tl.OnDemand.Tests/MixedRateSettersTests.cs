@@ -216,6 +216,178 @@ public sealed class MixedRateSettersTests
         Assert.Equal((2, 1f, true), (after.Strength, after.Glow, after.Up));
     }
 
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    public void RemovingAPlaybackDoesNotMoveAnUnrelatedStandingSetter(bool stopped, bool eager, bool sameKind)
+    {
+        var duration = stopped ? 24 : 2;
+        var first = sameKind
+            ? Libraries.Line(duration, false, null, (0, duration, new ShieldClip { Strength = 1 }))
+            : Libraries.Line(duration, false, null, (0, duration, new HeatClip { Rate = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 2);
+
+        table[0].Start(Fast);
+        table[0].Start(Slow);
+        table.Tick();
+        Assert.Equal(sameKind ? 3 : 2, table.Read<Shield>(0).Strength);
+        table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+
+        if (stopped)
+        {
+            table[0].Stop(Fast);
+            table.Tick();
+            Assert.Equal(-1, TickOf(table, 0, Fast));
+            Assert.Equal(0, TickOf(table, 0, Slow));
+        }
+
+        void CheckShield(int strength, float glow, bool up)
+        {
+            var value = table.Read<Shield>(0);
+            Assert.Equal((strength, glow, up), (value.Strength, value.Glow, value.Up));
+        }
+
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+        CheckShield(99, 99f, false);
+        if (eager) table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(-1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(1, table.CountOf(0));
+        if (sameKind) CheckShield(2, 0f, true);
+        else CheckShield(99, 99f, false);
+
+        if (!stopped)
+        {
+            table.Tick();
+            Assert.Equal(0, TickOf(table, 0, Slow));
+            if (sameKind) CheckShield(2, 0f, true);
+            else CheckShield(99, 99f, false);
+        }
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Slow));
+        CheckShield(2, 1f, true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APlaybackEndingAfterAHandoverRefreshesOnlyTheSuccessorsStandingSetter(bool sameKind)
+    {
+        var first = Libraries.Line(2, false, "line3", (0, 2, new HeatClip { Rate = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        var third = sameKind
+            ? Libraries.Line(1, false, null, (0, 1, new ShieldClip { Strength = 1 }))
+            : Libraries.Line(1, false, null, (0, 1, new HeatClip { Rate = 1 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second, third));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 2);
+        table[0].Start(Fast);
+        table[0].Start(Slow);
+        table.Tick();
+        table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(-1, TickOf(table, 0, 3));
+        Assert.Equal(2, table.CountOf(0));
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+
+        table[0].SetSpeed(Fast, 32);
+        table.Tick();
+        Assert.Equal(-1, TickOf(table, 0, Fast));
+        Assert.Equal(-1, TickOf(table, 0, 3));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(1, table.CountOf(0));
+        var shield = table.Read<Shield>(0);
+        Assert.Equal(sameKind ? (2, 0f, true) : (99, 99f, false), (shield.Strength, shield.Glow, shield.Up));
+    }
+
+    [Fact]
+    public void ASetterLeavingThroughAHandoverStillRefreshesTheRemainingStandingSetter()
+    {
+        var first = Libraries.Line(2, false, "line3", (0, 2, new ShieldClip { Strength = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        var third = Libraries.Line(1, false, null, (0, 1, new HeatClip { Rate = 1 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second, third));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 2);
+
+        void CheckShield(int strength, float glow, bool up)
+        {
+            var value = table.Read<Shield>(0);
+            Assert.Equal((strength, glow, up), (value.Strength, value.Glow, value.Up));
+        }
+
+        table[0].Start(Fast);
+        table[0].Start(Slow);
+        table.Tick();
+        CheckShield(3, 0f, true);
+        table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(-1, TickOf(table, 0, 3));
+        Assert.Equal(2, table.CountOf(0));
+        CheckShield(3, 1f, true);
+        Assert.Equal(0f, table.Read<Heat>(0).Value);
+
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+        CheckShield(99, 99f, false);
+        table[0].SetSpeed(Fast, 32);
+        table.Tick();
+        Assert.Equal(-1, TickOf(table, 0, Fast));
+        Assert.Equal(-1, TickOf(table, 0, 3));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(1, table.CountOf(0));
+        Assert.Equal(1f, table.Read<Heat>(0).Value);
+        CheckShield(2, 0f, true);
+
+        table.Tick();
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        CheckShield(2, 0f, true);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Slow));
+        CheckShield(2, 1f, true);
+        Assert.Equal(1f, table.Read<Heat>(0).Value);
+    }
+
+    [Fact]
+    public void AnEndingPlaybackDoesNotBorrowTheEarlierSlotsCrossing()
+    {
+        var first = Libraries.Line(24, false, null, (0, 24, new HeatClip { Rate = 1 }));
+        var second = Libraries.Line(2, false, null, (0, 2, new ShieldClip { Strength = 1 }));
+        var third = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second, third));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 3);
+        table[0].Start(1);
+        table[0].Start(2);
+        table[0].Start(3);
+        table.Tick();
+        table[0].SetSpeed(1, 32);
+        table[0].SetSpeed(3, 4);
+        table.Tick();
+        Assert.Equal(2, TickOf(table, 0, 1));
+        Assert.Equal(1, TickOf(table, 0, 2));
+        Assert.Equal(0, TickOf(table, 0, 3));
+        Assert.Equal(3, table.CountOf(0));
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+
+        table[0].SetSpeed(3, 4);
+        table.Tick();
+        Assert.Equal(4, TickOf(table, 0, 1));
+        Assert.Equal(-1, TickOf(table, 0, 2));
+        Assert.Equal(0, TickOf(table, 0, 3));
+        Assert.Equal(2, table.CountOf(0));
+        var shield = table.Read<Shield>(0);
+        Assert.Equal((2, 0f, true), (shield.Strength, shield.Glow, shield.Up));
+    }
+
     [Fact]
     public void ASetterStaysOnBetweenItsStepsAfterASeek()
     {

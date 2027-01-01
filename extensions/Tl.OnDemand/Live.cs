@@ -83,7 +83,9 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             var still = n < samples && copies[n].Substep != step;
             var s = n < samples ? copies[n].AsPlayback() : StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still);
             var hidden = !holds && still || Hides(in s, still);
-            moved |= !still && !hidden && (s.Timeline == 0 ? q < samples : (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s)));
+            moved |= !still && !hidden && (s.Timeline != 0 && (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s))
+                || q < samples && Mine->Has(q > 0 && copies[q - 1].Slot == copies[q].Slot
+                    ? In.Plan.Motion.RowOf(copies[q - 1].AsPlayback()) : In.Side.Before[copies[q].Slot]));
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             if (still) s.Flags &= ~Began;
             var seen = SetterDirection(s, Mine->Sets);
