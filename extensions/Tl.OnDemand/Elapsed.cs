@@ -107,7 +107,7 @@ internal unsafe struct Elapsed
     {
         ref readonly var s = ref Slots[slot];
         return Motion.Locate(in s, CrossingsIn(in s, tick - 1) + step, out var place)
-            && (plan->Has(place.Row) || place.Row < Motion.Timelines && Motion.Facts[place.Row].Hold == 0);
+            && plan->Has(place.Row);
     }
 
     readonly bool Stands(int slot, bool sets, out Piece place)
