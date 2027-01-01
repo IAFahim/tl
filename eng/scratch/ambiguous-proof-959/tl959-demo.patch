@@ -1,0 +1,362 @@
+diff --git a/diagnostics/Tl959/OrderA/CollisionSamples.cs b/diagnostics/Tl959/OrderA/CollisionSamples.cs
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/OrderA/CollisionSamples.cs
+@@ -0,0 +1,36 @@
++using PackageGame;
++using Tl.Testing;
++
++namespace DuplicateProof.Good
++{
++    internal static class Samples
++    {
++        [System.ThreadStatic] internal static int Invocations;
++
++        [GoesBack(typeof(GlowClip), typeof(Glow))]
++        static void Replays(Stage stage)
++        {
++            Invocations++;
++            stage.Give(new Glow { Strength = 0f }).Play(new GlowClip { Strength = 3f });
++        }
++    }
++}
++namespace DuplicateProof.Bad
++{
++    internal static class Samples
++    {
++        [System.ThreadStatic] internal static int Invocations;
++
++        [GoesBack(typeof(GlowClip), typeof(Glow))]
++        static void Replays(Stage stage)
++        {
++            Invocations++;
++            stage.Give(new Glow { Strength = 0f }).Play(new GlowClip { Strength = 0f });
++        }
++    }
++}
++
++namespace ProofOrderA
++{
++    public static class AssemblyMarker { }
++}
+diff --git a/diagnostics/Tl959/OrderA/Tl959.OrderA.csproj b/diagnostics/Tl959/OrderA/Tl959.OrderA.csproj
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/OrderA/Tl959.OrderA.csproj
+@@ -0,0 +1,31 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <PropertyGroup>
++    <TargetFramework>net10.0</TargetFramework>
++    <AssemblyName>Tl959.OrderA</AssemblyName>
++    <IsTestProject>true</IsTestProject>
++    <IsPackable>false</IsPackable>
++    <ImplicitUsings>enable</ImplicitUsings>
++    <Nullable>enable</Nullable>
++    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
++    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
++    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
++    <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
++    <LangVersion>14</LangVersion>
++  </PropertyGroup>
++  <ItemGroup>
++    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
++    <PackageReference Include="xunit" Version="2.9.3" />
++    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
++      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
++      <PrivateAssets>all</PrivateAssets>
++    </PackageReference>
++    <ProjectReference Include="../../../src/Tl.Core/Tl.Core.csproj" />
++    <ProjectReference Include="../../../extensions/Tl.Rewind/Tl.Rewind.csproj" />
++    <ProjectReference Include="../../../tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
++    <ProjectReference Include="../../../extensions/Tl.Testing/Tl.Testing.csproj" />
++    <ProjectReference Include="../../../src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
++    <Compile Include="../Shared/Glow.cs" Link="Glow.cs" />
++    <Compile Include="../Shared/ConsumerProofs.cs" Link="ConsumerProofs.cs" />
++    <Compile Include="../Shared/XunitDiagnostic.cs" Link="XunitDiagnostic.cs" />
++  </ItemGroup>
++</Project>
+diff --git a/diagnostics/Tl959/OrderB/CollisionSamples.cs b/diagnostics/Tl959/OrderB/CollisionSamples.cs
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/OrderB/CollisionSamples.cs
+@@ -0,0 +1,36 @@
++using PackageGame;
++using Tl.Testing;
++
++namespace DuplicateProof.Bad
++{
++    internal static class Samples
++    {
++        [System.ThreadStatic] internal static int Invocations;
++
++        [GoesBack(typeof(GlowClip), typeof(Glow))]
++        static void Replays(Stage stage)
++        {
++            Invocations++;
++            stage.Give(new Glow { Strength = 0f }).Play(new GlowClip { Strength = 0f });
++        }
++    }
++}
++namespace DuplicateProof.Good
++{
++    internal static class Samples
++    {
++        [System.ThreadStatic] internal static int Invocations;
++
++        [GoesBack(typeof(GlowClip), typeof(Glow))]
++        static void Replays(Stage stage)
++        {
++            Invocations++;
++            stage.Give(new Glow { Strength = 0f }).Play(new GlowClip { Strength = 3f });
++        }
++    }
++}
++
++namespace ProofOrderB
++{
++    public static class AssemblyMarker { }
++}
+diff --git a/diagnostics/Tl959/OrderB/Tl959.OrderB.csproj b/diagnostics/Tl959/OrderB/Tl959.OrderB.csproj
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/OrderB/Tl959.OrderB.csproj
+@@ -0,0 +1,31 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <PropertyGroup>
++    <TargetFramework>net10.0</TargetFramework>
++    <AssemblyName>Tl959.OrderB</AssemblyName>
++    <IsTestProject>true</IsTestProject>
++    <IsPackable>false</IsPackable>
++    <ImplicitUsings>enable</ImplicitUsings>
++    <Nullable>enable</Nullable>
++    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
++    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
++    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
++    <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
++    <LangVersion>14</LangVersion>
++  </PropertyGroup>
++  <ItemGroup>
++    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
++    <PackageReference Include="xunit" Version="2.9.3" />
++    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
++      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
++      <PrivateAssets>all</PrivateAssets>
++    </PackageReference>
++    <ProjectReference Include="../../../src/Tl.Core/Tl.Core.csproj" />
++    <ProjectReference Include="../../../extensions/Tl.Rewind/Tl.Rewind.csproj" />
++    <ProjectReference Include="../../../tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
++    <ProjectReference Include="../../../extensions/Tl.Testing/Tl.Testing.csproj" />
++    <ProjectReference Include="../../../src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
++    <Compile Include="../Shared/Glow.cs" Link="Glow.cs" />
++    <Compile Include="../Shared/ConsumerProofs.cs" Link="ConsumerProofs.cs" />
++    <Compile Include="../Shared/XunitDiagnostic.cs" Link="XunitDiagnostic.cs" />
++  </ItemGroup>
++</Project>
+diff --git a/diagnostics/Tl959/Shared/ConsumerProofs.cs b/diagnostics/Tl959/Shared/ConsumerProofs.cs
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/Shared/ConsumerProofs.cs
+@@ -0,0 +1,8 @@
++using PackageGame;
++using Tl.Testing;
++
++static class ConsumerProofs
++{
++    [GoesBack(typeof(GlowClip), typeof(Glow))]
++    static void Shines(Stage stage) => stage.Play(new GlowClip { Strength = 3f });
++}
+diff --git a/diagnostics/Tl959/Shared/Glow.cs b/diagnostics/Tl959/Shared/Glow.cs
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/Shared/Glow.cs
+@@ -0,0 +1,21 @@
++using Tl;
++
++namespace PackageGame;
++
++[TlState]
++public partial struct Glow
++{
++    public float Strength;
++}
++
++[TlClip("Proof/Glow")]
++public struct GlowClip
++{
++    public float Strength;
++}
++
++public struct GlowTrack : ITlTrack<GlowClip>
++{
++    [Feeds(typeof(While<Glow>))]
++    public static Glow Shine(in TlFrame<GlowClip> frame) => new Glow { Strength = frame.Clip.Strength };
++}
+diff --git a/diagnostics/Tl959/Shared/XunitDiagnostic.cs b/diagnostics/Tl959/Shared/XunitDiagnostic.cs
+new file mode 100644
+--- /dev/null
++++ b/diagnostics/Tl959/Shared/XunitDiagnostic.cs
+@@ -0,0 +1,40 @@
++using Tl.Testing;
++using Xunit;
++using Xunit.Abstractions;
++
++public sealed class AmbiguousConsumerDispatchTests
++{
++    readonly ITestOutputHelper output;
++
++    public AmbiguousConsumerDispatchTests(ITestOutputHelper output) => this.output = output;
++
++    [Fact]
++    public void BothActualSamplesAreDiscoveredButNeitherGetsAmbiguousCredit()
++    {
++        const string label = "GlowClip in Samples.Replays";
++        var assembly = typeof(AmbiguousConsumerDispatchTests).Assembly;
++        var methods = GoesBack.Samples(assembly).Where(method => method.DeclaringType!.Name == "Samples" && method.Name == "Replays").ToArray();
++        Assert.Equal(2, methods.Length);
++        output.WriteLine($"PROOF_REFLECTION assembly={assembly.GetName().Name} methods={string.Join(" | ", methods.Select(method => method.DeclaringType!.FullName))}");
++        var good = methods.Single(method => method.DeclaringType!.Namespace == "DuplicateProof.Good");
++        var bad = methods.Single(method => method.DeclaringType!.Namespace == "DuplicateProof.Bad");
++        Assert.Empty(GoesBack.Check(good));
++        Assert.Contains("Glow never changed", string.Join("\n", GoesBack.Check(bad)));
++
++        var beforeGood = DuplicateProof.Good.Samples.Invocations;
++        var beforeBad = DuplicateProof.Bad.Samples.Invocations;
++        Assert.True(beforeGood > 0);
++        Assert.True(beforeBad > 0);
++        var error = Record.Exception(() => GoesBack.Prove(assembly, label));
++        var cases = GoesBack.Cases(assembly);
++        output.WriteLine($"PROOF_AMBIGUITY label={label} cases={string.Join(" | ", cases)} error={error?.GetType().FullName ?? "none"} goodBefore={beforeGood} goodAfter={DuplicateProof.Good.Samples.Invocations} badBefore={beforeBad} badAfter={DuplicateProof.Bad.Samples.Invocations}");
++        Assert.IsType<InvalidOperationException>(error);
++        Assert.Equal(beforeGood, DuplicateProof.Good.Samples.Invocations);
++        Assert.Equal(beforeBad, DuplicateProof.Bad.Samples.Invocations);
++        Assert.Equal(3, cases.Count);
++        Assert.Single(cases, name => name == label);
++        Assert.Equal("every clip has a proof", cases[0]);
++        Assert.Contains("GlowClip in ConsumerProofs.Shines", cases);
++        GoesBack.Prove(assembly, "GlowClip in ConsumerProofs.Shines");
++    }
++}
+diff --git a/extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs b/extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs
+new file mode 100644
+--- /dev/null
++++ b/extensions/Tl.Testing.Tests/AmbiguousProofNameTests.cs
+@@ -0,0 +1,119 @@
++using System.Reflection;
++using System.Reflection.Emit;
++using Xunit;
++
++namespace Tl.Testing.Tests;
++
++public sealed class AmbiguousProofNameTests
++{
++    const string Label = "BeepClip in Samples.Replays";
++
++    [Theory]
++    [InlineData(false)]
++    [InlineData(true)]
++    public void AmbiguousLabelCannotDispatchEitherNamespace(bool reverse)
++    {
++        var assembly = NewAssembly(out var module);
++        var first = reverse ? "Bad" : "Good";
++        var second = reverse ? "Good" : "Bad";
++        AddSample(module, first + ".Samples", first);
++        AddSample(module, second + ".Samples", second);
++        AddSample(module, "Control.Solo", "ordinary");
++        AddSample(module, "Recorded.Samples", "recorded", GoesBackMode.Recorded);
++
++        var methods = GoesBack.Samples(assembly);
++        Assert.Equal(4, methods.Count);
++        foreach (var method in methods.Where(method => method.DeclaringType!.Namespace is "Good" or "Bad"))
++            Assert.Equal(method.DeclaringType!.Namespace, Assert.Throws<ApplicationException>(() => GoesBack.Check(method)).Message);
++
++        Assert.Throws<InvalidOperationException>(() => GoesBack.Prove(assembly, Label));
++        var names = GoesBack.Cases(assembly);
++        Assert.Equal("every clip has a proof", names[0]);
++        Assert.Equal(4, names.Count);
++        Assert.Single(names, name => name == Label);
++        Assert.Contains("BeepClip in Solo.Replays", names);
++        Assert.Contains(Label + " [recorded]", names);
++        Assert.Equal("ordinary", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, "BeepClip in Solo.Replays")).Message);
++        Assert.Equal("recorded", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, Label + " [recorded]")).Message);
++    }
++
++    [Fact]
++    public void RecordedAndDirectionalLabelsRemainDistinct()
++    {
++        var assembly = NewAssembly(out var module);
++        AddSample(module, "First.Samples", "directional");
++        AddSample(module, "Second.Samples", "recorded", GoesBackMode.Recorded);
++        var names = GoesBack.Cases(assembly);
++        Assert.Equal(3, names.Count);
++        Assert.Contains(Label, names);
++        Assert.Contains(Label + " [recorded]", names);
++        Assert.Equal("directional", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, Label)).Message);
++        Assert.Equal("recorded", Assert.Throws<ApplicationException>(() => GoesBack.Prove(assembly, Label + " [recorded]")).Message);
++    }
++
++    [Fact]
++    public void AmbiguousOverloadsCannotDispatchEitherMethod()
++    {
++        var assembly = NewAssembly(out var module);
++        var type = SampleType(module, "Samples");
++        AddMethod(type, typeof(Stage), "stage", GoesBackMode.Directional);
++        AddMethod(type, typeof(object), "object", GoesBackMode.Directional);
++        type.CreateType();
++
++        var methods = GoesBack.Samples(assembly);
++        Assert.Equal(2, methods.Count);
++        foreach (var method in methods)
++        {
++            var marker = method.GetParameters()[0].ParameterType == typeof(Stage) ? "stage" : "object";
++            Assert.Equal(marker, Assert.Throws<ApplicationException>(() => GoesBack.Check(method)).Message);
++        }
++        Assert.Throws<InvalidOperationException>(() => GoesBack.Prove(assembly, Label));
++        Assert.Equal(new[] { "every clip has a proof", Label }, GoesBack.Cases(assembly));
++    }
++
++    [Fact]
++    public void TheSameUniqueLabelInSeparateAssembliesDispatchesLocally()
++    {
++        var left = NewAssembly(out var first);
++        AddSample(first, "Samples", "left");
++        var right = NewAssembly(out var second);
++        AddSample(second, "Samples", "right");
++
++        foreach (var assembly in new[] { left, right })
++            Assert.Equal(new[] { "every clip has a proof", Label }, GoesBack.Cases(assembly));
++        Assert.Equal("right", Assert.Throws<ApplicationException>(() => GoesBack.Prove(right, Label)).Message);
++        Assert.Equal("left", Assert.Throws<ApplicationException>(() => GoesBack.Prove(left, Label)).Message);
++        Assert.Equal("left", Assert.Throws<ApplicationException>(() => GoesBack.Prove(left, Label)).Message);
++        Assert.Equal("right", Assert.Throws<ApplicationException>(() => GoesBack.Prove(right, Label)).Message);
++    }
++
++    static AssemblyBuilder NewAssembly(out ModuleBuilder module)
++    {
++        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("AmbiguousProofNames_" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.RunAndCollect);
++        module = assembly.DefineDynamicModule("Samples");
++        return assembly;
++    }
++
++    static TypeBuilder SampleType(ModuleBuilder module, string name)
++        => module.DefineType(name, TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed);
++
++    static void AddSample(ModuleBuilder module, string name, string sentinel, GoesBackMode mode = GoesBackMode.Directional)
++    {
++        var type = SampleType(module, name);
++        AddMethod(type, typeof(Stage), sentinel, mode);
++        type.CreateType();
++    }
++
++    static void AddMethod(TypeBuilder type, Type parameter, string sentinel, GoesBackMode mode)
++    {
++        var method = type.DefineMethod("Replays", MethodAttributes.Private | MethodAttributes.Static, typeof(void), new[] { parameter });
++        method.SetCustomAttribute(new CustomAttributeBuilder(
++            typeof(GoesBackAttribute).GetConstructor(new[] { typeof(Type), typeof(Type), typeof(Type[]) })!,
++            new object[] { typeof(BeepClip), typeof(Events<Beep>), Type.EmptyTypes },
++            new[] { typeof(GoesBackAttribute).GetProperty(nameof(GoesBackAttribute.Mode))! }, new object[] { mode }));
++        var code = method.GetILGenerator();
++        code.Emit(OpCodes.Ldstr, sentinel);
++        code.Emit(OpCodes.Newobj, typeof(ApplicationException).GetConstructor(new[] { typeof(string) })!);
++        code.Emit(OpCodes.Throw);
++    }
++}
