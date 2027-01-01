@@ -136,6 +136,92 @@ namespace GoesBackTests
         static void BeepsWithMaximum(Stage stage) => stage.Play(new BeepWithMaximumClip { Code = 3, RequiresCue = true, SeededCue = 1 });
 
         [Test]
+        public void AMaskedWardCannotBorrowGlowsShieldChange()
+        {
+            static void Seed(Stage stage)
+            {
+                stage.Entities.AddComponent<Glow>(stage.Player);
+                stage.Entities.AddComponent<Shield>(stage.Player);
+            }
+
+            var proof = new GoesBackAttribute(typeof(WardClip), typeof(Shield));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new WardClip { Strength = -100 });
+            }, proof));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new WardClip { Strength = 2 });
+            }, proof));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new GlowClip { Strength = 3 });
+            }, new GoesBackAttribute(typeof(GlowClip), typeof(Shield))));
+            var borrowed = GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new WardClip { Strength = -100 }).Play(new GlowClip { Strength = 3 });
+            }, proof);
+            StringAssert.Contains("Shield changed equally without the named clip", string.Join("\n", borrowed));
+        }
+
+        [Test]
+        public void ANoOpRecordedMaxCannotBorrowAnotherClipsMaximum()
+        {
+            static void Seed(Stage stage)
+            {
+                stage.Entities.AddComponentData(stage.Player, new MaxLevel { Value = 2 });
+                stage.Entities.AddBuffer<TimelineEvent<Beep>>(stage.Player);
+                stage.Entities.AddBuffer<TimelineEvent<OtherBeep>>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<MaxLevel>());
+            }
+
+            var proof = Recorded(typeof(MaxClip), typeof(MaxLevel));
+            StringAssert.Contains("MaxLevel never changed", string.Join("\n", GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new MaxClip { Value = 1 });
+            }, proof)));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new MaxClip { Value = 5 });
+            }, proof));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new BeepWithMaximumClip { Maximum = 5, RequiresCue = true });
+            }, Recorded(typeof(BeepWithMaximumClip), typeof(MaxLevel))));
+            var borrowed = GoesBack.Check(stage =>
+            {
+                Seed(stage);
+                stage.Play(new MaxClip { Value = 1 }).Play(new BeepWithMaximumClip { Maximum = 5, RequiresCue = true });
+            }, proof);
+            StringAssert.Contains("MaxLevel changed equally without the named clip", string.Join("\n", borrowed));
+        }
+
+        [Test]
+        public void AttributionKeepsDuplicateNamesAndSpawnedOwners()
+        {
+            var proof = new GoesBackAttribute(typeof(SummonClip), typeof(Health), typeof(Wolf));
+            Assert.IsEmpty(GoesBack.Check(stage =>
+            {
+                var left = stage.Spawn("Neighbor", typeof(Health));
+                var right = stage.Spawn("Neighbor", typeof(Health));
+                stage.Entities.SetComponentData(left, new Health { Value = 1 });
+                stage.Entities.SetComponentData(right, new Health { Value = 2 });
+                var one = stage.Spawn("Follower", typeof(Wolf));
+                var two = stage.Spawn("Follower", typeof(Wolf));
+                stage.Entities.SetComponentData(one, new Wolf { Leader = left, Rank = 1 });
+                stage.Entities.SetComponentData(two, new Wolf { Leader = right, Rank = 2 });
+                Summon(stage, Fault.None);
+            }, proof));
+        }
+
+        [Test]
         public void AnEventOnlyClipHasAProof()
         {
             var sample = GoesBack.Samples(Here).Single(one => one.Name == nameof(Beeps));

@@ -13,6 +13,7 @@ namespace Tl.Testing
     sealed class Cast
     {
         public readonly Dictionary<Entity, string> Names = new Dictionary<Entity, string>();
+        public readonly Dictionary<Entity, string> AttributionNames = new Dictionary<Entity, string>();
         public readonly HashSet<Entity> Background = new HashSet<Entity>();
         public readonly HashSet<Type> TlsOwn = new HashSet<Type>();
     }
@@ -24,19 +25,25 @@ namespace Tl.Testing
 
         readonly Dictionary<Entity, SortedDictionary<string, Part>> cast = new Dictionary<Entity, SortedDictionary<string, Part>>();
         IReadOnlyDictionary<Entity, string> names;
+        IReadOnlyDictionary<Entity, string> attributionNames;
         readonly List<string> spawned = new List<string>();
+        readonly List<SortedDictionary<string, Part>> spawnedParts = new List<SortedDictionary<string, Part>>();
 
         public static WorldState Of(EntityManager manager, Cast known)
         {
             manager.CompleteAllTrackedJobs();
-            var state = new WorldState { names = known.Names };
+            var state = new WorldState { names = known.Names, attributionNames = known.AttributionNames };
             using var all = manager.GetAllEntities(Allocator.Temp);
             foreach (var entity in all)
             {
                 if (known.Background.Contains(entity) || manager.HasComponent<TlDestroyed>(entity)) continue;
                 var parts = PartsOf(manager, entity, known);
                 if (known.Names.ContainsKey(entity)) state.cast.Add(entity, parts);
-                else if (parts.Count > 0) state.spawned.Add(string.Join(", ", parts.Select(part => part.Key + part.Value)));
+                else if (parts.Count > 0)
+                {
+                    state.spawned.Add(string.Join(", ", parts.Select(part => part.Key + part.Value)));
+                    state.spawnedParts.Add(parts);
+                }
             }
             state.spawned.Sort(StringComparer.Ordinal);
             return state;
@@ -53,6 +60,51 @@ namespace Tl.Testing
             }
             var name = component.FullName;
             return spawned.Count(one => one.Contains(name)) != other.spawned.Count(one => one.Contains(name));
+        }
+
+        public bool AttributionDiffers(WorldState other, Type type)
+        {
+            if (!ReferenceEquals(attributionNames, other.attributionNames) &&
+                !attributionNames.Values.OrderBy(name => name, StringComparer.Ordinal)
+                    .SequenceEqual(other.attributionNames.Values.OrderBy(name => name, StringComparer.Ordinal))) return true;
+            var mine = Declared(type);
+            var theirs = other.Declared(type);
+            if (mine.Count != theirs.Count) return true;
+            foreach (var pair in mine)
+                if (!theirs.TryGetValue(pair.Key, out var part) || !pair.Value.SameAttributed(part, this, other)) return true;
+
+            var remaining = other.spawnedParts.Select(parts => DeclaredPart(parts, type)).Where(part => part != null).ToList();
+            foreach (var parts in spawnedParts)
+            {
+                var part = DeclaredPart(parts, type);
+                if (part == null) continue;
+                var index = remaining.FindIndex(one => part.SameAttributed(one, this, other));
+                if (index < 0) return true;
+                remaining.RemoveAt(index);
+            }
+            return remaining.Count != 0;
+        }
+
+        Dictionary<string, Part> Declared(Type type)
+        {
+            var found = new Dictionary<string, Part>(StringComparer.Ordinal);
+            foreach (var pair in cast)
+            {
+                var part = DeclaredPart(pair.Value, type);
+                if (part != null) found.Add(attributionNames[pair.Key], part);
+            }
+            return found;
+        }
+
+        static Part DeclaredPart(SortedDictionary<string, Part> parts, Type type)
+            => parts.TryGetValue(type.FullName, out var part) && part.Component == type ? part : null;
+
+        string AttributionIdentity(Entity entity)
+        {
+            if (entity == Entity.Null) return "null";
+            if (entity.Index == SpawnedLater) return "spawned";
+            if (entity.Index == NoLongerThere) return "gone";
+            return attributionNames.TryGetValue(entity, out var identity) ? "known:" + identity : "unknown";
         }
 
         public string WhatDiffers(WorldState right)
@@ -90,7 +142,7 @@ namespace Tl.Testing
             {
                 var type = component.GetManagedType();
                 if (type == null || component.IsSharedComponent || type.IsClass || component.IsChunkComponent || known.TlsOwn.Contains(type) || IsBookkeeping(type)) continue;
-                var part = new Part { Fields = Field.Of(type), IsEnabled = !component.IsEnableable || manager.IsComponentEnabled(entity, component), Size = 1 };
+                var part = new Part { Component = type, Fields = Field.Of(type), IsEnabled = !component.IsEnableable || manager.IsComponentEnabled(entity, component), Size = 1 };
                 var handle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(component.TypeIndex));
                 if (component.IsBuffer)
                 {
@@ -129,6 +181,7 @@ namespace Tl.Testing
 
         sealed class Part
         {
+            public Type Component;
             public Field[] Fields;
             public byte[] Data;
             public int Size;
@@ -137,6 +190,25 @@ namespace Tl.Testing
             int Length => Data.Length / Size;
 
             public bool Same(Part other) => WhatDiffers(other) == null;
+
+            public bool SameAttributed(Part right, WorldState mine, WorldState theirs)
+            {
+                if (Component != right.Component || IsEnabled != right.IsEnabled || Size != right.Size || Data.Length != right.Data.Length)
+                    return false;
+                for (var element = 0; element * Size < Data.Length; element++)
+                    foreach (var field in Fields)
+                    {
+                        var at = element * Size + field.Offset;
+                        if (field.Type == typeof(Entity))
+                        {
+                            if (mine.AttributionIdentity(field.EntityAt(Data, at)) != theirs.AttributionIdentity(field.EntityAt(right.Data, at)))
+                                return false;
+                        }
+                        else if (!Data.AsSpan(at, field.Size).SequenceEqual(right.Data.AsSpan(at, field.Size)))
+                            return false;
+                    }
+                return true;
+            }
 
             public string WhatDiffers(Part right)
             {
@@ -189,6 +261,8 @@ namespace Tl.Testing
                 Add(found, type, "", 0);
                 return found.ToArray();
             }
+
+            public Entity EntityAt(byte[] data, int at) => (Entity)ReadAs<Entity>(data, at);
 
             public string Read(byte[] data, int at)
             {
