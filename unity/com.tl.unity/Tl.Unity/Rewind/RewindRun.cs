@@ -143,6 +143,23 @@ namespace Tl.Unity
                 if (types.Exists(type => type.Type.TypeIndex == column.TypeIndex)) Add(pair.Companion);
             }
             if (types.Count > RewindHandles.Capacity) throw new InvalidOperationException($"The rewind buffer keeps at most {RewindHandles.Capacity} component types, and this world has {types.Count}. Leave some out with Leave.");
+            var picked = ComponentType.ReadWrite<TlPickedRun>();
+            var hasPicked = false;
+            foreach (var type in types)
+            {
+                if (type.Type.TypeIndex != picked.TypeIndex) continue;
+                if (hasPicked || type.Shape != RewindShape.Buffer || type.Grows || type.Switches)
+                    throw new InvalidOperationException("TlPickedRun must be kept as an ordinary buffer with its historical presence.");
+                hasPicked = true;
+            }
+            var leftPicked = false;
+            for (var i = 0; i < world->Left.Length; i++) if (world->Left[i].TypeIndex == picked.TypeIndex) leftPicked = true;
+            if (!hasPicked && !leftPicked)
+            {
+                var route = Describe(picked, false);
+                types.Add(route);
+                plain.Add(route);
+            }
             foreach (var type in types) world->Types.Add(type);
             Forget(world);
             for (var from = 0; from == 0 || from < switched.Count; from += 8)
