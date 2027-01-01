@@ -1,0 +1,202 @@
+diff --git a/tests/Tl.Systems.Tests/Pack/ClockHistoryRestoreCost.cs b/tests/Tl.Systems.Tests/Pack/ClockHistoryRestoreCost.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e495dc7e42af511e79077e7083aff9163d1daa4
+--- /dev/null
++++ b/tests/Tl.Systems.Tests/Pack/ClockHistoryRestoreCost.cs
+@@ -0,0 +1,196 @@
++using System.Diagnostics;
++using System.Runtime.InteropServices;
++using System.Security.Cryptography;
++using Tl.Gen.Tlb;
++using Xunit;
++using Xunit.Abstractions;
++
++namespace Tl.Systems.Tests.Edges;
++
++public sealed unsafe class ClockHistoryRestoreCost(ITestOutputHelper output)
++{
++    const int Warmups = 64, Samples = 31, Length = 8;
++    const uint Key = 17;
++
++    [Theory]
++    [InlineData("same", 4096, 4096)]
++    [InlineData("same", 4096, 64)]
++    [InlineData("changed", 4096, 4096)]
++    [InlineData("changed", 4096, 64)]
++    [InlineData("missing", 4096, 4096)]
++    [InlineData("missing", 4096, 64)]
++    [InlineData("zero", 4096, 4096)]
++    [InlineData("zero", 4096, 64)]
++    public void MeasureRestore(string route, int capacity, int active)
++    {
++        Assert.Equal("1", Environment.GetEnvironmentVariable("TL996_RESTORE_COST_APPROVED"));
++        string arm = Environment.GetEnvironmentVariable("TL996_RESTORE_COST_ARM") ?? "";
++        Assert.True(arm is "stock" or "996" or "sparse");
++        bool incompatible = route is "changed" or "missing";
++        bool packed = route != "zero";
++
++        var loop = new TypedTimeline { Duration = Length, Loops = true };
++        loop.Tracks.Add(PackEdgeTests.Track((0, Length, new RiseClip { Height = 2 })));
++        loop.Tracks.Add(PackEdgeTests.Track((0, Length, new ShareClip { Whole = 6, By = 2 })));
++        var library = PackEdgeTests.Bake(loop);
++        output.WriteLine($"TL996_RESTORE_HEADER arm={arm} route={route} capacity={capacity} active={active} workers=1 length={Length} warm={Warmups} samples={Samples} frequency={Stopwatch.Frequency} runtime={RuntimeInformation.FrameworkDescription} arch={RuntimeInformation.ProcessArchitecture} cpus={Environment.ProcessorCount} lib={Convert.ToHexString(SHA256.HashData(library))}");
++        foreach (var type in new[] { typeof(KindStore), typeof(RiseSystem), typeof(TypedTimeline) })
++        {
++            string path = type.Assembly.Location;
++            Assert.False(string.IsNullOrEmpty(path));
++            output.WriteLine($"TL996_RESTORE_LOAD name={type.Assembly.GetName().Name} path={path} sha256={Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))}");
++        }
++
++        using var world = new TimelineWorld(library);
++        using var source = new PlaybackTable(capacity, 1) { KeepHandovers = true };
++        using var sourceKinds = new KindStore(world, source) { DenseEnabled = packed };
++        using var image = new PlaybackImage();
++        (sourceKinds.Blocks.FewRows, sourceKinds.Blocks.CrowdRows) = (1, 1);
++        var rises = new Rises[capacity];
++        var shares = new Shares[capacity];
++        int gap = capacity / active;
++        bool Active(int row) => row % gap == gap - 1;
++        for (var row = 0; row < capacity; row++)
++            if (Active(row)) source.Start(row, 1, Length - 2, Key);
++
++        void Step(PlaybackTable table)
++        {
++            world.Tick(table);
++            new RiseSystem { Rises = rises }.Run(world, table);
++        }
++
++        static long Serial(KindStore store) => store.Blocks.Packed == null ? 0 : store.Blocks.Pack->Serial;
++
++        ulong Check(PlaybackTable table, KindStore store, int tick, int wraps, int dense, int exactRunning, bool gameplay, out int running)
++        {
++            Assert.Equal(0L, table.DroppedStarts);
++            Assert.Equal(0L, store.DroppedPulses);
++            Assert.Equal(dense, store.PackedEntities);
++            running = 0;
++            for (var row = 0; row < capacity; row++)
++                if (Active(row)) Assert.Equal(tick, table.TickOf(row, 1));
++            var view = table.SystemView;
++            var hash = TlStateHash.Begin();
++            for (var row = 0; row < capacity; row++)
++            {
++                bool live = Active(row);
++                Assert.Equal(live ? 1 : 0, view.SlotCountOf(row));
++                Assert.Equal(dense != 0 && live, view.IsDense(row));
++                if (live)
++                {
++                    Assert.Equal((ushort)1, view.SlotOf(row, 0)->Timeline);
++                    Assert.Equal(tick, (int)view.SlotOf(row, 0)->Tick);
++                    Assert.Equal(Key, table.InstanceKeyOf(row, 0));
++                    var history = table.HistoryOf(row, 0);
++                    Assert.False(history.Empty);
++                    Assert.Equal((uint)table.LibraryEpoch, history.Generation);
++                    Assert.Equal((ushort)0, history.Predecessor);
++                    Assert.Equal(0, history.Before(1, -wraps));
++                    Assert.Equal(1, history.Before(1, -wraps - 1));
++                    if (table.Running(row, 0)) running++;
++                }
++                Assert.Equal(live ? 2f : 0f, rises[row].Total);
++                if (gameplay) Assert.Equal(0f, shares[row].Total);
++                hash.Slots(in view, table, row);
++                hash.Float(rises[row].Total);
++                hash.Float(shares[row].Total);
++            }
++            Assert.Equal(exactRunning, running);
++            return hash.Value;
++        }
++
++        for (var i = 0; i < Length + 1; i++) Step(source);
++        int initialTick = Length - 2;
++        var savedSerial = Serial(sourceKinds);
++        Assert.Equal(packed, savedSerial != 0);
++        var beforeHash = Check(source, sourceKinds, initialTick, 1, packed ? active : 0, packed ? active : 0, true, out var beforeRunning);
++        source.Save(image);
++        Assert.Equal(savedSerial, Serial(sourceKinds));
++        ushort savedClock = source.DenseClock;
++        int savedTime = source.Time;
++        var savedRises = (Rises[])rises.Clone();
++        var savedShares = (Shares[])shares.Clone();
++
++        if (route == "changed")
++        {
++            new ShareSystem { Shares = shares }.Run(world, source);
++            Step(source);
++            Assert.NotEqual(0L, Serial(sourceKinds));
++            Assert.NotEqual(savedSerial, Serial(sourceKinds));
++        }
++
++        using var fresh = route == "missing" ? new PlaybackTable(capacity, 1) { KeepHandovers = true } : null;
++        using var freshKinds = fresh == null ? null : new KindStore(world, fresh);
++        var players = fresh ?? source;
++        var kinds = freshKinds ?? sourceKinds;
++        Assert.Equal(source.LibraryEpoch, players.LibraryEpoch);
++        if (route == "missing")
++        {
++            Assert.NotEqual(0L, savedSerial);
++            Assert.Equal(0L, Serial(kinds));
++            Assert.Equal(0, kinds.PackedEntities);
++        }
++        var serial = Serial(kinds);
++        Assert.Equal(incompatible, savedSerial != serial);
++        int dense = route == "same" ? active : 0;
++        int expectedRunning = route == "same" || incompatible && arm == "stock" ? active : 0;
++
++        var elapsed = new long[Samples];
++        var allocation = new long[Samples];
++        var runningAfter = new int[Samples];
++        var pathHash = new ulong[Samples];
++        var playerBytes = new long[Samples];
++        var packBytes = new long[Samples];
++        int destinationTime = players.Time;
++        for (var i = -Warmups; i < Samples; i++)
++        {
++            players.Restore(image);
++            Array.Copy(savedRises, rises, capacity);
++            Array.Copy(savedShares, shares, capacity);
++            Assert.Equal(serial, Serial(kinds));
++            Assert.Equal(savedClock, players.DenseClock);
++            Assert.Equal(destinationTime, players.Time);
++            Assert.Equal(beforeHash, Check(players, kinds, initialTick, 1, dense, expectedRunning, true, out _));
++
++            var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
++            var start = Stopwatch.GetTimestamp();
++            players.Restore(image);
++            var end = Stopwatch.GetTimestamp();
++            long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
++
++            Assert.True(end > start && allocated >= 0);
++            Assert.Equal(serial, Serial(kinds));
++            Assert.Equal(destinationTime, players.Time);
++            Assert.Equal(savedClock, players.DenseClock);
++            var measuredHash = Check(players, kinds, initialTick, 1, dense, expectedRunning, true, out int running);
++            Assert.Equal(beforeHash, measuredHash);
++            if (i < 0) continue;
++            Assert.Equal(0L, allocated);
++            elapsed[i] = end - start;
++            allocation[i] = allocated;
++            runningAfter[i] = running;
++            pathHash[i] = measuredHash;
++            playerBytes[i] = players.NativeBytes;
++            packBytes[i] = kinds.PackBytes;
++        }
++
++        kinds.Blocks.CrowdRows = capacity + 1;
++        Step(players);
++        Assert.Equal(0, kinds.PackedEntities);
++        var viewAfter = players.View;
++        for (var row = 0; row < capacity; row++)
++            if (Active(row))
++            {
++                Assert.Equal(Length - 1, (int)viewAfter.SlotOf(row, 0)->Tick);
++                viewAfter.SlotOf(row, 0)->Tick = Length - 2;
++            }
++        Step(players);
++        int adverseWraps = incompatible && arm == "stock" ? 2 : 1;
++        int adverseRunning = incompatible && arm == "stock" ? active : 0;
++        var adverseHash = Check(players, kinds, Length - 1, adverseWraps, 0, adverseRunning, false, out int afterRunning);
++        output.WriteLine($"TL996_RESTORE_PROOF savedSerial={savedSerial} currentSerial={serial} savedTime={savedTime} destinationTime={destinationTime} savedClock={savedClock} generation={source.LibraryEpoch} destinationGeneration={players.LibraryEpoch} packedBefore={packed ? active : 0} runningBefore={beforeRunning} imageBytes={image.Length} timedHash={beforeHash:X16} adverseHash={adverseHash:X16} adverseWraps={adverseWraps} adverseRunning={afterRunning}");
++        for (var i = 0; i < Samples; i++)
++            output.WriteLine($"TL996_RESTORE_SAMPLE i={i} elapsedTicks={elapsed[i]} callerAlloc={allocation[i]} runningAfter={runningAfter[i]} timedHash={pathHash[i]:X16} playerBytes={playerBytes[i]} packBytes={packBytes[i]}");
++        output.WriteLine($"TL996_RESTORE_COMPLETE route={route} capacity={capacity} active={active} workers=1 samples={Samples}");
++    }
++}
