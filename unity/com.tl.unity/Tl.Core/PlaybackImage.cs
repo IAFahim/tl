@@ -183,8 +183,9 @@ public struct MotionHistory
         else if (_first.Wraps != 0) Pop();
     }
 
-    internal bool Run(int since, int duration)
+    internal bool Run(int since, int duration, int time)
     {
+        if (Runs && (since - _first.Since) % duration != 0) this = At(time);
         if (!Runs) (Runs, _first.Since, _second.Since) = (true, since, duration);
         return _first.Wraps > 0 || _first.Wraps == 0 && _count < Depth;
     }

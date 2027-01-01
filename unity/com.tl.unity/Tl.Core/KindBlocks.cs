@@ -564,7 +564,6 @@ internal unsafe struct KindBlocks
     [MethodImpl(Inline)]
     internal void Leave<THost>(THost host, int entity) where THost : struct, IPackHost
     {
-        host.Count(entity);
         var c = Chunks + (entity >> 6);
         var bit = 1ul << entity;
         Packed[entity >> 6] &= ~bit;
@@ -574,6 +573,7 @@ internal unsafe struct KindBlocks
         Sides[entity >> 6].Fixed &= ~bit;
         host.SlotsOf(entity, out var count);
         c->Load -= (ushort)count;
+        host.Count(entity);
     }
 
     internal int Crossed<THost>(THost host, int entity, KindCrossing* into, out bool cold) where THost : struct, IPackHost
