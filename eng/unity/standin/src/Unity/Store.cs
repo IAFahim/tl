@@ -466,6 +466,10 @@ namespace Unity.Entities
             return new Entity { Index = index, Version = Versions[index] };
         }
 
+        public bool HasCleanupResidues => _cleanupResidues != null && _cleanupResidues.Count != 0;
+
+        public bool IsCleanupResidue(Entity entity) => _cleanupResidues?.Contains(entity) == true;
+
         public void MarkCleanupResidue(Entity entity, bool markOrder = false)
         {
             if (!(_cleanupResidues ??= new HashSet<Entity>()).Add(entity) || !markOrder) return;

@@ -286,7 +286,28 @@ namespace Unity.Entities
         public readonly BufferLookup<T> GetBufferLookup<T>(bool isReadOnly = false) where T : unmanaged, IBufferElementData => new BufferLookup<T>(Store, isReadOnly);
         internal readonly EntityStorageInfoLookup GetEntityStorageInfoLookup() => new EntityStorageInfoLookup { m_Store = m_Store };
 
+        readonly void AssertCanCloneResidueSources(Entity source)
+        {
+            var store = Store;
+            if (!store.HasCleanupResidues) return;
+            if (HasComponent<LinkedEntityGroup>(source))
+            {
+                var group = GetBuffer<LinkedEntityGroup>(source, true);
+                for (var i = 0; i < group.Length; i++)
+                    if (store.IsCleanupResidue(group[i].Value))
+                        throw new ArgumentException($"The srcEntity's LinkedEntityGroup references an entity that has already been destroyed. (Entity at index {i} on the LinkedEntityGroup. Only cleanup components are left on the entity)");
+            }
+            if (store.IsCleanupResidue(source))
+                throw new ArgumentException("srcEntity is not instantiable because it has already been destroyed. (Only cleanup components are left on it)");
+        }
+
         public readonly Entity Instantiate(Entity source)
+        {
+            AssertCanCloneResidueSources(source);
+            return InstantiateCore(source);
+        }
+
+        readonly Entity InstantiateCore(Entity source)
         {
             Store.BeforeStructuralChange();
             if (HasComponent<LinkedEntityGroup>(source))
@@ -299,12 +320,36 @@ namespace Unity.Entities
             }
             return Store.CloneFrom(Store, source, true);
         }
-        public readonly void Instantiate(Entity source, NativeArray<Entity> output) { for (var i = 0; i < output.Length; i++) output[i] = Instantiate(source); }
-        public readonly NativeArray<Entity> Instantiate(Entity source, int count, AllocatorManager.AllocatorHandle allocator) { var result = new NativeArray<Entity>(count, allocator.ToAllocator); Instantiate(source, result); return result; }
+        public readonly void Instantiate(Entity source, NativeArray<Entity> output)
+        {
+            AssertCanCloneResidueSources(source);
+            InstantiateCore(source, output);
+        }
+
+        public readonly NativeArray<Entity> Instantiate(Entity source, int count, AllocatorManager.AllocatorHandle allocator)
+        {
+            AssertCanCloneResidueSources(source);
+            var result = new NativeArray<Entity>(count, allocator.ToAllocator);
+            InstantiateCore(source, result);
+            return result;
+        }
+
+        readonly void InstantiateCore(Entity source, NativeArray<Entity> output)
+        {
+            for (var i = 0; i < output.Length; i++) output[i] = InstantiateCore(source);
+        }
 
         public readonly void CopyEntitiesFrom(EntityManager source, NativeArray<Entity> entities, NativeArray<Entity> output = default)
         {
             if (source.m_Store == m_Store) throw new ArgumentException("srcEntityManager must not be the same as this EntityManager.");
+            if (entities.Length != 0)
+            {
+                var store = source.Store;
+                if (store.HasCleanupResidues)
+                    for (var i = 0; i < entities.Length; i++)
+                        if (store.IsCleanupResidue(entities[i]))
+                            throw new ArgumentException($"The srcEntity[{i}] references an entity that has already been destroyed. (Only cleanup components are left on the entity)");
+            }
             Store.BeforeStructuralChange();
             var map = new Dictionary<Entity, Entity>();
             for (var i = 0; i < entities.Length; i++)
