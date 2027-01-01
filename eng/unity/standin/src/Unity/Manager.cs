@@ -75,7 +75,9 @@ namespace Unity.Entities
             {
                 var types = new List<int>();
                 for (var i = 0; i < archetype.Data->TypesCount; i++) if (i == 0 || ((TypeIndex)archetype.Data->Types[i]).IsCleanupComponent) types.Add(archetype.Data->Types[i]);
-                if (types.Count != archetype.Data->TypesCount) Store.MoveEntity(entity, Store.ArchetypeOf(types.ToArray(), types.Count));
+                var cleanup = types.Count != archetype.Data->TypesCount ? Store.ArchetypeOf(types.ToArray(), types.Count) : archetype;
+                Store.MarkCleanupResidue(entity, cleanup == archetype);
+                if (cleanup != archetype) Store.MoveEntity(entity, cleanup);
                 return;
             }
             Store.Destroy(entity);

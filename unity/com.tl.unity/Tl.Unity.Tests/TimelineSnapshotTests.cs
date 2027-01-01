@@ -531,4 +531,405 @@ namespace Tl.Unity.Tests
             Assert.AreEqual(0L, warmAllocated, "Warm Capture, Restore, and step allocate zero managed bytes");
         }
     }
+
+    [TestFixture]
+    public class CleanupResidueTests
+    {
+        public struct Live : IComponentData
+        {
+            public int Value;
+        }
+
+        public struct OtherCleanup : ICleanupComponentData
+        {
+            public int Value;
+        }
+
+        public struct CleanupGroup : ICleanupSharedComponentData, IEquatable<CleanupGroup>
+        {
+            public int Value;
+            public bool Equals(CleanupGroup other) => Value == other.Value;
+            public override bool Equals(object obj) => obj is CleanupGroup other && Equals(other);
+            public override int GetHashCode() => Value;
+        }
+
+        public struct Gate : IComponentData, IEnableableComponent
+        {
+            public int Value;
+        }
+
+        static void Fill(EntityManager manager, Entity entity, int seed)
+        {
+            var runs = manager.GetBuffer<TlPickedRun>(entity);
+            for (var i = 0; i < 3; i++)
+                runs.Add(new TlPickedRun { Actor = entity, Pick = seed + i, Timeline = (ushort)(seed + i + 1),
+                    OwnerKey = (uint)(seed * 10 + i), Key = (uint)(seed * 100 + i) });
+        }
+
+        static void HasRuns(EntityManager manager, Entity entity, int seed)
+        {
+            Assert.IsTrue(manager.Exists(entity));
+            Assert.IsTrue(manager.HasBuffer<TlPickedRun>(entity));
+            var runs = manager.GetBuffer<TlPickedRun>(entity, true);
+            Assert.AreEqual(3, runs.Length);
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(entity, runs[i].Actor);
+                Assert.AreEqual(seed + i, runs[i].Pick);
+                Assert.AreEqual((ushort)(seed + i + 1), runs[i].Timeline);
+                Assert.AreEqual((uint)(seed * 10 + i), runs[i].OwnerKey);
+                Assert.AreEqual((uint)(seed * 100 + i), runs[i].Key);
+            }
+        }
+
+        static void AssertReplacement(EntityManager manager, Entity previous, Entity replacement)
+        {
+            Assert.IsFalse(manager.Exists(previous));
+            Assert.IsTrue(manager.Exists(replacement));
+            Assert.AreNotEqual(previous, replacement);
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(replacement));
+            Assert.IsFalse(manager.HasComponent<OtherCleanup>(replacement));
+            Assert.IsFalse(manager.HasComponent<CleanupGroup>(replacement));
+#if TL_STANDIN
+            Assert.AreEqual(previous.Index, replacement.Index);
+            Assert.AreEqual(unchecked(previous.Version + 1), replacement.Version);
+#else
+            if (previous.Index == replacement.Index) Assert.AreNotEqual(previous.Version, replacement.Version);
+#endif
+            manager.AddBuffer<TlPickedRun>(replacement);
+            Fill(manager, replacement, 81);
+            HasRuns(manager, replacement, 81);
+            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(replacement));
+            Assert.IsTrue(manager.Exists(replacement), "the recycled generation must not inherit the previous grave");
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(replacement));
+            Assert.IsFalse(manager.Exists(previous));
+        }
+
+        static void Recycled(EntityManager manager, Entity previous)
+        {
+            Assert.IsFalse(manager.Exists(previous));
+            AssertReplacement(manager, previous, manager.CreateEntity());
+        }
+
+        static void RecycledPair(EntityManager manager, Entity a, Entity b)
+        {
+            Assert.IsFalse(manager.Exists(a));
+            Assert.IsFalse(manager.Exists(b));
+            var one = manager.CreateEntity();
+            var two = manager.CreateEntity();
+            Assert.AreNotEqual(one, two);
+#if TL_STANDIN
+            if (one.Index == a.Index)
+            {
+                AssertReplacement(manager, a, one);
+                AssertReplacement(manager, b, two);
+            }
+            else
+            {
+                AssertReplacement(manager, b, one);
+                AssertReplacement(manager, a, two);
+            }
+#else
+            Assert.IsTrue(manager.Exists(one));
+            Assert.IsTrue(manager.Exists(two));
+            Assert.IsFalse(manager.Exists(a));
+            Assert.IsFalse(manager.Exists(b));
+#endif
+        }
+
+        [Test]
+        public void DestroyedPickedRunOwnerDiesWhenLastCleanupBufferIsRemoved()
+        {
+            using var world = new World("Picked route residue");
+            var manager = world.EntityManager;
+            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun));
+            manager.SetComponentData(owner, new Live { Value = 42 });
+            Fill(manager, owner, 11);
+
+            manager.DestroyEntity(owner);
+            Assert.IsFalse(manager.HasComponent<Live>(owner));
+            HasRuns(manager, owner, 11);
+            manager.DestroyEntity(owner);
+            HasRuns(manager, owner, 11);
+
+            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
+            Assert.IsFalse(manager.Exists(owner), "last cleanup must finalize the previously destroyed owner");
+            Recycled(manager, owner);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DestroyedEntityWaitsForBothCleanupKinds(bool bufferFirst)
+        {
+            using var world = new World("Two cleanup kinds");
+            var manager = world.EntityManager;
+            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun), typeof(OtherCleanup));
+            Fill(manager, owner, 17);
+            manager.SetComponentData(owner, new OtherCleanup { Value = 23 });
+
+            manager.DestroyEntity(owner);
+            Assert.IsFalse(manager.HasComponent<Live>(owner));
+            HasRuns(manager, owner, 17);
+            Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
+
+            if (bufferFirst)
+            {
+                Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
+                Assert.IsTrue(manager.Exists(owner));
+                Assert.IsFalse(manager.HasBuffer<TlPickedRun>(owner));
+                Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
+                manager.DestroyEntity(owner);
+                Assert.IsTrue(manager.Exists(owner));
+                Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
+                Assert.IsTrue(manager.RemoveComponent<OtherCleanup>(owner));
+            }
+            else
+            {
+                Assert.IsTrue(manager.RemoveComponent<OtherCleanup>(owner));
+                Assert.IsFalse(manager.HasComponent<OtherCleanup>(owner));
+                HasRuns(manager, owner, 17);
+                manager.DestroyEntity(owner);
+                HasRuns(manager, owner, 17);
+                Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
+            }
+
+            Assert.IsFalse(manager.Exists(owner), "only the final cleanup removal completes destruction");
+            Recycled(manager, owner);
+        }
+
+        [Test]
+        public void WholeCleanupQueryFinalizesOnlyDestroyedRows()
+        {
+            using var world = new World("Mixed cleanup rows");
+            var manager = world.EntityManager;
+            var a = manager.CreateEntity(typeof(TlPickedRun));
+            var liveA = manager.CreateEntity(typeof(TlPickedRun));
+            var b = manager.CreateEntity(typeof(TlPickedRun));
+            var liveB = manager.CreateEntity(typeof(TlPickedRun));
+            Fill(manager, a, 31);
+            Fill(manager, liveA, 32);
+            Fill(manager, b, 33);
+            Fill(manager, liveB, 34);
+
+            manager.DestroyEntity(a);
+            manager.DestroyEntity(b);
+            HasRuns(manager, a, 31);
+            HasRuns(manager, liveA, 32);
+            HasRuns(manager, b, 33);
+            HasRuns(manager, liveB, 34);
+#if TL_STANDIN
+            var chunk = manager.GetChunk(a);
+            Assert.AreEqual(4, chunk.Count);
+            Assert.AreEqual(chunk, manager.GetChunk(liveA));
+            Assert.AreEqual(chunk, manager.GetChunk(b));
+            Assert.AreEqual(chunk, manager.GetChunk(liveB));
+#endif
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlPickedRun>());
+            Assert.AreEqual(4, query.CalculateEntityCount());
+            Assert.AreEqual(4, query.CalculateEntityCountWithoutFiltering());
+            manager.RemoveComponent<TlPickedRun>(query);
+            Assert.AreEqual(0, query.CalculateEntityCount());
+
+            Assert.IsTrue(manager.Exists(liveA));
+            Assert.IsTrue(manager.Exists(liveB));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(liveA));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(liveB));
+            Assert.IsFalse(manager.Exists(a), "first destroyed row in whole-chunk removal");
+            Assert.IsFalse(manager.Exists(b), "second destroyed row in whole-chunk removal");
+            RecycledPair(manager, a, b);
+        }
+
+        static Entity Grouped(EntityManager manager, int group, int seed)
+        {
+            var entity = manager.CreateEntity(typeof(CleanupGroup), typeof(TlPickedRun), typeof(Live));
+            manager.SetSharedComponent(entity, new CleanupGroup { Value = group });
+            manager.SetComponentData(entity, new Live { Value = seed });
+            Fill(manager, entity, seed);
+            return entity;
+        }
+
+        [Test]
+        public void SharedFilteredCleanupQueryFinalizesOnlySelectedResidues()
+        {
+            using var world = new World("Filtered cleanup groups");
+            var manager = world.EntityManager;
+            var a = Grouped(manager, 7, 41);
+            var live = Grouped(manager, 7, 42);
+            var b = Grouped(manager, 7, 43);
+            var other = Grouped(manager, 9, 44);
+            Assert.IsTrue(manager.RemoveComponent<Live>(live));
+
+            manager.DestroyEntity(a);
+            manager.DestroyEntity(b);
+            manager.DestroyEntity(other);
+            HasRuns(manager, a, 41);
+            HasRuns(manager, live, 42);
+            HasRuns(manager, b, 43);
+            HasRuns(manager, other, 44);
+            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(a).Value);
+            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(live).Value);
+            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(b).Value);
+            Assert.AreEqual(9, manager.GetSharedComponent<CleanupGroup>(other).Value);
+#if TL_STANDIN
+            Assert.AreEqual(3, manager.GetChunk(a).Count);
+            Assert.AreEqual(manager.GetChunk(a), manager.GetChunk(live));
+            Assert.AreEqual(manager.GetChunk(a), manager.GetChunk(b));
+            Assert.AreNotEqual(manager.GetChunk(a), manager.GetChunk(other));
+#endif
+
+            using (var bufferQuery = manager.CreateEntityQuery(ComponentType.ReadOnly<CleanupGroup>(), ComponentType.ReadOnly<TlPickedRun>()))
+            {
+                bufferQuery.SetSharedComponentFilter(new CleanupGroup { Value = 7 });
+                Assert.IsTrue(bufferQuery.HasFilter());
+                Assert.AreEqual(4, bufferQuery.CalculateEntityCountWithoutFiltering());
+                Assert.AreEqual(3, bufferQuery.CalculateEntityCount());
+                manager.RemoveComponent<TlPickedRun>(bufferQuery);
+                Assert.AreEqual(0, bufferQuery.CalculateEntityCount());
+                Assert.AreEqual(1, bufferQuery.CalculateEntityCountWithoutFiltering());
+            }
+
+            foreach (var entity in new[] { a, live, b })
+            {
+                Assert.IsTrue(manager.Exists(entity));
+                Assert.IsFalse(manager.HasBuffer<TlPickedRun>(entity));
+                Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(entity).Value);
+            }
+            HasRuns(manager, other, 44);
+
+            using (var lastQuery = manager.CreateEntityQuery(ComponentType.ReadOnly<CleanupGroup>()))
+            {
+                lastQuery.SetSharedComponentFilter(new CleanupGroup { Value = 7 });
+                Assert.IsTrue(lastQuery.HasFilter());
+                Assert.AreEqual(4, lastQuery.CalculateEntityCountWithoutFiltering());
+                Assert.AreEqual(3, lastQuery.CalculateEntityCount());
+                manager.RemoveComponent<CleanupGroup>(lastQuery);
+                Assert.AreEqual(0, lastQuery.CalculateEntityCount());
+                Assert.AreEqual(1, lastQuery.CalculateEntityCountWithoutFiltering());
+            }
+
+            Assert.IsTrue(manager.Exists(live));
+            Assert.IsFalse(manager.HasComponent<CleanupGroup>(live));
+            HasRuns(manager, other, 44);
+            Assert.AreEqual(9, manager.GetSharedComponent<CleanupGroup>(other).Value);
+            Assert.IsFalse(manager.Exists(a), "selected destroyed row");
+            Assert.IsFalse(manager.Exists(b), "second selected destroyed row");
+            RecycledPair(manager, a, b);
+
+            Assert.IsTrue(manager.RemoveComponent<CleanupGroup>(other));
+            HasRuns(manager, other, 44);
+            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(other));
+            Recycled(manager, other);
+        }
+
+        [Test]
+        public void CleanupSharedOnlyResidueSurvivesDestroyUntilRemoval()
+        {
+            using var world = new World("Shared-only cleanup");
+            var manager = world.EntityManager;
+            var entity = manager.CreateEntity(typeof(Live), typeof(CleanupGroup));
+            manager.SetSharedComponent(entity, new CleanupGroup { Value = 51 });
+            manager.SetComponentData(entity, new Live { Value = 52 });
+
+            manager.DestroyEntity(entity);
+            Assert.IsTrue(manager.Exists(entity), "cleanup shared data must retain the destroyed entity");
+            Assert.IsFalse(manager.HasComponent<Live>(entity));
+            Assert.AreEqual(51, manager.GetSharedComponent<CleanupGroup>(entity).Value);
+            manager.DestroyEntity(entity);
+            Assert.IsTrue(manager.Exists(entity));
+            Assert.AreEqual(51, manager.GetSharedComponent<CleanupGroup>(entity).Value);
+            Assert.IsTrue(manager.RemoveComponent<CleanupGroup>(entity));
+            Recycled(manager, entity);
+        }
+
+        [Test]
+        public void EnabledFilteredCleanupRemovalLeavesLiveRowsAndUnselectedBuffer()
+        {
+            using var world = new World("Partial live cleanup query");
+            var manager = world.EntityManager;
+            var selected = manager.CreateEntity(typeof(TlPickedRun), typeof(Gate));
+            var excluded = manager.CreateEntity(typeof(TlPickedRun), typeof(Gate));
+            Fill(manager, selected, 61);
+            Fill(manager, excluded, 62);
+            manager.SetComponentData(selected, new Gate { Value = 63 });
+            manager.SetComponentData(excluded, new Gate { Value = 64 });
+            manager.SetComponentEnabled<Gate>(excluded, false);
+#if TL_STANDIN
+            Assert.AreEqual(2, manager.GetChunk(selected).Count);
+            Assert.AreEqual(manager.GetChunk(selected), manager.GetChunk(excluded));
+#endif
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlPickedRun>(), ComponentType.ReadOnly<Gate>());
+            Assert.AreEqual(2, query.CalculateEntityCountWithoutFiltering());
+            Assert.AreEqual(1, query.CalculateEntityCount());
+            manager.RemoveComponent<TlPickedRun>(query);
+            Assert.AreEqual(0, query.CalculateEntityCount());
+            Assert.AreEqual(1, query.CalculateEntityCountWithoutFiltering());
+
+            Assert.IsTrue(manager.Exists(selected));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(selected));
+            Assert.IsTrue(manager.IsComponentEnabled<Gate>(selected));
+            Assert.AreEqual(63, manager.GetComponentData<Gate>(selected).Value);
+            HasRuns(manager, excluded, 62);
+            Assert.IsFalse(manager.IsComponentEnabled<Gate>(excluded));
+            Assert.AreEqual(64, manager.GetComponentData<Gate>(excluded).Value);
+            manager.DestroyEntity(selected);
+            Recycled(manager, selected);
+        }
+
+        [Test]
+        public void RemovingLastCleanupBeforeDestroyLeavesLiveEntityAndOrdinaryDestroyRecycles()
+        {
+            using var world = new World("Live cleanup is not a grave");
+            var manager = world.EntityManager;
+            var entity = manager.CreateEntity(typeof(TlPickedRun));
+            Fill(manager, entity, 71);
+            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(entity));
+            Assert.IsTrue(manager.Exists(entity));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(entity));
+            manager.DestroyEntity(entity);
+            Recycled(manager, entity);
+
+            var ordinary = manager.CreateEntity(typeof(Live));
+            manager.SetComponentData(ordinary, new Live { Value = 72 });
+            manager.DestroyEntity(ordinary);
+            Recycled(manager, ordinary);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReattachedComponentDelaysFinalCleanupUntilRemoved(bool bulk)
+        {
+            using var world = new World("Reattached component on cleanup residue");
+            var manager = world.EntityManager;
+            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun));
+            Fill(manager, owner, 12);
+            manager.DestroyEntity(owner);
+            Assert.IsFalse(manager.HasComponent<Live>(owner));
+            HasRuns(manager, owner, 12);
+
+            Assert.IsTrue(manager.AddComponentData(owner, new Live { Value = 43 }));
+            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
+            Assert.IsTrue(manager.Exists(owner), "An explicit component still remains on the destroyed row");
+            Assert.AreEqual(43, manager.GetComponentData<Live>(owner).Value);
+            var ordinary = manager.CreateEntity(typeof(Live));
+            manager.SetComponentData(ordinary, new Live { Value = 44 });
+
+            if (bulk)
+            {
+                using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Live>());
+                Assert.AreEqual(2, query.CalculateEntityCount());
+                manager.RemoveComponent<Live>(query);
+                Assert.AreEqual(0, query.CalculateEntityCount());
+            }
+            else
+            {
+                Assert.IsTrue(manager.RemoveComponent<Live>(owner));
+                Assert.IsTrue(manager.RemoveComponent<Live>(ordinary));
+            }
+
+            Assert.IsFalse(manager.Exists(owner), "The last explicit type left the destroyed row");
+            Assert.IsTrue(manager.Exists(ordinary), "An ordinary row must survive the same removal");
+            Assert.IsFalse(manager.HasComponent<Live>(ordinary));
+            Recycled(manager, owner);
+        }
+    }
 }
