@@ -1,0 +1,77 @@
+diff --git a/unity/com.tl.unity/Tl.Unity/Rewind/RewindRun.cs b/unity/com.tl.unity/Tl.Unity/Rewind/RewindRun.cs
+index 2fefc3b8cc38b7a980c848aa783589a0ef660ffe..75baa81fc880e8681a583b93611a0234bd7452aa 100644
+--- a/unity/com.tl.unity/Tl.Unity/Rewind/RewindRun.cs
++++ b/unity/com.tl.unity/Tl.Unity/Rewind/RewindRun.cs
+@@ -10,14 +10,15 @@
+ {
+     internal static unsafe class RewindRun
+     {
+-        internal static TlRewindBuffer Open(EntityManager manager, Entity entity)
++        internal static TlRewindBuffer Open(EntityManager manager, Entity entity, bool created = false)
+         {
+             var asked = manager.GetComponentData<TlRewind>(entity);
+             var world = RewindWorld.Create(Math.Max(1, asked.Ticks), Math.Max(0, asked.MaxBytes));
+             (world->Switch, world->Access) = (entity, manager.World.GetOrCreateSystem<RewindAccessSystem>());
+             world->Handovers = !manager.HasComponent<TlKeepHandovers>(entity);
+             if (world->Handovers) manager.AddComponent<TlKeepHandovers>(entity);
+-            if (!manager.HasBuffer<TlRewindRequest>(entity)) manager.AddBuffer<TlRewindRequest>(entity);
++            var addsRequests = !manager.HasBuffer<TlRewindRequest>(entity);
++            if (addsRequests) manager.AddBuffer<TlRewindRequest>(entity);
+             const EntityQueryOptions systems = EntityQueryOptions.IncludeSystems;
+             world->Library = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineLibrary>().Build(manager);
+             world->Step = new EntityQueryBuilder(Allocator.Temp).WithAllRW<TimelineStep>().Build(manager);
+@@ -28,7 +29,18 @@
+             world->Closed = new EntityQueryBuilder(Allocator.Temp).WithAllRW<ClosedPlayback>().Build(manager);
+             var buffer = new TlRewindBuffer { World = world };
+             manager.AddComponentData(entity, buffer);
+-            Restart(manager, world);
++            try
++            {
++                Prepare(manager, world);
++            }
++            catch
++            {
++                Close(manager, world);
++                if (created) manager.DestroyEntity(entity);
++                else if (addsRequests) manager.RemoveComponent<TlRewindRequest>(entity);
++                throw;
++            }
++            Begin(manager, world);
+             return buffer;
+         }
+ 
+@@ -164,11 +176,21 @@
+ 
+         internal static void Restart(EntityManager manager, RewindWorld* world)
+         {
++            Prepare(manager, world);
++            Begin(manager, world);
++        }
++
++        static void Prepare(EntityManager manager, RewindWorld* world)
++        {
+             manager.CompleteAllTrackedJobs();
+             world->Job.Complete();
+             Dig(manager, world, int.MaxValue);
+             world->Clear();
+             Learn(manager, world);
++        }
++
++        static void Begin(EntityManager manager, RewindWorld* world)
++        {
+             (world->Stale, world->Generation) = (false, GenerationOf(world));
+             (world->Oldest, world->Now, world->Looking) = (world->Latest, world->Latest, false);
+             Bind(world);
+diff --git a/unity/com.tl.unity/Tl.Unity/Rewind/TlRewind.cs b/unity/com.tl.unity/Tl.Unity/Rewind/TlRewind.cs
+index 3b3ddd961dd688563204faf2e4b4cf85a5d99d04..d3655f46e2b05449260daf0aa7a00acfb9d3b485 100644
+--- a/unity/com.tl.unity/Tl.Unity/Rewind/TlRewind.cs
++++ b/unity/com.tl.unity/Tl.Unity/Rewind/TlRewind.cs
+@@ -61,7 +61,7 @@
+             if (maxBytes < 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+             var entity = manager.CreateEntity();
+             manager.AddComponentData(entity, new TlRewind { Ticks = rewindTicks, MaxBytes = maxBytes });
+-            return RewindRun.Open(manager, entity);
++            return RewindRun.Open(manager, entity, true);
+         }
+ 
+         public TlRewindBuffer Keep<T>() where T : unmanaged

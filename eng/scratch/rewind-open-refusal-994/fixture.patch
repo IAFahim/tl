@@ -1,0 +1,985 @@
+diff --git a/unity/com.tl.unity/Tl.Unity.KindsPure.Tests/RewindUseTests.cs b/unity/com.tl.unity/Tl.Unity.KindsPure.Tests/RewindUseTests.cs
+index cacae57bc760fd6b7a37b6da7e42857b1152394a..ea0a60576ba3ef33fa3c4b7c75f22b1de18cb0c1 100644
+--- a/unity/com.tl.unity/Tl.Unity.KindsPure.Tests/RewindUseTests.cs
++++ b/unity/com.tl.unity/Tl.Unity.KindsPure.Tests/RewindUseTests.cs
+@@ -5,6 +5,262 @@
+ using Unity.Collections;
+ using Unity.Collections.LowLevel.Unsafe;
+ using Unity.Entities;
++
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E000>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E001>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E002>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E003>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E004>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E005>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E006>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E007>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E008>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E009>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E010>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E011>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E012>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E013>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E014>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E015>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E016>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E017>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E018>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E019>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E020>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E021>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E022>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E023>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E024>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E025>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E026>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E027>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E028>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E029>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E030>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E031>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E032>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E033>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E034>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E035>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E036>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E037>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E038>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E039>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E040>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E041>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E042>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E043>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E044>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E045>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E046>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E047>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E048>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E049>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E050>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E051>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E052>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E053>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E054>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E055>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E056>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E057>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E058>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E059>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E060>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E061>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E062>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E063>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E064>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E065>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E066>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E067>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E068>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E069>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E070>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E071>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E072>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E073>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E074>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E075>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E076>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E077>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E078>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E079>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E080>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E081>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E082>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E083>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E084>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E085>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E086>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E087>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E088>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E089>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E090>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E091>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E092>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E093>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E094>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E095>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E096>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E097>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E098>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E099>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E100>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E101>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E102>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E103>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E104>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E105>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E106>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E107>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E108>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E109>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E110>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E111>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E112>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E113>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E114>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E115>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E116>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E117>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E118>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E119>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E120>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E121>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E122>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E123>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E124>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E125>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E126>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E127>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E128>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E129>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E130>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E131>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E132>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E133>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E134>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E135>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E136>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E137>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E138>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E139>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E140>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E141>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E142>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E143>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E144>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E145>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E146>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E147>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E148>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E149>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E150>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E151>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E152>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E153>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E154>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E155>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E156>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E157>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E158>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E159>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E160>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E161>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E162>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E163>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E164>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E165>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E166>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E167>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E168>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E169>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E170>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E171>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E172>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E173>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E174>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E175>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E176>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E177>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E178>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E179>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E180>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E181>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E182>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E183>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E184>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E185>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E186>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E187>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E188>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E189>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E190>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E191>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E192>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E193>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E194>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E195>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E196>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E197>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E198>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E199>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E200>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E201>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E202>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E203>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E204>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E205>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E206>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E207>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E208>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E209>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E210>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E211>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E212>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E213>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E214>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E215>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E216>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E217>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E218>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E219>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E220>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E221>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E222>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E223>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E224>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E225>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E226>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E227>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E228>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E229>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E230>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E231>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E232>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E233>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E234>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E235>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E236>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E237>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E238>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E239>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E240>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E241>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E242>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E243>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E244>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E245>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E246>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E247>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E248>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E249>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E250>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E251>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E252>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E253>))]
++[assembly: Unity.Entities.RegisterGenericComponentType(typeof(Tl.Unity.TimelineEvent<KindPure.RewindCapacity.E254>))]
+ 
+ namespace KindPure
+ {
+@@ -957,3 +1213,717 @@
+         }
+     }
+ }
++
++
++namespace KindPure.RewindCapacity
++{
++    public sealed partial class CapacityEventsModule : IKindModule
++    {
++        [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
++        internal static int Count;
++
++        internal static Type[] Buffers() => new[]
++        {
++            typeof(TimelineEvent<E000>),
++            typeof(TimelineEvent<E001>),
++            typeof(TimelineEvent<E002>),
++            typeof(TimelineEvent<E003>),
++            typeof(TimelineEvent<E004>),
++            typeof(TimelineEvent<E005>),
++            typeof(TimelineEvent<E006>),
++            typeof(TimelineEvent<E007>),
++            typeof(TimelineEvent<E008>),
++            typeof(TimelineEvent<E009>),
++            typeof(TimelineEvent<E010>),
++            typeof(TimelineEvent<E011>),
++            typeof(TimelineEvent<E012>),
++            typeof(TimelineEvent<E013>),
++            typeof(TimelineEvent<E014>),
++            typeof(TimelineEvent<E015>),
++            typeof(TimelineEvent<E016>),
++            typeof(TimelineEvent<E017>),
++            typeof(TimelineEvent<E018>),
++            typeof(TimelineEvent<E019>),
++            typeof(TimelineEvent<E020>),
++            typeof(TimelineEvent<E021>),
++            typeof(TimelineEvent<E022>),
++            typeof(TimelineEvent<E023>),
++            typeof(TimelineEvent<E024>),
++            typeof(TimelineEvent<E025>),
++            typeof(TimelineEvent<E026>),
++            typeof(TimelineEvent<E027>),
++            typeof(TimelineEvent<E028>),
++            typeof(TimelineEvent<E029>),
++            typeof(TimelineEvent<E030>),
++            typeof(TimelineEvent<E031>),
++            typeof(TimelineEvent<E032>),
++            typeof(TimelineEvent<E033>),
++            typeof(TimelineEvent<E034>),
++            typeof(TimelineEvent<E035>),
++            typeof(TimelineEvent<E036>),
++            typeof(TimelineEvent<E037>),
++            typeof(TimelineEvent<E038>),
++            typeof(TimelineEvent<E039>),
++            typeof(TimelineEvent<E040>),
++            typeof(TimelineEvent<E041>),
++            typeof(TimelineEvent<E042>),
++            typeof(TimelineEvent<E043>),
++            typeof(TimelineEvent<E044>),
++            typeof(TimelineEvent<E045>),
++            typeof(TimelineEvent<E046>),
++            typeof(TimelineEvent<E047>),
++            typeof(TimelineEvent<E048>),
++            typeof(TimelineEvent<E049>),
++            typeof(TimelineEvent<E050>),
++            typeof(TimelineEvent<E051>),
++            typeof(TimelineEvent<E052>),
++            typeof(TimelineEvent<E053>),
++            typeof(TimelineEvent<E054>),
++            typeof(TimelineEvent<E055>),
++            typeof(TimelineEvent<E056>),
++            typeof(TimelineEvent<E057>),
++            typeof(TimelineEvent<E058>),
++            typeof(TimelineEvent<E059>),
++            typeof(TimelineEvent<E060>),
++            typeof(TimelineEvent<E061>),
++            typeof(TimelineEvent<E062>),
++            typeof(TimelineEvent<E063>),
++            typeof(TimelineEvent<E064>),
++            typeof(TimelineEvent<E065>),
++            typeof(TimelineEvent<E066>),
++            typeof(TimelineEvent<E067>),
++            typeof(TimelineEvent<E068>),
++            typeof(TimelineEvent<E069>),
++            typeof(TimelineEvent<E070>),
++            typeof(TimelineEvent<E071>),
++            typeof(TimelineEvent<E072>),
++            typeof(TimelineEvent<E073>),
++            typeof(TimelineEvent<E074>),
++            typeof(TimelineEvent<E075>),
++            typeof(TimelineEvent<E076>),
++            typeof(TimelineEvent<E077>),
++            typeof(TimelineEvent<E078>),
++            typeof(TimelineEvent<E079>),
++            typeof(TimelineEvent<E080>),
++            typeof(TimelineEvent<E081>),
++            typeof(TimelineEvent<E082>),
++            typeof(TimelineEvent<E083>),
++            typeof(TimelineEvent<E084>),
++            typeof(TimelineEvent<E085>),
++            typeof(TimelineEvent<E086>),
++            typeof(TimelineEvent<E087>),
++            typeof(TimelineEvent<E088>),
++            typeof(TimelineEvent<E089>),
++            typeof(TimelineEvent<E090>),
++            typeof(TimelineEvent<E091>),
++            typeof(TimelineEvent<E092>),
++            typeof(TimelineEvent<E093>),
++            typeof(TimelineEvent<E094>),
++            typeof(TimelineEvent<E095>),
++            typeof(TimelineEvent<E096>),
++            typeof(TimelineEvent<E097>),
++            typeof(TimelineEvent<E098>),
++            typeof(TimelineEvent<E099>),
++            typeof(TimelineEvent<E100>),
++            typeof(TimelineEvent<E101>),
++            typeof(TimelineEvent<E102>),
++            typeof(TimelineEvent<E103>),
++            typeof(TimelineEvent<E104>),
++            typeof(TimelineEvent<E105>),
++            typeof(TimelineEvent<E106>),
++            typeof(TimelineEvent<E107>),
++            typeof(TimelineEvent<E108>),
++            typeof(TimelineEvent<E109>),
++            typeof(TimelineEvent<E110>),
++            typeof(TimelineEvent<E111>),
++            typeof(TimelineEvent<E112>),
++            typeof(TimelineEvent<E113>),
++            typeof(TimelineEvent<E114>),
++            typeof(TimelineEvent<E115>),
++            typeof(TimelineEvent<E116>),
++            typeof(TimelineEvent<E117>),
++            typeof(TimelineEvent<E118>),
++            typeof(TimelineEvent<E119>),
++            typeof(TimelineEvent<E120>),
++            typeof(TimelineEvent<E121>),
++            typeof(TimelineEvent<E122>),
++            typeof(TimelineEvent<E123>),
++            typeof(TimelineEvent<E124>),
++            typeof(TimelineEvent<E125>),
++            typeof(TimelineEvent<E126>),
++            typeof(TimelineEvent<E127>),
++            typeof(TimelineEvent<E128>),
++            typeof(TimelineEvent<E129>),
++            typeof(TimelineEvent<E130>),
++            typeof(TimelineEvent<E131>),
++            typeof(TimelineEvent<E132>),
++            typeof(TimelineEvent<E133>),
++            typeof(TimelineEvent<E134>),
++            typeof(TimelineEvent<E135>),
++            typeof(TimelineEvent<E136>),
++            typeof(TimelineEvent<E137>),
++            typeof(TimelineEvent<E138>),
++            typeof(TimelineEvent<E139>),
++            typeof(TimelineEvent<E140>),
++            typeof(TimelineEvent<E141>),
++            typeof(TimelineEvent<E142>),
++            typeof(TimelineEvent<E143>),
++            typeof(TimelineEvent<E144>),
++            typeof(TimelineEvent<E145>),
++            typeof(TimelineEvent<E146>),
++            typeof(TimelineEvent<E147>),
++            typeof(TimelineEvent<E148>),
++            typeof(TimelineEvent<E149>),
++            typeof(TimelineEvent<E150>),
++            typeof(TimelineEvent<E151>),
++            typeof(TimelineEvent<E152>),
++            typeof(TimelineEvent<E153>),
++            typeof(TimelineEvent<E154>),
++            typeof(TimelineEvent<E155>),
++            typeof(TimelineEvent<E156>),
++            typeof(TimelineEvent<E157>),
++            typeof(TimelineEvent<E158>),
++            typeof(TimelineEvent<E159>),
++            typeof(TimelineEvent<E160>),
++            typeof(TimelineEvent<E161>),
++            typeof(TimelineEvent<E162>),
++            typeof(TimelineEvent<E163>),
++            typeof(TimelineEvent<E164>),
++            typeof(TimelineEvent<E165>),
++            typeof(TimelineEvent<E166>),
++            typeof(TimelineEvent<E167>),
++            typeof(TimelineEvent<E168>),
++            typeof(TimelineEvent<E169>),
++            typeof(TimelineEvent<E170>),
++            typeof(TimelineEvent<E171>),
++            typeof(TimelineEvent<E172>),
++            typeof(TimelineEvent<E173>),
++            typeof(TimelineEvent<E174>),
++            typeof(TimelineEvent<E175>),
++            typeof(TimelineEvent<E176>),
++            typeof(TimelineEvent<E177>),
++            typeof(TimelineEvent<E178>),
++            typeof(TimelineEvent<E179>),
++            typeof(TimelineEvent<E180>),
++            typeof(TimelineEvent<E181>),
++            typeof(TimelineEvent<E182>),
++            typeof(TimelineEvent<E183>),
++            typeof(TimelineEvent<E184>),
++            typeof(TimelineEvent<E185>),
++            typeof(TimelineEvent<E186>),
++            typeof(TimelineEvent<E187>),
++            typeof(TimelineEvent<E188>),
++            typeof(TimelineEvent<E189>),
++            typeof(TimelineEvent<E190>),
++            typeof(TimelineEvent<E191>),
++            typeof(TimelineEvent<E192>),
++            typeof(TimelineEvent<E193>),
++            typeof(TimelineEvent<E194>),
++            typeof(TimelineEvent<E195>),
++            typeof(TimelineEvent<E196>),
++            typeof(TimelineEvent<E197>),
++            typeof(TimelineEvent<E198>),
++            typeof(TimelineEvent<E199>),
++            typeof(TimelineEvent<E200>),
++            typeof(TimelineEvent<E201>),
++            typeof(TimelineEvent<E202>),
++            typeof(TimelineEvent<E203>),
++            typeof(TimelineEvent<E204>),
++            typeof(TimelineEvent<E205>),
++            typeof(TimelineEvent<E206>),
++            typeof(TimelineEvent<E207>),
++            typeof(TimelineEvent<E208>),
++            typeof(TimelineEvent<E209>),
++            typeof(TimelineEvent<E210>),
++            typeof(TimelineEvent<E211>),
++            typeof(TimelineEvent<E212>),
++            typeof(TimelineEvent<E213>),
++            typeof(TimelineEvent<E214>),
++            typeof(TimelineEvent<E215>),
++            typeof(TimelineEvent<E216>),
++            typeof(TimelineEvent<E217>),
++            typeof(TimelineEvent<E218>),
++            typeof(TimelineEvent<E219>),
++            typeof(TimelineEvent<E220>),
++            typeof(TimelineEvent<E221>),
++            typeof(TimelineEvent<E222>),
++            typeof(TimelineEvent<E223>),
++            typeof(TimelineEvent<E224>),
++            typeof(TimelineEvent<E225>),
++            typeof(TimelineEvent<E226>),
++            typeof(TimelineEvent<E227>),
++            typeof(TimelineEvent<E228>),
++            typeof(TimelineEvent<E229>),
++            typeof(TimelineEvent<E230>),
++            typeof(TimelineEvent<E231>),
++            typeof(TimelineEvent<E232>),
++            typeof(TimelineEvent<E233>),
++            typeof(TimelineEvent<E234>),
++            typeof(TimelineEvent<E235>),
++            typeof(TimelineEvent<E236>),
++            typeof(TimelineEvent<E237>),
++            typeof(TimelineEvent<E238>),
++            typeof(TimelineEvent<E239>),
++            typeof(TimelineEvent<E240>),
++            typeof(TimelineEvent<E241>),
++            typeof(TimelineEvent<E242>),
++            typeof(TimelineEvent<E243>),
++            typeof(TimelineEvent<E244>),
++            typeof(TimelineEvent<E245>),
++            typeof(TimelineEvent<E246>),
++            typeof(TimelineEvent<E247>),
++            typeof(TimelineEvent<E248>),
++            typeof(TimelineEvent<E249>),
++            typeof(TimelineEvent<E250>),
++            typeof(TimelineEvent<E251>),
++            typeof(TimelineEvent<E252>),
++            typeof(TimelineEvent<E253>),
++            typeof(TimelineEvent<E254>),
++        };
++
++        public void Register(KindRegistry registry)
++        {
++            if (Count == 0) return;
++            var buffers = Buffers();
++            for (var i = 0; i < Count; i++) registry.AddEvents(buffers[i]);
++        }
++    }
++
++    public struct E000 { public int Value; }
++    public struct E001 { public int Value; }
++    public struct E002 { public int Value; }
++    public struct E003 { public int Value; }
++    public struct E004 { public int Value; }
++    public struct E005 { public int Value; }
++    public struct E006 { public int Value; }
++    public struct E007 { public int Value; }
++    public struct E008 { public int Value; }
++    public struct E009 { public int Value; }
++    public struct E010 { public int Value; }
++    public struct E011 { public int Value; }
++    public struct E012 { public int Value; }
++    public struct E013 { public int Value; }
++    public struct E014 { public int Value; }
++    public struct E015 { public int Value; }
++    public struct E016 { public int Value; }
++    public struct E017 { public int Value; }
++    public struct E018 { public int Value; }
++    public struct E019 { public int Value; }
++    public struct E020 { public int Value; }
++    public struct E021 { public int Value; }
++    public struct E022 { public int Value; }
++    public struct E023 { public int Value; }
++    public struct E024 { public int Value; }
++    public struct E025 { public int Value; }
++    public struct E026 { public int Value; }
++    public struct E027 { public int Value; }
++    public struct E028 { public int Value; }
++    public struct E029 { public int Value; }
++    public struct E030 { public int Value; }
++    public struct E031 { public int Value; }
++    public struct E032 { public int Value; }
++    public struct E033 { public int Value; }
++    public struct E034 { public int Value; }
++    public struct E035 { public int Value; }
++    public struct E036 { public int Value; }
++    public struct E037 { public int Value; }
++    public struct E038 { public int Value; }
++    public struct E039 { public int Value; }
++    public struct E040 { public int Value; }
++    public struct E041 { public int Value; }
++    public struct E042 { public int Value; }
++    public struct E043 { public int Value; }
++    public struct E044 { public int Value; }
++    public struct E045 { public int Value; }
++    public struct E046 { public int Value; }
++    public struct E047 { public int Value; }
++    public struct E048 { public int Value; }
++    public struct E049 { public int Value; }
++    public struct E050 { public int Value; }
++    public struct E051 { public int Value; }
++    public struct E052 { public int Value; }
++    public struct E053 { public int Value; }
++    public struct E054 { public int Value; }
++    public struct E055 { public int Value; }
++    public struct E056 { public int Value; }
++    public struct E057 { public int Value; }
++    public struct E058 { public int Value; }
++    public struct E059 { public int Value; }
++    public struct E060 { public int Value; }
++    public struct E061 { public int Value; }
++    public struct E062 { public int Value; }
++    public struct E063 { public int Value; }
++    public struct E064 { public int Value; }
++    public struct E065 { public int Value; }
++    public struct E066 { public int Value; }
++    public struct E067 { public int Value; }
++    public struct E068 { public int Value; }
++    public struct E069 { public int Value; }
++    public struct E070 { public int Value; }
++    public struct E071 { public int Value; }
++    public struct E072 { public int Value; }
++    public struct E073 { public int Value; }
++    public struct E074 { public int Value; }
++    public struct E075 { public int Value; }
++    public struct E076 { public int Value; }
++    public struct E077 { public int Value; }
++    public struct E078 { public int Value; }
++    public struct E079 { public int Value; }
++    public struct E080 { public int Value; }
++    public struct E081 { public int Value; }
++    public struct E082 { public int Value; }
++    public struct E083 { public int Value; }
++    public struct E084 { public int Value; }
++    public struct E085 { public int Value; }
++    public struct E086 { public int Value; }
++    public struct E087 { public int Value; }
++    public struct E088 { public int Value; }
++    public struct E089 { public int Value; }
++    public struct E090 { public int Value; }
++    public struct E091 { public int Value; }
++    public struct E092 { public int Value; }
++    public struct E093 { public int Value; }
++    public struct E094 { public int Value; }
++    public struct E095 { public int Value; }
++    public struct E096 { public int Value; }
++    public struct E097 { public int Value; }
++    public struct E098 { public int Value; }
++    public struct E099 { public int Value; }
++    public struct E100 { public int Value; }
++    public struct E101 { public int Value; }
++    public struct E102 { public int Value; }
++    public struct E103 { public int Value; }
++    public struct E104 { public int Value; }
++    public struct E105 { public int Value; }
++    public struct E106 { public int Value; }
++    public struct E107 { public int Value; }
++    public struct E108 { public int Value; }
++    public struct E109 { public int Value; }
++    public struct E110 { public int Value; }
++    public struct E111 { public int Value; }
++    public struct E112 { public int Value; }
++    public struct E113 { public int Value; }
++    public struct E114 { public int Value; }
++    public struct E115 { public int Value; }
++    public struct E116 { public int Value; }
++    public struct E117 { public int Value; }
++    public struct E118 { public int Value; }
++    public struct E119 { public int Value; }
++    public struct E120 { public int Value; }
++    public struct E121 { public int Value; }
++    public struct E122 { public int Value; }
++    public struct E123 { public int Value; }
++    public struct E124 { public int Value; }
++    public struct E125 { public int Value; }
++    public struct E126 { public int Value; }
++    public struct E127 { public int Value; }
++    public struct E128 { public int Value; }
++    public struct E129 { public int Value; }
++    public struct E130 { public int Value; }
++    public struct E131 { public int Value; }
++    public struct E132 { public int Value; }
++    public struct E133 { public int Value; }
++    public struct E134 { public int Value; }
++    public struct E135 { public int Value; }
++    public struct E136 { public int Value; }
++    public struct E137 { public int Value; }
++    public struct E138 { public int Value; }
++    public struct E139 { public int Value; }
++    public struct E140 { public int Value; }
++    public struct E141 { public int Value; }
++    public struct E142 { public int Value; }
++    public struct E143 { public int Value; }
++    public struct E144 { public int Value; }
++    public struct E145 { public int Value; }
++    public struct E146 { public int Value; }
++    public struct E147 { public int Value; }
++    public struct E148 { public int Value; }
++    public struct E149 { public int Value; }
++    public struct E150 { public int Value; }
++    public struct E151 { public int Value; }
++    public struct E152 { public int Value; }
++    public struct E153 { public int Value; }
++    public struct E154 { public int Value; }
++    public struct E155 { public int Value; }
++    public struct E156 { public int Value; }
++    public struct E157 { public int Value; }
++    public struct E158 { public int Value; }
++    public struct E159 { public int Value; }
++    public struct E160 { public int Value; }
++    public struct E161 { public int Value; }
++    public struct E162 { public int Value; }
++    public struct E163 { public int Value; }
++    public struct E164 { public int Value; }
++    public struct E165 { public int Value; }
++    public struct E166 { public int Value; }
++    public struct E167 { public int Value; }
++    public struct E168 { public int Value; }
++    public struct E169 { public int Value; }
++    public struct E170 { public int Value; }
++    public struct E171 { public int Value; }
++    public struct E172 { public int Value; }
++    public struct E173 { public int Value; }
++    public struct E174 { public int Value; }
++    public struct E175 { public int Value; }
++    public struct E176 { public int Value; }
++    public struct E177 { public int Value; }
++    public struct E178 { public int Value; }
++    public struct E179 { public int Value; }
++    public struct E180 { public int Value; }
++    public struct E181 { public int Value; }
++    public struct E182 { public int Value; }
++    public struct E183 { public int Value; }
++    public struct E184 { public int Value; }
++    public struct E185 { public int Value; }
++    public struct E186 { public int Value; }
++    public struct E187 { public int Value; }
++    public struct E188 { public int Value; }
++    public struct E189 { public int Value; }
++    public struct E190 { public int Value; }
++    public struct E191 { public int Value; }
++    public struct E192 { public int Value; }
++    public struct E193 { public int Value; }
++    public struct E194 { public int Value; }
++    public struct E195 { public int Value; }
++    public struct E196 { public int Value; }
++    public struct E197 { public int Value; }
++    public struct E198 { public int Value; }
++    public struct E199 { public int Value; }
++    public struct E200 { public int Value; }
++    public struct E201 { public int Value; }
++    public struct E202 { public int Value; }
++    public struct E203 { public int Value; }
++    public struct E204 { public int Value; }
++    public struct E205 { public int Value; }
++    public struct E206 { public int Value; }
++    public struct E207 { public int Value; }
++    public struct E208 { public int Value; }
++    public struct E209 { public int Value; }
++    public struct E210 { public int Value; }
++    public struct E211 { public int Value; }
++    public struct E212 { public int Value; }
++    public struct E213 { public int Value; }
++    public struct E214 { public int Value; }
++    public struct E215 { public int Value; }
++    public struct E216 { public int Value; }
++    public struct E217 { public int Value; }
++    public struct E218 { public int Value; }
++    public struct E219 { public int Value; }
++    public struct E220 { public int Value; }
++    public struct E221 { public int Value; }
++    public struct E222 { public int Value; }
++    public struct E223 { public int Value; }
++    public struct E224 { public int Value; }
++    public struct E225 { public int Value; }
++    public struct E226 { public int Value; }
++    public struct E227 { public int Value; }
++    public struct E228 { public int Value; }
++    public struct E229 { public int Value; }
++    public struct E230 { public int Value; }
++    public struct E231 { public int Value; }
++    public struct E232 { public int Value; }
++    public struct E233 { public int Value; }
++    public struct E234 { public int Value; }
++    public struct E235 { public int Value; }
++    public struct E236 { public int Value; }
++    public struct E237 { public int Value; }
++    public struct E238 { public int Value; }
++    public struct E239 { public int Value; }
++    public struct E240 { public int Value; }
++    public struct E241 { public int Value; }
++    public struct E242 { public int Value; }
++    public struct E243 { public int Value; }
++    public struct E244 { public int Value; }
++    public struct E245 { public int Value; }
++    public struct E246 { public int Value; }
++    public struct E247 { public int Value; }
++    public struct E248 { public int Value; }
++    public struct E249 { public int Value; }
++    public struct E250 { public int Value; }
++    public struct E251 { public int Value; }
++    public struct E252 { public int Value; }
++    public struct E253 { public int Value; }
++    public struct E254 { public int Value; }
++
++    [TestFixture]
++    public unsafe class RewindOpenRefusalTests
++    {
++        [TestCase(0)]
++        [TestCase(1)]
++        [TestCase(2)]
++        public void ARefusedOpenLeavesNoPartialBuffer(int entry)
++        {
++            Assert.AreEqual(0, CapacityEventsModule.Count);
++            using var other = new World("ExistingRewind");
++            var old = other.EntityManager;
++            var oldRow = old.CreateEntity(typeof(TimelineRequest));
++            var previous = default(TlRewindBuffer);
++            using var world = new World("RefusedRewind");
++            var em = world.EntityManager;
++            var row = em.CreateEntity(typeof(TimelineRequest), typeof(Rewind1), typeof(TlKeepHandovers));
++            em.SetComponentData(row, new Rewind1 { V = 73 });
++            var request = TimelineRequest.Start(-1, 1, 3, 17);
++            em.GetBuffer<TimelineRequest>(row).Add(request);
++            var owner = Entity.Null;
++            if (entry != 0)
++            {
++                owner = em.CreateEntity(typeof(TlRewind), typeof(Rewind1));
++                em.SetComponentData(owner, new TlRewind { Ticks = 8 });
++                em.SetComponentData(owner, new Rewind1 { V = 29 });
++                if (entry == 2)
++                {
++                    em.AddComponent<TlKeepHandovers>(owner);
++                    em.AddBuffer<TlRewindRequest>(owner).Add(TlRewindRequest.GoTo(4));
++                }
++            }
++
++            var opened = default(TlRewindBuffer);
++            try
++            {
++                previous = TlRewindBuffer.Create(old, 8);
++                old.GetBuffer<TimelineRequest>(oldRow).Add(request);
++                previous.Record(old);
++                var saved = previous.Now;
++                old.GetBuffer<TimelineRequest>(oldRow).Clear();
++                previous.Record(old);
++                var present = previous.Now;
++                var bytes = previous.NativeBytes;
++
++                var defaults = new HashSet<TypeIndex>();
++                for (var i = 0; i < previous.World->Types.Length; i++)
++                    Assert.IsTrue(defaults.Add(previous.World->Types[i].Type.TypeIndex));
++                foreach (var type in new[]
++                {
++                    typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(TimelineHorizon),
++                    typeof(TimelineClock), typeof(PlaybackDue), typeof(PlaybackSideState), typeof(PlaybackCrossing),
++                    typeof(DeferredKindPulse), typeof(KindEntryProvenance)
++                })
++                    Assert.IsTrue(defaults.Contains(TypeManager.GetTypeIndex(type)), type.FullName);
++                var baseEvents = new HashSet<Type>(KindRegistry.Discover().EventBuffers);
++                foreach (var type in baseEvents)
++                    Assert.IsTrue(defaults.Contains(TypeManager.GetTypeIndex(type)), type.FullName);
++                var filler = CapacityEventsModule.Buffers();
++                int add = RewindHandles.Capacity + 1 - defaults.Count;
++                Assert.Greater(add, 0);
++                Assert.LessOrEqual(add, filler.Length);
++                for (var i = 0; i < add; i++)
++                {
++                    Assert.IsFalse(baseEvents.Contains(filler[i]));
++                    var type = ComponentType.ReadWrite(filler[i]);
++                    Assert.IsTrue(type.IsBuffer);
++                    Assert.AreEqual(filler[i], TypeManager.GetType(type.TypeIndex));
++                    Assert.IsTrue(defaults.Add(type.TypeIndex));
++                }
++                Assert.AreEqual(RewindHandles.Capacity + 1, defaults.Count);
++                CapacityEventsModule.Count = add;
++                var events = KindRegistry.Discover().EventBuffers;
++                var registered = new HashSet<Type>(events);
++                Assert.AreEqual(baseEvents.Count + add, events.Count);
++                Assert.AreEqual(events.Count, registered.Count);
++                foreach (var type in baseEvents) Assert.IsTrue(registered.Contains(type));
++                for (var i = 0; i < add; i++) Assert.IsTrue(registered.Contains(filler[i]));
++
++                var error = Assert.Throws<InvalidOperationException>(() =>
++                {
++                    opened = entry == 0 ? TlRewindBuffer.Create(em, 8) : RewindRun.Open(em, owner);
++                });
++                Assert.AreEqual("The rewind buffer keeps at most 264 component types, and this world has 265. Leave some out with Leave.", error.Message);
++                Assert.IsFalse(opened.IsCreated);
++                var buffers = Count<TlRewindBuffer>(em);
++                var switches = Count<TlRewind>(em);
++                var flags = Count<TlKeepHandovers>(em);
++                using var requests = em.CreateEntityQuery(ComponentType.ReadOnly<TlRewindRequest>());
++                var requestBuffers = requests.CalculateEntityCount();
++                TestContext.WriteLine($"TL994_OPEN_REFUSAL entry={entry} types={defaults.Count} buffers={buffers} switches={switches} handovers={flags} requestBuffers={requestBuffers}");
++
++                Assert.IsTrue(em.Exists(row));
++                Assert.AreEqual(73, em.GetComponentData<Rewind1>(row).V);
++                Assert.IsTrue(em.HasComponent<TlKeepHandovers>(row));
++                CheckRequest(em, row, request);
++                if (entry != 0)
++                {
++                    Assert.IsTrue(em.Exists(owner));
++                    Assert.AreEqual(8, em.GetComponentData<TlRewind>(owner).Ticks);
++                    Assert.AreEqual(29, em.GetComponentData<Rewind1>(owner).V);
++                    if (entry == 2)
++                    {
++                        Assert.IsTrue(em.HasComponent<TlKeepHandovers>(owner));
++                        var queued = em.GetBuffer<TlRewindRequest>(owner, true);
++                        Assert.AreEqual(1, queued.Length);
++                        Assert.AreEqual(TlRewindOp.GoTo, queued[0].Op);
++                        Assert.AreEqual(4, queued[0].Tick);
++                    }
++                }
++
++                CapacityEventsModule.Count = 0;
++                using (var live = old.CreateEntityQuery(ComponentType.ReadOnly<TlRewindBuffer>()))
++                {
++                    Assert.AreEqual(1, live.CalculateEntityCount());
++                    Assert.IsTrue(live.GetSingleton<TlRewindBuffer>().World == previous.World);
++                }
++                Assert.AreEqual(present, previous.Now);
++                Assert.AreEqual(bytes, previous.NativeBytes);
++                Assert.IsTrue(previous.GoTo(old, saved));
++                CheckRequest(old, oldRow, request);
++                previous.Return(old);
++                Assert.AreEqual(present, previous.Now);
++                Assert.AreEqual(0, old.GetBuffer<TimelineRequest>(oldRow, true).Length);
++
++                Assert.AreEqual(0, buffers, "A refused open must not install a rewind buffer.");
++                Assert.AreEqual(entry == 0 ? 0 : 1, switches);
++                Assert.AreEqual(entry == 2 ? 2 : 1, flags);
++                Assert.AreEqual(entry == 2 ? 1 : 0, requestBuffers);
++                var victim = em.CreateEntity(typeof(Rewind1));
++                em.TlDestroy(victim);
++                Assert.IsFalse(em.Exists(victim));
++
++                opened = entry == 0 ? TlRewindBuffer.Create(em, 8) : RewindRun.Open(em, owner);
++                Assert.IsTrue(opened.IsCreated);
++                Assert.AreEqual(1, Count<TlRewindBuffer>(em));
++                opened.Record(em);
++                var tick = opened.Now;
++                em.GetBuffer<TimelineRequest>(row).Clear();
++                opened.Record(em);
++                Assert.IsTrue(opened.GoTo(em, tick));
++                CheckRequest(em, row, request);
++                opened.Return(em);
++                Assert.AreEqual(0, em.GetBuffer<TimelineRequest>(row, true).Length);
++                TestContext.WriteLine($"TL994_OPEN_REFUSAL_COMPLETE entry={entry} noOrphan=True otherPreserved=True reopened=True");
++            }
++            finally
++            {
++                CapacityEventsModule.Count = 0;
++                try { DisposeInstalled(em, opened); }
++                finally { DisposeInstalled(old, previous); }
++            }
++        }
++
++        static int Count<T>(EntityManager em) where T : unmanaged
++        {
++            using var query = em.CreateEntityQuery(ComponentType.ReadOnly<T>());
++            return query.CalculateEntityCount();
++        }
++
++        static void CheckRequest(EntityManager em, Entity row, TimelineRequest request)
++        {
++            var requests = em.GetBuffer<TimelineRequest>(row, true);
++            Assert.AreEqual(1, requests.Length);
++            Assert.AreEqual(request.Op, requests[0].Op);
++            Assert.AreEqual(request.Slot, requests[0].Slot);
++            Assert.AreEqual(request.Timeline, requests[0].Timeline);
++            Assert.AreEqual(request.At, requests[0].At);
++            Assert.AreEqual(request.InstanceKey, requests[0].InstanceKey);
++        }
++
++        static void DisposeInstalled(EntityManager em, TlRewindBuffer buffer)
++        {
++            if (buffer.IsCreated)
++            {
++                buffer.Dispose(em);
++                return;
++            }
++            using var open = em.CreateEntityQuery(ComponentType.ReadOnly<TlRewindBuffer>());
++            if (!open.IsEmptyIgnoreFilter) open.GetSingleton<TlRewindBuffer>().Dispose(em);
++        }
++    }
++}
