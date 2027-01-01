@@ -2,6 +2,7 @@
 using System;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
 namespace Tl.Unity.Tests
@@ -351,10 +352,36 @@ namespace Tl.Unity.Tests
             return count;
         }
 
+        TimelineSnapshot DetachedSnapshot()
+        {
+            var writer = default(TimelineSnapshotter);
+            var captured = default(TimelineSnapshot);
+            var copy = default(TimelineSnapshot);
+            try
+            {
+                Assert.IsTrue(writer.Capture(_entities, ref captured));
+                copy = TimelineSnapshot.Create(global::Unity.Collections.Allocator.Persistent);
+                copy.Data.AddRange(captured.Data.GetUnsafeReadOnlyPtr(), captured.Length);
+                return copy;
+            }
+            catch
+            {
+                if (copy.IsCreated) copy.Dispose();
+                throw;
+            }
+            finally
+            {
+                if (captured.IsCreated) captured.Dispose();
+                writer.Dispose();
+            }
+        }
+
         [TestCase("direct", true)]
+        [TestCase("snapshot", true)]
         [TestCase("rewind-default", true)]
         [TestCase("rewind-kept", true)]
         [TestCase("rewind-left", true)]
+        [TestCase("snapshot", false)]
         [TestCase("rewind-default", false)]
         [TestCase("rewind-kept", false)]
         public void RestoredOwnerStillStopsOnlyItsRoutedChild(string mode, bool ownerPlays)
@@ -362,11 +389,17 @@ namespace Tl.Unity.Tests
             Owner(ownerPlays, true);
             var route = StartPicked();
             var directKey = StartDirect(route);
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
             var history = default(TlRewindBuffer);
             try
             {
                 long savedTick = -1;
-                if (mode != "direct")
+                if (mode == "snapshot")
+                {
+                    image = DetachedSnapshot();
+                }
+                else if (mode != "direct")
                 {
                     history = TlRewindBuffer.Create(_entities, 8);
                     if (mode == "rewind-kept") history.Keep<TlPickedRun>();
@@ -382,10 +415,15 @@ namespace Tl.Unity.Tests
                 Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
                 if (mode == "direct") return;
 
-                history.Record(_entities);
-                Assert.Greater(history.Latest, savedTick);
-                Assert.IsTrue(history.GoTo(_entities, savedTick));
-                history.Resume(_entities);
+                if (mode == "snapshot")
+                    Assert.IsTrue(reader.Restore(_entities, in image));
+                else
+                {
+                    history.Record(_entities);
+                    Assert.Greater(history.Latest, savedTick);
+                    Assert.IsTrue(history.GoTo(_entities, savedTick));
+                    history.Resume(_entities);
+                }
 
                 Assert.AreEqual(ownerPlays, _entities.HasBuffer<Playback>(_owner));
                 Assert.AreEqual(ownerPlays, Live(_owner, OwnerKey));
@@ -418,6 +456,8 @@ namespace Tl.Unity.Tests
             finally
             {
                 if (history.IsCreated) history.Dispose(_entities);
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
             }
         }
 
@@ -495,6 +535,314 @@ namespace Tl.Unity.Tests
             finally
             {
                 history.Dispose(_entities);
+            }
+        }
+
+        [Test]
+        public void SnapshotRestoresAnEmptyPickedRouteWithoutStoppingTheDirectPlayback()
+        {
+            Owner(false, true);
+            var prior = StartPicked();
+            var directKey = StartDirect(prior);
+            Assert.AreEqual(1, StopOwner(prior.Key));
+            Consume();
+            Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(_owner));
+            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+            Assert.IsFalse(Live(_actor, prior.Key));
+            var savedTick = LiveTick(_actor, directKey);
+            Assert.GreaterOrEqual(savedTick, 0);
+            Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+            Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                image = DetachedSnapshot();
+                var later = StartPicked();
+                SameRoute(prior, later);
+                Assert.AreNotEqual(directKey, later.Key);
+                AssertRoute(later);
+                Assert.IsTrue(Live(_actor, later.Key));
+                Assert.Greater(LiveTick(_actor, directKey), savedTick);
+
+                Assert.IsTrue(reader.Restore(_entities, in image));
+                Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(_owner));
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+                Assert.IsFalse(_entities.HasBuffer<Playback>(_owner));
+                Assert.AreEqual(_actor, _entities.GetBuffer<TlPickedActor>(_owner, true)[0].Found);
+                Assert.AreEqual(Cue, _entities.GetBuffer<TlTimelineSet>(_owner, true)[0].Id);
+                Assert.IsFalse(Live(_actor, later.Key));
+                Assert.AreEqual(savedTick, LiveTick(_actor, directKey));
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+
+                Assert.AreEqual(0, StopOwner(later.Key), "An empty restored route must not forward a fresh stop");
+                Assert.IsFalse(Live(_actor, later.Key));
+                Assert.IsTrue(Live(_actor, directKey));
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
+            }
+        }
+
+        [Test]
+        public void SnapshotRestoresAReservationAfterItsChildNaturallyExpires()
+        {
+            var timeline = (global::Tl.LibraryTimeline*)_memory;
+            timeline->Loop = 0;
+            timeline->Duration = 8;
+            Owner(false, true);
+            var route = StartPicked();
+            for (var i = 0; i < 10; i++)
+            {
+                ForwardPicks();
+                Consume();
+            }
+            Assert.AreEqual(0, _entities.GetBuffer<Playback>(_actor, true).Length);
+            Assert.AreEqual(0, _entities.GetBuffer<PlaybackSideState>(_actor, true).Length);
+            AssertRoute(route);
+
+            var directKey = route.Key == uint.MaxValue ? 1u : route.Key + 1u;
+            _entities.GetBuffer<TimelineRequest>(_actor).Add(TimelineRequest.Start(-1, Cue, 0, directKey));
+            Consume();
+            var savedTick = LiveTick(_actor, directKey);
+            Assert.GreaterOrEqual(savedTick, 0);
+            Assert.IsFalse(Live(_actor, route.Key));
+            Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+            Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                image = DetachedSnapshot();
+                Assert.AreEqual(1, StopOwner(route.Key));
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+                Assert.IsFalse(Live(_actor, route.Key));
+                Assert.Greater(LiveTick(_actor, directKey), savedTick);
+
+                Assert.IsTrue(reader.Restore(_entities, in image));
+                AssertRoute(route);
+                Assert.IsFalse(Live(_actor, route.Key));
+                var sides = _entities.GetBuffer<PlaybackSideState>(_actor, true);
+                Assert.AreEqual(1, sides.Length);
+                Assert.AreEqual(directKey, sides[0].InstanceKey);
+                Assert.AreEqual(savedTick, LiveTick(_actor, directKey));
+                Assert.AreEqual(1, StopOwner(route.Key), "The expired reservation still forwards its exact stop");
+                Assert.IsFalse(Live(_actor, route.Key));
+                Assert.IsTrue(Live(_actor, directKey));
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
+            }
+        }
+
+        [Test]
+        public void SnapshotRestoresTheAlreadyForwardedStartAndBothPendingQueues()
+        {
+            Owner(true, true);
+            var prior = StartPicked();
+            var directKey = StartDirect(prior);
+            Assert.AreEqual(1, StopOwner(prior.Key));
+            Assert.IsFalse(Live(_owner, OwnerKey));
+            Assert.IsFalse(Live(_actor, prior.Key));
+            Assert.IsTrue(Live(_actor, directKey));
+            var savedTick = LiveTick(_actor, directKey);
+
+            _entities.GetBuffer<TimelineRequest>(_owner).Add(TimelineRequest.Start(-1, Cue, 0, OwnerKey));
+            ForwardPicks();
+            AssertRoute(prior);
+
+            void PendingStart(Entity entity, uint key)
+            {
+                var requests = _entities.GetBuffer<TimelineRequest>(entity, true);
+                Assert.AreEqual(1, requests.Length);
+                Assert.AreEqual(global::Tl.RequestOp.Start, requests[0].Op);
+                Assert.AreEqual(-1, requests[0].Slot);
+                Assert.AreEqual(Cue, requests[0].Timeline);
+                Assert.AreEqual(0, requests[0].At);
+                Assert.AreEqual(key, requests[0].InstanceKey);
+                Assert.IsFalse(requests[0].Asset.IsValid);
+            }
+
+            PendingStart(_owner, OwnerKey);
+            PendingStart(_actor, prior.Key);
+            Assert.IsFalse(Live(_owner, OwnerKey));
+            Assert.IsFalse(Live(_actor, prior.Key));
+
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                image = DetachedSnapshot();
+                Consume();
+                AssertRoute(prior);
+                var ownerTick = LiveTick(_owner, OwnerKey);
+                var childTick = LiveTick(_actor, prior.Key);
+                var directTick = LiveTick(_actor, directKey);
+                Assert.GreaterOrEqual(ownerTick, 0);
+                Assert.GreaterOrEqual(childTick, 0);
+                Assert.Greater(directTick, savedTick);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                Assert.AreEqual(1, StopOwner(prior.Key));
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+                Assert.IsFalse(Live(_owner, OwnerKey));
+                Assert.IsFalse(Live(_actor, prior.Key));
+                Assert.Greater(LiveTick(_actor, directKey), directTick);
+
+                Assert.IsTrue(reader.Restore(_entities, in image));
+                AssertRoute(prior);
+                Assert.IsFalse(Live(_owner, OwnerKey));
+                Assert.IsFalse(Live(_actor, prior.Key));
+                Assert.AreEqual(savedTick, LiveTick(_actor, directKey));
+                PendingStart(_owner, OwnerKey);
+                PendingStart(_actor, prior.Key);
+                Consume();
+                Assert.AreEqual(ownerTick, LiveTick(_owner, OwnerKey));
+                Assert.AreEqual(childTick, LiveTick(_actor, prior.Key));
+                Assert.AreEqual(directTick, LiveTick(_actor, directKey));
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                AssertRoute(prior);
+
+                Assert.AreEqual(1, StopOwner(prior.Key));
+                Assert.IsFalse(Live(_owner, OwnerKey));
+                Assert.IsFalse(Live(_actor, prior.Key));
+                Assert.IsTrue(Live(_actor, directKey));
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LegacySnapshotRefusesOnlyALaterRouteThatTouchesItsPlayers(bool disjoint)
+        {
+            var savedActor = _actor;
+            _entities.GetBuffer<TimelineRequest>(savedActor).Add(TimelineRequest.Start(-1, Cue));
+            _requests.Update(_world.Unmanaged);
+            _advance.Update(_world.Unmanaged);
+            _entities.CompleteAllTrackedJobs();
+
+            int DirectTick()
+            {
+                var slots = _entities.GetBuffer<Playback>(savedActor, true);
+                Assert.GreaterOrEqual(slots.Length, 1);
+                Assert.AreEqual(Cue, slots[0].Timeline);
+                Assert.AreEqual(0, (int)(slots[0].Flags & (global::Tl.PlaybackFlags.HasSideState | global::Tl.PlaybackFlags.Stopping)));
+                return slots[0].Tick;
+            }
+
+            var savedTick = DirectTick();
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                image = DetachedSnapshot();
+                Assert.AreEqual((ushort)8, *(ushort*)((byte*)image.Data.GetUnsafeReadOnlyPtr() + sizeof(uint)));
+                if (disjoint)
+                {
+                    _actor = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest), typeof(PlaybackSideState), typeof(TimelinePlaying));
+                    _entities.SetComponentEnabled<TimelinePlaying>(_actor, false);
+                }
+                Owner(false, true);
+                var later = StartPicked();
+                Assert.AreEqual(disjoint, later.Actor != savedActor);
+                AssertRoute(later);
+                var directTick = DirectTick();
+                var childTick = LiveTick(_actor, later.Key);
+                Assert.Greater(directTick, savedTick);
+                Assert.GreaterOrEqual(childTick, 0);
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+
+                Assert.AreEqual(disjoint, reader.Restore(_entities, in image), "A legacy image cannot overwrite a player used by a later route");
+                Assert.AreEqual(disjoint, _entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.AreEqual(disjoint ? savedTick : directTick, DirectTick());
+                Assert.AreEqual(childTick, LiveTick(_actor, later.Key));
+                AssertRoute(later);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_owner, true).Length);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(savedActor, true).Length);
+
+                Assert.AreEqual(1, StopOwner(later.Key));
+                Assert.IsFalse(Live(_actor, later.Key));
+                Assert.GreaterOrEqual(DirectTick(), 0);
+                Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(_owner, true).Length);
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SnapshotRefusesStaleRouteOnlyOwnerBeforeChangingPlayback(bool deleted)
+        {
+            Owner(false, true);
+            var route = StartPicked();
+            var directKey = StartDirect(route);
+            var reader = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                image = DetachedSnapshot();
+                if (deleted)
+                {
+                    _entities.DestroyEntity(_owner);
+                    Assert.IsTrue(_entities.Exists(_owner));
+                    Assert.IsFalse(_entities.HasBuffer<TlPickedActor>(_owner));
+                    Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(_owner));
+                }
+                else _entities.AddComponent<Disabled>(_owner);
+                ForwardPicks();
+                Assert.AreEqual(1, QueuedStop(route.Key));
+                if (deleted)
+                {
+                    if (_entities.Exists(_owner))
+                    {
+                        Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(_owner));
+                        _entities.DestroyEntity(_owner);
+                    }
+                    Assert.IsFalse(_entities.Exists(_owner));
+                }
+                else
+                {
+                    Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(_owner));
+                    _entities.RemoveComponent<Disabled>(_owner);
+                }
+
+                Consume();
+                Assert.IsFalse(Live(_actor, route.Key));
+                var tick = LiveTick(_actor, directKey);
+                Assert.GreaterOrEqual(tick, 0);
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                _entities.SetComponentData(_library, new TimelineStep { Forward = false });
+
+                Assert.IsFalse(reader.Restore(_entities, in image), "A stale route owner must fail snapshot preflight");
+                Assert.IsFalse(Live(_actor, route.Key));
+                Assert.AreEqual(tick, LiveTick(_actor, directKey));
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                Assert.IsFalse(_entities.GetComponentData<TimelineStep>(_library).Forward);
+                Assert.AreEqual(!deleted, _entities.Exists(_owner));
+                if (!deleted) Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(_owner));
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                reader.Dispose();
             }
         }
     }
