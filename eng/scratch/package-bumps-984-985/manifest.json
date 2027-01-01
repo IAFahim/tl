@@ -1,0 +1,1031 @@
+{
+  "version": 1,
+  "base": "56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef",
+  "baseTree": "22ce95d8bcfdedf4469b7f0de3d29f7661814464",
+  "roles": {
+    "baseline": {
+      "tree": "22ce95d8bcfdedf4469b7f0de3d29f7661814464",
+      "changes": [],
+      "fscheck": "3.6.0",
+      "plainRunner": "4.0.1"
+    },
+    "fscheck": {
+      "tree": "724dc0687d4e2bc522b1f62f6bc256b35d34eacd",
+      "changes": [
+        "984"
+      ],
+      "fscheck": "3.6.1",
+      "plainRunner": "4.0.1"
+    },
+    "runner": {
+      "tree": "8b126f920532bb914140721e8f89eb79024110fc",
+      "changes": [
+        "985"
+      ],
+      "fscheck": "3.6.0",
+      "plainRunner": "4.0.2"
+    },
+    "both": {
+      "tree": "708e546c35391bc1f61748263f33b37185503b7e",
+      "changes": [
+        "984",
+        "985"
+      ],
+      "fscheck": "3.6.1",
+      "plainRunner": "4.0.2"
+    }
+  },
+  "botDeltas": {
+    "984": {
+      "head": "8c36bdde1fdf2a9d0e0ebebad38c24b481671162",
+      "path": "tests/Tl.Fuzz/Tl.Fuzz.csproj",
+      "old": "2a9a06d3fb32a822b3811fa98296e06a8160bb15",
+      "new": "1ee2b5df5e3d2490d5ff5593d628b3e87f7383ad",
+      "before": "<PackageReference Include=\"FsCheck\" Version=\"3.6.0\" />",
+      "after": "<PackageReference Include=\"FsCheck\" Version=\"3.6.1\" />"
+    },
+    "985": {
+      "head": "d3f3a57023f30cf7c2ed47c61c0770f2092875db",
+      "path": "tests/Tl.Gen.Plain.Tests/Tl.Gen.Plain.Tests.csproj",
+      "old": "36c4db7bcf6e752d3205116eea1156d0ebe5bc9e",
+      "new": "436f3ca1fc50c2fd8b595fa90baa2dfceddc2cc0",
+      "before": "<PackageReference Include=\"xunit.runner.visualstudio\" Version=\"4.0.1\" PrivateAssets=\"all\" />",
+      "after": "<PackageReference Include=\"xunit.runner.visualstudio\" Version=\"4.0.2\" PrivateAssets=\"all\" />"
+    }
+  },
+  "submodule": {
+    "path": "packs/Motion",
+    "commit": "3c7293f7e308b0baf9f662c7bc88eb91774e7ee6"
+  },
+  "sdk": "10.0.405",
+  "runtime": "10.0.16",
+  "releaseTests": {
+    "Tl.OnDemand.Tests": [
+      "extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj",
+      241
+    ],
+    "Tl.Testing.Tests": [
+      "extensions/Tl.Testing.Tests/Tl.Testing.Tests.csproj",
+      73
+    ],
+    "Tl.Rewind.Tests": [
+      "extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj",
+      141
+    ],
+    "Tl.Core.Tests": [
+      "tests/Tl.Core.Tests/Tl.Core.Tests.csproj",
+      429
+    ],
+    "Tl.Fuzz": [
+      "tests/Tl.Fuzz/Tl.Fuzz.csproj",
+      77
+    ],
+    "Tl.Gen.CSharp.Tests": [
+      "tests/Tl.Gen.CSharp.Tests/Tl.Gen.CSharp.Tests.csproj",
+      36
+    ],
+    "Tl.Gen.Plain.Tests": [
+      "tests/Tl.Gen.Plain.Tests/Tl.Gen.Plain.Tests.csproj",
+      54
+    ],
+    "Tl.Packs.Tests": [
+      "tests/Tl.Packs.Tests/Tl.Packs.Tests.csproj",
+      103
+    ],
+    "Tl.Params.Tests": [
+      "tests/Tl.Params.Tests/Tl.Params.Tests.csproj",
+      36
+    ],
+    "Tl.Systems.Tests": [
+      "tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj",
+      916
+    ],
+    "Tl.Unity.Package.Tests": [
+      "tests/Tl.Unity.Package.Tests/Tl.Unity.Package.Tests.csproj",
+      3
+    ],
+    "Tl.Bake.Tests": [
+      "tools/Tl.Bake.Tests/Tl.Bake.Tests.csproj",
+      963
+    ],
+    "Tl.Tlb.Tests": [
+      "tools/Tl.Tlb.Tests/Tl.Tlb.Tests.csproj",
+      17
+    ]
+  },
+  "checkedTests": {
+    "Tl.Core.Tests": 430,
+    "Tl.Params.Tests": 37,
+    "Tl.OnDemand.Tests": 241,
+    "Tl.Rewind.Tests": 141
+  },
+  "exactRows": {
+    "Tl.Fuzz": [
+      [
+        "01833ac0-1af0-1476-703a-e54a9faee18b",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws.HorizonOfKindRun_MatchesMultiSlotKindRulesAndVaryingLimits",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws",
+        "HorizonOfKindRun_MatchesMultiSlotKindRulesAndVaryingLimits"
+      ],
+      [
+        "052390dc-09bd-bb30-2878-aebdbf0f3705",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.GroupedDomains_MatchUngroupedTwinsEveryTick",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "GroupedDomains_MatchUngroupedTwinsEveryTick"
+      ],
+      [
+        "07caf20e-87ee-c966-8781-e2ee2d4e3bf4",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.DerivedKindsDomains_MatchHandWrittenTwinsEveryTick",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "DerivedKindsDomains_MatchHandWrittenTwinsEveryTick"
+      ],
+      [
+        "0949e36d-b33b-e1d4-3f1b-a824e41d3ef3",
+        "Tl.Fuzz.Runtime.RebindLaws.Reload_PausedEndedAndPendingRequests_KeepValidBoundsAndHorizonParity",
+        "Tl.Fuzz.Runtime.RebindLaws",
+        "Reload_PausedEndedAndPendingRequests_KeepValidBoundsAndHorizonParity"
+      ],
+      [
+        "126bccc5-5b91-0b36-77e7-1a35adea64fa",
+        "Tl.Fuzz.Runtime.RewindLaws.PulseStartAndEndReverseSignSymmetricallyAcrossCrossedClipBoundaries",
+        "Tl.Fuzz.Runtime.RewindLaws",
+        "PulseStartAndEndReverseSignSymmetricallyAcrossCrossedClipBoundaries"
+      ],
+      [
+        "130ebe7e-64db-a559-7e3d-681949de6a34",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws.EveryHeaderFieldRejectsMalformationWithALocatedDiagnostic",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws",
+        "EveryHeaderFieldRejectsMalformationWithALocatedDiagnostic"
+      ],
+      [
+        "1adf6d04-16cb-0e21-60aa-d7e125e6c1c2",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws.InvalidUtf8IsRejectedWithALocatedOffset",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws",
+        "InvalidUtf8IsRejectedWithALocatedOffset"
+      ],
+      [
+        "1b497725-82b7-9d6a-5e08-18bc557058bf",
+        "Tl.Fuzz.BakeLaws.JsonBakeHonorsOverlapValidation",
+        "Tl.Fuzz.BakeLaws",
+        "JsonBakeHonorsOverlapValidation"
+      ],
+      [
+        "20a1286e-faa1-110a-073c-1a57ac759481",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws.RequestQueue_DistinctEntitySlotKeysGiveIdenticalResultInAnyArrivalOrder",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws",
+        "RequestQueue_DistinctEntitySlotKeysGiveIdenticalResultInAnyArrivalOrder"
+      ],
+      [
+        "2128880a-ea82-d6a7-a28a-eed030a26407",
+        "Tl.Fuzz.Repro.B6WorkersWarmAllocTests.TlWorkersRun_FirstContendedWaitAfterWarmup_AllocatesNoManagedBytes",
+        "Tl.Fuzz.Repro.B6WorkersWarmAllocTests",
+        "TlWorkersRun_FirstContendedWaitAfterWarmup_AllocatesNoManagedBytes"
+      ],
+      [
+        "23c74c0b-4f07-6ab0-fb3c-9d0692df7d3f",
+        "Tl.Fuzz.Runtime.KindLaws.FoldedPulses_MatchesUnfoldedPulsesAcrossInlineColdAndGamePulses",
+        "Tl.Fuzz.Runtime.KindLaws",
+        "FoldedPulses_MatchesUnfoldedPulsesAcrossInlineColdAndGamePulses"
+      ],
+      [
+        "24d3aa45-e2c1-bde0-9bf1-ab2e2c877a1c",
+        "Tl.Fuzz.Runtime.RewindLaws.HeldPlaybacksStayParkedAndPausedDoNotMoveOnWorldRewind",
+        "Tl.Fuzz.Runtime.RewindLaws",
+        "HeldPlaybacksStayParkedAndPausedDoNotMoveOnWorldRewind"
+      ],
+      [
+        "2dfad99f-93a1-e9e0-2a53-67b3f51aea9c",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.DerivedKinds_ITrackWithTimelineSystem_EmitsThroughIncrementalGenerator",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "DerivedKinds_ITrackWithTimelineSystem_EmitsThroughIncrementalGenerator"
+      ],
+      [
+        "3a0c2a38-af7f-8107-2f4d-67651a700a98",
+        "Tl.Fuzz.Runtime.GroupStressLaws.SingleRun_FastGroupMemberSuperSamplesWhileSlowMemberAtFractionSpeed_MatchesUngroupedTwin",
+        "Tl.Fuzz.Runtime.GroupStressLaws",
+        "SingleRun_FastGroupMemberSuperSamplesWhileSlowMemberAtFractionSpeed_MatchesUngroupedTwin"
+      ],
+      [
+        "3a3825c1-8569-c080-fdce-78439509d95c",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.ThirtyColumnsAndMultiConsumer_CompileZeroErrorsAndRun",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "ThirtyColumnsAndMultiConsumer_CompileZeroErrorsAndRun"
+      ],
+      [
+        "3ba7431c-794d-0707-2c70-25b588773436",
+        "Tl.Fuzz.Runtime.WorkerDeterminismLaws.WorkersDeterminism_KindRunsMatchSequentialFrom1To32Workers",
+        "Tl.Fuzz.Runtime.WorkerDeterminismLaws",
+        "WorkersDeterminism_KindRunsMatchSequentialFrom1To32Workers"
+      ],
+      [
+        "3d5e5349-764a-c9bb-0905-12e63c9adce9",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.ValidRandomDomains_CompileZeroErrorsBakeAndRunDeterministic",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "ValidRandomDomains_CompileZeroErrorsBakeAndRunDeterministic"
+      ],
+      [
+        "3dc8f8d8-3dbc-070d-d0fe-cb22c5a20731",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.Reload_CorruptLibraryBytes_LeavesPreviousValidWorldUsable",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "Reload_CorruptLibraryBytes_LeavesPreviousValidWorldUsable"
+      ],
+      [
+        "3e9446e2-0fd3-b50a-7ad7-a807863097d4",
+        "Tl.Fuzz.Repro.T6ReserveSampleDropTests.ReserveSpillDuringSuperSampling_DropsPriorSlotSampleScratch",
+        "Tl.Fuzz.Repro.T6ReserveSampleDropTests",
+        "ReserveSpillDuringSuperSampling_DropsPriorSlotSampleScratch"
+      ],
+      [
+        "4a3f0145-c8d7-6680-309e-565b731895ba",
+        "Tl.Fuzz.Runtime.KindWorkersLaws.KindAndGroupedWorkers_From1To32WithGamePulsesAndReload_MatchSequentialEveryTick",
+        "Tl.Fuzz.Runtime.KindWorkersLaws",
+        "KindAndGroupedWorkers_From1To32WithGamePulsesAndReload_MatchSequentialEveryTick"
+      ],
+      [
+        "57bfdfac-5627-3d3b-986e-1b3fe4158bc9",
+        "Tl.Fuzz.Repro.T7GroupSampleDuplicateTests.SharedGroup_SuperSamplingDuplicatesEntriesAndProducesWrongValuesForGroupKinds",
+        "Tl.Fuzz.Repro.T7GroupSampleDuplicateTests",
+        "SharedGroup_SuperSamplingDuplicatesEntriesAndProducesWrongValuesForGroupKinds"
+      ],
+      [
+        "57f6d50c-9ff0-ee25-f1aa-48a0dca6b0cd",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws.PulseFloodUpTo65535Entries_SmallInlineRowsDoNotFailAtHalfLimit",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws",
+        "PulseFloodUpTo65535Entries_SmallInlineRowsDoNotFailAtHalfLimit"
+      ],
+      [
+        "5ee7833e-dd07-bb95-9e6f-cbb48214d673",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws.EntityAt256Slots_WithRatedTimelines_StepsLikeAnEntityWithFewSlots",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws",
+        "EntityAt256Slots_WithRatedTimelines_StepsLikeAnEntityWithFewSlots"
+      ],
+      [
+        "616f88f8-c125-6638-f700-ec019e7586e9",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws.PulseFlood_BeyondGamePulsesAndInlineCapacity_PreservesAllDeliveredOrderAndExactDrops",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws",
+        "PulseFlood_BeyondGamePulsesAndInlineCapacity_PreservesAllDeliveredOrderAndExactDrops"
+      ],
+      [
+        "643b3559-6765-26ee-6f67-2e92dab0ea33",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws.QueuedPulses_AcrossWorldReload_PreserveKeptAndCountDroppedPulses",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws",
+        "QueuedPulses_AcrossWorldReload_PreserveKeptAndCountDroppedPulses"
+      ],
+      [
+        "64d7ca80-943b-caf8-9761-3b4214aa1269",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws.StructuredWordSaladNeverBreaksTheBakeContract",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws",
+        "StructuredWordSaladNeverBreaksTheBakeContract"
+      ],
+      [
+        "6652ab0a-a437-7a07-e374-8d6612fe3043",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws.RequestFlood_KindStoreAndPulsesWarmPathAllocatesZeroBytesAfterWarmup",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws",
+        "RequestFlood_KindStoreAndPulsesWarmPathAllocatesZeroBytesAfterWarmup"
+      ],
+      [
+        "6701c767-b22a-d42f-87a9-f22e259e9905",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws.Duration1And65535_LastTickLoopReverseHoldAndSuperSampling_MatchLaws",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws",
+        "Duration1And65535_LastTickLoopReverseHoldAndSuperSampling_MatchLaws"
+      ],
+      [
+        "67569520-0735-5c81-385c-0eb591175d2f",
+        "Tl.Fuzz.Runtime.LongSoakLaws.PlainSoak_20kTo200kTicks_CheckpointsHashEvery1000TicksAgainstZeroHorizon",
+        "Tl.Fuzz.Runtime.LongSoakLaws",
+        "PlainSoak_20kTo200kTicks_CheckpointsHashEvery1000TicksAgainstZeroHorizon"
+      ],
+      [
+        "6bed3d7b-b7f3-ec13-3824-7184982d7333",
+        "Tl.Fuzz.Runtime.SpeedLaws.ZeroAndSixteenRatesBothRepresent1xSpeedAndMixedRatesCoexistDeterministically",
+        "Tl.Fuzz.Runtime.SpeedLaws",
+        "ZeroAndSixteenRatesBothRepresent1xSpeedAndMixedRatesCoexistDeterministically"
+      ],
+      [
+        "6e330793-92fc-5a5e-6b27-8f6af1c480a6",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws.RejectedBatch_LeavesStateUntouchedAndNextBatchesApply",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws",
+        "RejectedBatch_LeavesStateUntouchedAndNextBatchesApply"
+      ],
+      [
+        "706e153e-de22-1a45-54b8-c379f95a7ac2",
+        "Tl.Fuzz.Runtime.KindLaws.DerivedKinds_SumSetWhile_MatchesHandWrittenEquivalentsEveryTick",
+        "Tl.Fuzz.Runtime.KindLaws",
+        "DerivedKinds_SumSetWhile_MatchesHandWrittenEquivalentsEveryTick"
+      ],
+      [
+        "70ac9f79-1258-c701-f9e8-6d760ba6e14c",
+        "Tl.Fuzz.Runtime.KindLaws.IdleAndReset_ClearsAndRestoresIdleSentinelWhenNoSpansAreActive",
+        "Tl.Fuzz.Runtime.KindLaws",
+        "IdleAndReset_ClearsAndRestoresIdleSentinelWhenNoSpansAreActive"
+      ],
+      [
+        "72a7ac6c-3ac5-4676-419c-9b1608b38f71",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws.EntityCapacity1And100000_EdgeSizesOperateCorrectlyAndMatchWorkers",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws",
+        "EntityCapacity1And100000_EdgeSizesOperateCorrectlyAndMatchWorkers"
+      ],
+      [
+        "7402701e-a2f0-c84c-1485-003450b47188",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.FoldedPulsesDomains_MatchUnfoldedTwinsEveryTick",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "FoldedPulsesDomains_MatchUnfoldedTwinsEveryTick"
+      ],
+      [
+        "74327305-a3f3-08d5-ebd9-a17087c43ea7",
+        "Tl.Fuzz.Repro.T5DrainPoisonTests.CaughtInvalidRequest_LeavesPendingQueueUnclearedAndWedgesFutureApplyRequests",
+        "Tl.Fuzz.Repro.T5DrainPoisonTests",
+        "CaughtInvalidRequest_LeavesPendingQueueUnclearedAndWedgesFutureApplyRequests"
+      ],
+      [
+        "7ea3b29d-edf5-0d51-51aa-49f5f0396624",
+        "Tl.Fuzz.Runtime.WorkerDeterminismLaws.WorkersFaultInjection_CompletesEveryChunkAndStaysReusableForFullScenario",
+        "Tl.Fuzz.Runtime.WorkerDeterminismLaws",
+        "WorkersFaultInjection_CompletesEveryChunkAndStaysReusableForFullScenario"
+      ],
+      [
+        "7faaa519-2eb5-36bc-390d-60801676ec5a",
+        "Tl.Fuzz.Runtime.RebindLaws.Reload_OneTimelineChanged_OnlyChangedTimelinePlaybacksAndEntitiesChange",
+        "Tl.Fuzz.Runtime.RebindLaws",
+        "Reload_OneTimelineChanged_OnlyChangedTimelinePlaybacksAndEntitiesChange"
+      ],
+      [
+        "80387dbf-bee2-2ccb-4a04-ff11ec167040",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws.MutatedAuthoringJsonNeverBreaksTheBakeContract",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws",
+        "MutatedAuthoringJsonNeverBreaksTheBakeContract"
+      ],
+      [
+        "85525e88-cb15-9711-d20e-04d56dc89a22",
+        "Tl.Fuzz.Runtime.KindLaws.KindGroups_GroupedMatchesUngroupedKindsEveryTick",
+        "Tl.Fuzz.Runtime.KindLaws",
+        "KindGroups_GroupedMatchesUngroupedKindsEveryTick"
+      ],
+      [
+        "863ab75f-79e6-535d-777a-bcf82fd546c4",
+        "Tl.Fuzz.Repro.T5ChannelReplace256Tests.KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback(withKindReach: False)",
+        "Tl.Fuzz.Repro.T5ChannelReplace256Tests",
+        "KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback"
+      ],
+      [
+        "8842127e-0161-a8fd-42fd-fd5c39ec6239",
+        "Tl.Fuzz.Runtime.LongSoakLaws.SuperSamplingWarmTickUnder65535Entries_DoesNotFailAtHalfRowLimit",
+        "Tl.Fuzz.Runtime.LongSoakLaws",
+        "SuperSamplingWarmTickUnder65535Entries_DoesNotFailAtHalfRowLimit"
+      ],
+      [
+        "8a8cb26a-b610-faa7-65d5-ec7fc5b0d1c4",
+        "Tl.Fuzz.BakeLaws.BakeJsonIsByteDeterministic",
+        "Tl.Fuzz.BakeLaws",
+        "BakeJsonIsByteDeterministic"
+      ],
+      [
+        "8f0986e7-e494-8314-e40c-f8d15e2a3262",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws.FullRow255And256_StartChannelReplaceNextHandoverRebindAndReset_PlainVsKindStore",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws",
+        "FullRow255And256_StartChannelReplaceNextHandoverRebindAndReset_PlainVsKindStore"
+      ],
+      [
+        "949e8824-2a5d-b3e8-3f5f-6c45b9413c50",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws.CheckPredictsLoadAndFailedLoadsDoNotLeakNativeBlocks",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws",
+        "CheckPredictsLoadAndFailedLoadsDoNotLeakNativeBlocks"
+      ],
+      [
+        "94d24c99-483f-c8be-f7f6-8a68ccd1297c",
+        "Tl.Fuzz.Runtime.KindWorkersLaws.KindAndGroupedWorkers_WarmTicksAndPooledRuns_AllocateZeroBytesAfterWarmup",
+        "Tl.Fuzz.Runtime.KindWorkersLaws",
+        "KindAndGroupedWorkers_WarmTicksAndPooledRuns_AllocateZeroBytesAfterWarmup"
+      ],
+      [
+        "9637d4cb-4d78-107c-2bad-48bdead7a25a",
+        "Tl.Fuzz.Runtime.GroupStressLaws.SplitSystems_VaryingOrderDoubleRunPulseMemberPartialReachPulsesAndRebind_MatchUngroupedAndCombinedEveryTick",
+        "Tl.Fuzz.Runtime.GroupStressLaws",
+        "SplitSystems_VaryingOrderDoubleRunPulseMemberPartialReachPulsesAndRebind_MatchUngroupedAndCombinedEveryTick"
+      ],
+      [
+        "9d38d244-d266-a077-ccc2-11aed0d191ef",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.Reload_KindStoreSyncMissingTimelineOrReach_DoesNotSkipRevalidationOrCorruptEntities",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "Reload_KindStoreSyncMissingTimelineOrReach_DoesNotSkipRevalidationOrCorruptEntities"
+      ],
+      [
+        "a50d48b4-91c5-671e-be31-42211f012d7f",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws.LazyAdvance_MatchesEagerRules_WithoutEverLeavingTheLazyPath",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws",
+        "LazyAdvance_MatchesEagerRules_WithoutEverLeavingTheLazyPath"
+      ],
+      [
+        "a690bcb7-90b8-bd4a-afe7-126174845e0a",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws.RequestFlood_NeverCorruptsNeighborsAndHandles256SlotOverflowOnValidEntities",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws",
+        "RequestFlood_NeverCorruptsNeighborsAndHandles256SlotOverflowOnValidEntities"
+      ],
+      [
+        "a77c8074-5743-7748-1fe2-b4fec9f3c8d4",
+        "Tl.Fuzz.Runtime.RewindLaws.TiedToTicks_RewindingExactCrossedTicksRestoresIntegerColumnsOnKindAndPlain",
+        "Tl.Fuzz.Runtime.RewindLaws",
+        "TiedToTicks_RewindingExactCrossedTicksRestoresIntegerColumnsOnKindAndPlain"
+      ],
+      [
+        "a799fe67-26f0-5400-939b-c211960feab9",
+        "Tl.Fuzz.Runtime.SuperSampleSpillLaws.SuperSamplingUnderSpill_SpeedLawMatchesOneXAcrossSpillGrowAndUnspill",
+        "Tl.Fuzz.Runtime.SuperSampleSpillLaws",
+        "SuperSamplingUnderSpill_SpeedLawMatchesOneXAcrossSpillGrowAndUnspill"
+      ],
+      [
+        "ae737ec9-abfb-cf53-deec-826184260279",
+        "Tl.Fuzz.Runtime.CapacitySpillLaws.SpillAndGrow_SmallInlineMatchesLargeNoSpillOnKindAndPlainWorlds",
+        "Tl.Fuzz.Runtime.CapacitySpillLaws",
+        "SpillAndGrow_SmallInlineMatchesLargeNoSpillOnKindAndPlainWorlds"
+      ],
+      [
+        "aec0c614-a6fa-b814-c137-c865769a1ae9",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws.RandomBytesNeverBreakTheLoadContract",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws",
+        "RandomBytesNeverBreakTheLoadContract"
+      ],
+      [
+        "b7b148de-30c8-9814-1af1-4b87d5ca4ac8",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.Reload_PlainSyncMissingTimeline_DoesNotMutatePrecedingEntitiesBeforeThrow",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "Reload_PlainSyncMissingTimeline_DoesNotMutatePrecedingEntitiesBeforeThrow"
+      ],
+      [
+        "be4a003d-4b8c-1bc2-cdf7-c9ff66ec4c41",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.ApplyRequestsAndTick_InvalidEntityTimelineAndReach_LeaveStateIdenticalToControl",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "ApplyRequestsAndTick_InvalidEntityTimelineAndReach_LeaveStateIdenticalToControl"
+      ],
+      [
+        "c1a729cd-31a1-85db-17cc-0c02209c9593",
+        "Tl.Fuzz.Runtime.RebindLaws.Reload_SameBytesMidRun_PreservesPositionAndClearsHistoryWithoutRepeatingPulses",
+        "Tl.Fuzz.Runtime.RebindLaws",
+        "Reload_SameBytesMidRun_PreservesPositionAndClearsHistoryWithoutRepeatingPulses"
+      ],
+      [
+        "c1ee10d5-8af0-5ef5-762b-f003e71f2a23",
+        "Tl.Fuzz.BakeLaws.JsonBakeRejectsUnknownFieldsWithLocatedDiagnostics",
+        "Tl.Fuzz.BakeLaws",
+        "JsonBakeRejectsUnknownFieldsWithLocatedDiagnostics"
+      ],
+      [
+        "c25858f0-7957-0473-a993-11fc2349482a",
+        "Tl.Fuzz.Repro.T2Worker1FaultTests.SingleWorkerPool_AbortsRemainingChunksAfterCallbackException",
+        "Tl.Fuzz.Repro.T2Worker1FaultTests",
+        "SingleWorkerPool_AbortsRemainingChunksAfterCallbackException"
+      ],
+      [
+        "c5a55adb-477e-e79f-fc8e-91fdd52e296c",
+        "Tl.Fuzz.Repro.T7GroupPulseWipeTests.SharedGroup_EarlierKindSeeingPulse_ErasesLaterKindsPulsesBeforeItRuns",
+        "Tl.Fuzz.Repro.T7GroupPulseWipeTests",
+        "SharedGroup_EarlierKindSeeingPulse_ErasesLaterKindsPulsesBeforeItRuns"
+      ],
+      [
+        "c9bc841c-7165-fa04-32d3-e5a72a873e91",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws.PulseFloodOverflow_ClearsFailedQueueSoSubsequentTicksRecover",
+        "Tl.Fuzz.Runtime.PulseFloodAndReloadLaws",
+        "PulseFloodOverflow_ClearsFailedQueueSoSubsequentTicksRecover"
+      ],
+      [
+        "cde2ca97-dba2-a8e7-f88e-e22e76b04683",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws.HorizonGlide_MatchesKindRules_OnKindStoreAndCalmOracle",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws",
+        "HorizonGlide_MatchesKindRules_OnKindStoreAndCalmOracle"
+      ],
+      [
+        "d62947b4-6313-5882-3401-0236ef7df5a0",
+        "Tl.Fuzz.Runtime.LongSoakLaws.KindAndPulseSoak_20kTo200kTicks_CheckpointsHashEvery1000TicksAgainstZeroHorizon",
+        "Tl.Fuzz.Runtime.LongSoakLaws",
+        "KindAndPulseSoak_20kTo200kTicks_CheckpointsHashEvery1000TicksAgainstZeroHorizon"
+      ],
+      [
+        "d91a13da-c78e-7dc4-49f1-f8cb253d7ac0",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws.HorizonGlide_MatchesPlainRules_OnRandomLibrariesAndScripts",
+        "Tl.Fuzz.Runtime.GlideDifferentialLaws",
+        "HorizonGlide_MatchesPlainRules_OnRandomLibrariesAndScripts"
+      ],
+      [
+        "d9b5baaa-2e05-5b9a-0bcc-0ccb7a3c22d2",
+        "Tl.Fuzz.Runtime.GroupStressLaws.SplitSystems_DoubleRunSpanOrPulseMemberInAnyOrder_MatchesUngroupedTwinEveryTick",
+        "Tl.Fuzz.Runtime.GroupStressLaws",
+        "SplitSystems_DoubleRunSpanOrPulseMemberInAnyOrder_MatchesUngroupedTwinEveryTick"
+      ],
+      [
+        "dc45a1be-0e64-7dc8-c444-9eb425c92d5b",
+        "Tl.Fuzz.Runtime.SuperSampleSpillLaws.SuperSamplingUnderSpill_SmallInlineMatchesLargeNoSpillEveryTick",
+        "Tl.Fuzz.Runtime.SuperSampleSpillLaws",
+        "SuperSamplingUnderSpill_SmallInlineMatchesLargeNoSpillEveryTick"
+      ],
+      [
+        "dd05ac43-e294-a256-13f3-d4b3914405f4",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws.DeepNestingIsRejectedWithABoundedDiagnostic",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws",
+        "DeepNestingIsRejectedWithABoundedDiagnostic"
+      ],
+      [
+        "dd579f25-fe43-fab7-b695-50f02a131837",
+        "Tl.Fuzz.Runtime.CapacitySpillLaws.BossEntity256SlotsAndUnspillShrink_MatchesNoSpillAcrossResetAndRegrow",
+        "Tl.Fuzz.Runtime.CapacitySpillLaws",
+        "BossEntity256SlotsAndUnspillShrink_MatchesNoSpillAcrossResetAndRegrow"
+      ],
+      [
+        "ddba53fa-2336-a704-42ab-fa6c926b722d",
+        "Tl.Fuzz.Repro.T5ChannelReplace256Tests.KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback(withKindReach: True)",
+        "Tl.Fuzz.Repro.T5ChannelReplace256Tests",
+        "KindStore_ReplacingChannelOn256SlotEntity_RefusesReplacementAndKeepsOldPlayback"
+      ],
+      [
+        "e454d248-e9c2-3851-b991-3a7116322a4d",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws.PartitionedTracksEndingOnTheFinalBlockStaysInContract",
+        "Tl.Fuzz.Fuzz.JsonFuzzLaws",
+        "PartitionedTracksEndingOnTheFinalBlockStaysInContract"
+      ],
+      [
+        "e4f3037c-8d27-8c33-0f6e-34ced98f632c",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.KindStoreApiAndSystemRun_ArgumentAndModeThrows_LeaveStateIdenticalToControl",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "KindStoreApiAndSystemRun_ArgumentAndModeThrows_LeaveStateIdenticalToControl"
+      ],
+      [
+        "e662e0d6-670b-e755-2b32-283b50ccfcbe",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws.RequestFlood_WarmPathAllocatesZeroBytesAfterWarmup",
+        "Tl.Fuzz.Runtime.RequestRobustnessLaws",
+        "RequestFlood_WarmPathAllocatesZeroBytesAfterWarmup"
+      ],
+      [
+        "eab9b8b1-1ce8-67df-d73d-5879e1f37d06",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws.MutationsOfValidAssetsNeverBreakTheLoadContract",
+        "Tl.Fuzz.Fuzz.TlbFuzzLaws",
+        "MutationsOfValidAssetsNeverBreakTheLoadContract"
+      ],
+      [
+        "eceb3dd7-f452-23e3-90bb-022f16780fee",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws.KindStoreJoin_SizeMismatchOnReload_ThrowsCleanlyAndRecoversWhenValidLibraryReloaded",
+        "Tl.Fuzz.Runtime.ExceptionRecoveryLaws",
+        "KindStoreJoin_SizeMismatchOnReload_ThrowsCleanlyAndRecoversWhenValidLibraryReloaded"
+      ],
+      [
+        "ef62b097-c0c7-db33-5fe4-697906eaa4fc",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws.InvalidDomains_ReportExpectedTlGenDiagnosticsNeverCrashOrSilentCompile",
+        "Tl.Fuzz.Gen.GeneratorFuzzLaws",
+        "InvalidDomains_ReportExpectedTlGenDiagnosticsNeverCrashOrSilentCompile"
+      ],
+      [
+        "f369699c-7591-66c6-ad16-ac054ccd23e7",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws.SixtyFourKinds_FullBitMaskAndBit63_WorkAcrossSpansPulsesReachAndReload",
+        "Tl.Fuzz.Runtime.BoundaryAnd256SlotLaws",
+        "SixtyFourKinds_FullBitMaskAndBit63_WorkAcrossSpansPulsesReachAndReload"
+      ],
+      [
+        "f820ee29-ed28-761b-3908-f7f6888fd59e",
+        "Tl.Fuzz.Runtime.SpeedLaws.SpeedRate_MatchesExactCrossedTicksOfOneXRunAcrossKindsAndPulses",
+        "Tl.Fuzz.Runtime.SpeedLaws",
+        "SpeedRate_MatchesExactCrossedTicksOfOneXRunAcrossKindsAndPulses"
+      ]
+    ],
+    "Tl.Gen.Plain.Tests": [
+      [
+        null,
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.AForeignFeedOnlyRegistersPredecessorHandlesForASetter(sets: False)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "AForeignFeedOnlyRegistersPredecessorHandlesForASetter"
+      ],
+      [
+        null,
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.AForeignFeedOnlyRegistersPredecessorHandlesForASetter(sets: True)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "AForeignFeedOnlyRegistersPredecessorHandlesForASetter"
+      ],
+      [
+        "7bebd483-33df-75eb-4aa7-30506f405000",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.AKindWithoutPackedValuesIsWalkedInsideThePackedJob",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "AKindWithoutPackedValuesIsWalkedInsideThePackedJob"
+      ],
+      [
+        "edb9f35b-da70-27c8-eba9-f9d19d61533d",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APausedBothKindKeepsItsLastValueWhenReenabled",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APausedBothKindKeepsItsLastValueWhenReenabled"
+      ],
+      [
+        "cc3a02a5-366e-3805-cff0-9648c70ef4af",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APragmaCannotSuppressAnInvalidKindError(unity: False)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APragmaCannotSuppressAnInvalidKindError"
+      ],
+      [
+        "7962ec17-ceec-1be8-647e-a6ed99806ba0",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APragmaCannotSuppressAnInvalidKindError(unity: True)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APragmaCannotSuppressAnInvalidKindError"
+      ],
+      [
+        "9db6379b-447b-13d6-5114-a2f25e6953c2",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APragmaSuppressesWarningsInTheDeclaringTree(unity: False)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APragmaSuppressesWarningsInTheDeclaringTree"
+      ],
+      [
+        "0d4cbc53-846d-9f05-2120-16d6762c4e52",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APragmaSuppressesWarningsInTheDeclaringTree(unity: True)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APragmaSuppressesWarningsInTheDeclaringTree"
+      ],
+      [
+        "cd9f49a7-ce75-1b6e-da42-3abf10de8634",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APulseKindKeepsItsTurnWhenALaterKindSharesItsData(name: \"BeatKind\", keeps: True)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APulseKindKeepsItsTurnWhenALaterKindSharesItsData"
+      ],
+      [
+        "88240125-444d-df9a-9045-100e763db770",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.APulseKindKeepsItsTurnWhenALaterKindSharesItsData(name: \"ZapKind\", keeps: False)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "APulseKindKeepsItsTurnWhenALaterKindSharesItsData"
+      ],
+      [
+        "bd5613c0-cc41-7923-bc0f-572dcf1bd95d",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.ASystemWithAContextSaysWhyThereIsNoFusedJobSet",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "ASystemWithAContextSaysWhyThereIsNoFusedJobSet"
+      ],
+      [
+        "949c3fd0-b017-d245-cf8f-c71bd46c28ba",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.AssemblyWithATimelineSystemGetsTheSameSourcesAsTheDotNetGenerator",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "AssemblyWithATimelineSystemGetsTheSameSourcesAsTheDotNetGenerator"
+      ],
+      [
+        "7a7140cc-13a4-bc58-9f07-128b4fdd3096",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.AssemblyWithoutTimelineDeclarationsGetsNothing",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "AssemblyWithoutTimelineDeclarationsGetsNothing"
+      ],
+      [
+        "f69a8288-fd35-b3d5-3f8b-fa8fecff09d8",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.MixedKindsExcludeDeliveredPulsesFromTheSameTickIdlePass(each: False)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "MixedKindsExcludeDeliveredPulsesFromTheSameTickIdlePass"
+      ],
+      [
+        "49b62835-0f09-e734-86e9-4f960dd5cd12",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.MixedKindsExcludeDeliveredPulsesFromTheSameTickIdlePass(each: True)",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "MixedKindsExcludeDeliveredPulsesFromTheSameTickIdlePass"
+      ],
+      [
+        "09720467-1aba-e5af-b79c-88c34e74546f",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.OnlyPlainArithmeticApplyGetsAVectorLoop",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "OnlyPlainArithmeticApplyGetsAVectorLoop"
+      ],
+      [
+        "dd872a9c-2553-3196-7bca-d3438cae8e3b",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.PulseKindsShareOneJobUntilTwoOfThemTouchTheSameComponent",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "PulseKindsShareOneJobUntilTwoOfThemTouchTheSameComponent"
+      ],
+      [
+        "a43bdc2c-d749-61f5-1064-cea21bfbb655",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.PulseSystemsDeliverPackedPulsesAndTheFacadeSchedulesThemInOrder",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "PulseSystemsDeliverPackedPulsesAndTheFacadeSchedulesThemInOrder"
+      ],
+      [
+        "088cbb0f-3727-d0c5-a36f-8ab930a823d2",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.SpanSystemReadsPackedTotalsAndKeepsPulseCodeOut",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "SpanSystemReadsPackedTotalsAndKeepsPulseCodeOut"
+      ],
+      [
+        "482bd28a-1ca9-3791-a92b-eb77884e2f24",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.TheGeneratedSystemPacksItsRows(rule: \"\")",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "TheGeneratedSystemPacksItsRows"
+      ],
+      [
+        "2bab5c91-bca6-2c40-60ae-e1c51f58531c",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.TheGeneratedSystemPacksItsRows(rule: \"(Combine = KindCombine.Sum)\")",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "TheGeneratedSystemPacksItsRows"
+      ],
+      [
+        "aa1a34de-6fa6-a178-0893-ce10e0071047",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.TlStateToggleInvalidatesCachedDirectColumnsForKindlessAndKindedSystems",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "TlStateToggleInvalidatesCachedDirectColumnsForKindlessAndKindedSystems"
+      ],
+      [
+        "2f9e37fa-8b7d-9e12-ef29-1fce2602007a",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.UnityClipDefaultsCompileAndRoundTrip",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "UnityClipDefaultsCompileAndRoundTrip"
+      ],
+      [
+        "2bbfd642-6200-40c5-72cf-070cc73ac4f4",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests.ZeroConfigAssemblyGetsTheSameSourcesAsTheDotNetGenerator",
+        "Tl.Gen.Plain.Tests.PlainGeneratorTests",
+        "ZeroConfigAssemblyGetsTheSameSourcesAsTheDotNetGenerator"
+      ],
+      [
+        "b4853b24-e532-7de4-dca1-4aeab93e1e37",
+        "Tl.Gen.Plain.Tests.PlaybackRegressionTests.StartingTheHandedOverTimelineKeepsBothOccupiedChannels",
+        "Tl.Gen.Plain.Tests.PlaybackRegressionTests",
+        "StartingTheHandedOverTimelineKeepsBothOccupiedChannels"
+      ],
+      [
+        "f47e8a3d-825d-7c77-0b4a-6e4e394fbf56",
+        "Tl.Gen.Plain.Tests.PlaybackRegressionTests.TerminalSamplesKeepTheirSourceSlotAfterRemoval",
+        "Tl.Gen.Plain.Tests.PlaybackRegressionTests",
+        "TerminalSamplesKeepTheirSourceSlotAfterRemoval"
+      ],
+      [
+        "bf401111-4153-05e9-981a-2be0beb90626",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.ExistingStoredNamesKeepTheirExactKeys(previous: \"Run\", name: \"Walk\", expected: \"Walk\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "ExistingStoredNamesKeepTheirExactKeys"
+      ],
+      [
+        "e6ca55d3-5c75-8ecc-0dbb-b41005b11fa1",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.ExistingStoredNamesKeepTheirExactKeys(previous: \"Walk\", name: \"Run\", expected: \"～Run\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "ExistingStoredNamesKeepTheirExactKeys"
+      ],
+      [
+        "00171859-3a73-5b7d-37ad-3103fb06e612",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.ExistingStoredNamesKeepTheirExactKeys(previous: \"～Walk\", name: \"Run\", expected: \"～～Run\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "ExistingStoredNamesKeepTheirExactKeys"
+      ],
+      [
+        "bcccedd0-0b4d-c9a8-92d8-e46a76f8b631",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.ExistingStoredNamesKeepTheirExactKeys(previous: \"～￥\", name: \"￦\", expected: \"￦\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "ExistingStoredNamesKeepTheirExactKeys"
+      ],
+      [
+        "07ddf9d5-fcba-673b-cf97-052055d15d92",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.ExistingStoredNamesKeepTheirExactKeys(previous: null, name: \"Walk\", expected: \"Walk\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "ExistingStoredNamesKeepTheirExactKeys"
+      ],
+      [
+        "62c31ada-ecd4-66ab-c917-ebf6657bf204",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.NamesThatCannotBePrefixedStillSortLater(previous: \"～￥\", name: \"Walk\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "NamesThatCannotBePrefixedStillSortLater"
+      ],
+      [
+        "e5d811b6-6b93-99fa-0d4b-ba40c922956c",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.NamesThatCannotBePrefixedStillSortLater(previous: \"～￥\", name: \"～￥\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "NamesThatCannotBePrefixedStillSortLater"
+      ],
+      [
+        "d6bba6ae-666e-0bb3-a2df-0613b51ea2b0",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests.NamesThatCannotBePrefixedStillSortLater(previous: \"￥\", name: \"Walk\")",
+        "Tl.Gen.Plain.Tests.TimelineLibraryNamesTests",
+        "NamesThatCannotBePrefixedStillSortLater"
+      ],
+      [
+        "53325413-4700-1283-6cd3-dee068797a05",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 0)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "d5f348c7-51b6-3b9e-bd7c-f8aed78abd2e",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 1)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "f4b16c2a-150b-40ac-e974-aa4e445de419",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 16382)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "8019dfd5-637c-bf94-40b5-6f9f2b4f9226",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 16383)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "52f45003-802a-0978-0fd6-98b74a8633f2",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 16384)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "d8ec8718-2795-1339-e6c3-1ef13768fbe9",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 2147483647)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "547da961-a7cb-e393-fe3b-3b7f64cd9636",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 2147483648)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "c73f842f-571d-b98d-d215-1bb1dd010c7f",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 256)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "2f0d852b-554d-df07-5677-10876856bbc8",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 257)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "9b4cf047-4c61-bdad-aff8-541c64fa2146",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 4294967295)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "a56426aa-3cda-cc11-7799-b6ceba8eb91c",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 65535)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "9f5125ff-0053-b8c3-c804-004f308316d8",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyAtWrapAndLimits(duration: 65536)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyAtWrapAndLimits"
+      ],
+      [
+        "1e955bb2-c202-5ca1-1a2f-3a78099e3924",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyForMissingPausedEndedAndNonPlainSlots",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyForMissingPausedEndedAndNonPlainSlots"
+      ],
+      [
+        "5ebd0f7c-cdbc-62e1-c741-1844f6199f65",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyWithDirectionSpecificCalmRows(slotReverse: False, worldReverse: False, calmSteps: 255)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyWithDirectionSpecificCalmRows"
+      ],
+      [
+        "4cb322b9-f962-32b8-0e99-46acf22fc9cc",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyWithDirectionSpecificCalmRows(slotReverse: False, worldReverse: True, calmSteps: 7)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyWithDirectionSpecificCalmRows"
+      ],
+      [
+        "fd71babd-a3b2-368b-a4f8-2bcc1aea76c7",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyWithDirectionSpecificCalmRows(slotReverse: True, worldReverse: False, calmSteps: 7)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyWithDirectionSpecificCalmRows"
+      ],
+      [
+        "d81bee70-f6db-d380-a0f2-34a8adbd0aa3",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.DueMatchesLegacyWithDirectionSpecificCalmRows(slotReverse: True, worldReverse: True, calmSteps: 255)",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "DueMatchesLegacyWithDirectionSpecificCalmRows"
+      ],
+      [
+        "5ebff4d1-3cc2-8cf9-278f-fbb3754ec538",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.RelativeClockMatchesLegacyAcrossUnsignedWrap",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "RelativeClockMatchesLegacyAcrossUnsignedWrap"
+      ],
+      [
+        "1ceac31d-9c42-d5ce-4407-dbe9b055cc89",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.ScalarHorizonAndLazyDeadlineHaveSeparateLimits",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "ScalarHorizonAndLazyDeadlineHaveSeparateLimits"
+      ],
+      [
+        "ac1904a7-9054-5895-73e9-2424c7fd96f5",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests.WarmClockAndDeadlineAllocateNothing",
+        "Tl.Gen.Plain.Tests.TimelineTicksTests",
+        "WarmClockAndDeadlineAllocateNothing"
+      ]
+    ]
+  },
+  "identitySourceLeaves": {
+    "tests/Shared/SmallWorldsToo.cs": "7266d62097e790f8617b7bc6f3beb85c2645073d",
+    "tests/Tl.Fuzz/BakeLaws.cs": "1f2900a0c4ab942d835fa14599047555e7e7ecaf",
+    "tests/Tl.Fuzz/Fuzz/ByteFuzzLaws.cs": "8b40e12fdf1d1749da07658a2e56529115c832b6",
+    "tests/Tl.Fuzz/Fuzz/JsonFuzzLaws.cs": "c89f7c23ba7f57de0e0d8e9762739b7ea557ec62",
+    "tests/Tl.Fuzz/FuzzBake.cs": "d3a0945e6270f359bc6c22a741e6d837e0e16a6b",
+    "tests/Tl.Fuzz/FuzzContract.cs": "db071f195db2998a53d62bda422e8c9de9ff8ef3",
+    "tests/Tl.Fuzz/FuzzDomain.cs": "5563a97fb92e255c868a5d1357e42c026f5a7269",
+    "tests/Tl.Fuzz/FuzzJsonDomain.cs": "d94382c552d3b69bdff497f28704e1d42472ecba",
+    "tests/Tl.Fuzz/FuzzRandom.cs": "8a1033d803c70a02b341de9999b1f4cd3b7ee95d",
+    "tests/Tl.Fuzz/Gen/GeneratorFuzzLaws.cs": "ff6561a2dc565749bbc1bc07d6a3f51acc419fa2",
+    "tests/Tl.Fuzz/Property.cs": "c7dcc2295d5fcb38f3150e1be92ba4f87f588f11",
+    "tests/Tl.Fuzz/Repro/B6WorkersWarmAllocTests.cs": "7e857e031f37483e81db135e8554bca4a257fd37",
+    "tests/Tl.Fuzz/Repro/T2Worker1FaultTests.cs": "97f5ea71e98b2c753dffbf95f4861de85683c1ff",
+    "tests/Tl.Fuzz/Repro/T5ChannelReplace256Tests.cs": "983a7e6fd4c71b6c5bcedc29f8d24009a2f91d7d",
+    "tests/Tl.Fuzz/Repro/T5DrainPoisonTests.cs": "2cf73b2d813edc00a565664047acdddedfee934e",
+    "tests/Tl.Fuzz/Repro/T6ReserveSampleDropTests.cs": "3b5a8607512dc14d86d023d4e6cd4a8f33419bfc",
+    "tests/Tl.Fuzz/Repro/T7GroupPulseWipeTests.cs": "806e8c837d934f09e81057b83fc231644fbf0f35",
+    "tests/Tl.Fuzz/Repro/T7GroupSampleDuplicateTests.cs": "039a53d743e2b0e74cd4f2f9652cf6007cb2e3d1",
+    "tests/Tl.Fuzz/Runtime/BoundaryAnd256SlotLaws.cs": "c33eaaf0747becb1e7b8d7ccbdee5b5b5702fe21",
+    "tests/Tl.Fuzz/Runtime/CapacitySpillLaws.cs": "debaf10a79c8c89fbb21f40e6fd0520fd733453c",
+    "tests/Tl.Fuzz/Runtime/ExceptionRecoveryLaws.cs": "0f923f2e6b204ca999945b3f37189bbb85732cc1",
+    "tests/Tl.Fuzz/Runtime/FuzzRunner.cs": "6a079fafef7dfb5da36aa35489ccc509587a191a",
+    "tests/Tl.Fuzz/Runtime/GlideDifferentialLaws.cs": "82df082a33f944a64c385f15f27f677001e08b70",
+    "tests/Tl.Fuzz/Runtime/GroupStressLaws.cs": "2903e69c9618adb42239a478e9368d395bad67cf",
+    "tests/Tl.Fuzz/Runtime/KindLaws.cs": "89ab947ffac4a3951b21165e766a307a89220c8b",
+    "tests/Tl.Fuzz/Runtime/KindWorkersLaws.cs": "3bf590b3fdd60f7b7047bc88831ea34e476c6773",
+    "tests/Tl.Fuzz/Runtime/LibraryGen.cs": "19d7a133fc327782d7928acbf6ee07f7051d041a",
+    "tests/Tl.Fuzz/Runtime/LongSoakLaws.cs": "533027166b512c86531fa1471be414409d89a8c0",
+    "tests/Tl.Fuzz/Runtime/PulseFloodAndReloadLaws.cs": "2e9d959ddb3565393317a6b785948af9a1af6383",
+    "tests/Tl.Fuzz/Runtime/RebindLaws.cs": "272e31dcb236d47c9539cfd50a86760175df4d03",
+    "tests/Tl.Fuzz/Runtime/RequestRobustnessLaws.cs": "70adf73aa5e6e729a34849bf141ecb066740355a",
+    "tests/Tl.Fuzz/Runtime/RewindLaws.cs": "57d35855042f1e49173fee22e7cb9c049f6df782",
+    "tests/Tl.Fuzz/Runtime/RuntimeDomain.cs": "31a0b04d80cd7cb586211cec8750fa5127c41454",
+    "tests/Tl.Fuzz/Runtime/SpeedLaws.cs": "f24c1fa4c6783bea8f68e481e7dad0142129916d",
+    "tests/Tl.Fuzz/Runtime/SuperSampleSpillLaws.cs": "340706066db9890b0be533325cf3d2bf7604fbe8",
+    "tests/Tl.Fuzz/Runtime/WorkerDeterminismLaws.cs": "822e5596d7b69631f81566be1a4723b8fccd7bb3",
+    "tests/Tl.Fuzz/xunit.runner.json": "08c512b3d04f654a176a8ea88a736c0c31c7745f",
+    "tests/Tl.Gen.Plain.Tests/PlainGeneratorTests.cs": "72d14cee72506608446c8a98d91d79a5bd59259d",
+    "tests/Tl.Gen.Plain.Tests/PlaybackRegressionTests.cs": "6f5d641d38d267c63bad39910a5c6933fc3b13fc",
+    "tests/Tl.Gen.Plain.Tests/TimelineLibraryNamesTests.cs": "a19582c73db08d70ab1f686434a19cf0f0067374",
+    "tests/Tl.Gen.Plain.Tests/TimelineTicksTests.cs": "df3931505ad22381c8a9a9cfda708e7837a0b3ad"
+  },
+  "packagePins": {
+    "fscheck/3.6.0": {
+      "bytes": 1265552,
+      "archive": "c4a29f08cf76f065b0045bb88512555677f4382fe122b5e88f00482f0bb37c0d",
+      "raw512": "zq4555RDqfBtKtSkT2DvBamxQDLFvDf7T1twwFB5eA/I21/d7uwa5rqBsAuTbQrZW4f4Ujpc30HJCHEwC5F7iA==",
+      "contentHash": "XjZ5sWf/QKLqB9aMKG7FvrT/8Ak2fPo0ygRstindBWZWU8P3EcmvYJ5UkX0daIL4+bZeaiD9ThkftGlIx3ZewQ==",
+      "member": "lib/net8.0/FsCheck.dll",
+      "memberSHA": "69c0f2613998cd21f79c6b5aba9e3ae4215ec07f7b2eaa285665f88b386e32ac"
+    },
+    "fscheck/3.6.1": {
+      "bytes": 1265679,
+      "archive": "41cf4cb9ba1f0f0cab3f697b31c04a68a89994839986c99fe198dcca586f0446",
+      "raw512": "z468WznI+eU+zAhOCA4+UoB5qMGUTQWgJ4WeOS5XpgzPe1y3Fky8qkiwITIuwg5aisARFo4EwW0d6qSsSAFHVQ==",
+      "contentHash": null,
+      "member": "lib/net8.0/FsCheck.dll",
+      "memberSHA": "3a7cc07b628bd23db86d9e75f855b5c1c3c14ff7715371849308ec64ac7fdfd2"
+    },
+    "fsharp.core/5.0.2": {
+      "bytes": 1334575,
+      "archive": "60ea28b0b122b333ec38e68d0245a1146534e0924a0ce155a00fe082b64c375d",
+      "raw512": "NXVdN/SjCgxtnZNPIOvlmZ0CXxC9kDgcvyFOO9JSkbf9kMJYC4CUXTrR8bAiUjb0Ws/HuhkrbFlmvCb7vMAoYg==",
+      "contentHash": "DpcajqENgb3VXaHw1FKfVS+TWwEzck1PCajqLwBAVrtd1lfxd7T8JISVZBdV1mX9+2g48+tIgpNaVJWObdMrBw==",
+      "member": "lib/netstandard2.0/FSharp.Core.dll",
+      "memberSHA": "9e0104ffdc2370ccb09b1364fb6bb272ac31544eddaea3866174fe6456efb3a8"
+    },
+    "xunit.runner.visualstudio/4.0.1": {
+      "bytes": 1396448,
+      "archive": "73d8d9a69b8b405f6b0fa246afedfc3afb87061589f972b250fa4340ff469ff5",
+      "raw512": "P2zvJo7h/2dbxht2sXqy2KgyLCgvZ5azSP3M6XkdGuVEjTjT1aIFrM/cX/DRJGoNduNJJVmNG63eBEVZEV6rlw==",
+      "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA==",
+      "member": "build/net8.0/xunit.runner.visualstudio.testadapter.dll",
+      "memberSHA": "ab3e8b088bd82e55963eedf765f87f6a3bffbe8ccd866d3e15a5f40be5c473a4",
+      "banner": "xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.16)"
+    },
+    "xunit.runner.visualstudio/4.0.2": {
+      "bytes": 1396680,
+      "archive": "fe2a79176f8aea7f098dabf75efaf69d9ff19ecf173673fe88908de729f7846b",
+      "raw512": "Lo4YWSkT5rVSNB40Tt5CRu7MD6gSsg8ITeRVmLhcNsdOgn8jDV7Uwy+gA/e0cogZCm+0VvXswDVWgLo3mwO2Mw==",
+      "contentHash": "zRaPcOvd5MTEJlYqRVf4J3zgr2yNL/QDUV13hNJAumjHOwEXvAnSBqSoWTkILdFXbWyQ+VJki7eTWoLJwv5AhQ==",
+      "member": "build/net8.0/xunit.runner.visualstudio.testadapter.dll",
+      "memberSHA": "4e41490badc869be0c10c151a1607b1f08ec90086a201b462dcfbedfeccd9f15",
+      "banner": "xUnit.net VSTest Adapter v4.0.2+d799250f0b (64-bit .NET 10.0.16)"
+    }
+  },
+  "requiredGraphs": [
+    "src/Tl.Core/Tl.Core.csproj",
+    "src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj",
+    "tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj",
+    "unity/com.tl.unity/Tools~/Tl.Gen.Plain/Tl.Gen.Plain.csproj",
+    "unity/com.tl.unity/Tools~/Tl.Gen.Unity/Tl.Gen.Unity.csproj",
+    "tests/Tl.Fuzz/Tl.Fuzz.csproj",
+    "tests/Tl.Gen.Plain.Tests/Tl.Gen.Plain.Tests.csproj"
+  ],
+  "historicalPublic": {
+    "currentRun": 53106846105,
+    "releaseJob": 164451827001,
+    "checkedJob": 164451827000,
+    "fuzzJob": 164451826794,
+    "release": 3089,
+    "checked": 849,
+    "priorFuzz77RawSHA": "489ba14b17c0bef0e0d9d6d32adf33a7cefd265ac8444f7cebbdaddf5be7203f",
+    "priorPlain52RawSHA": "f9550f8a33f1310fc37442467808ab02b247feb9ba281ab791e33d72b2ab829c",
+    "newPlainNames": [
+      "Tl.Gen.Plain.Tests.PlainGeneratorTests.AForeignFeedOnlyRegistersPredecessorHandlesForASetter(sets: False)",
+      "Tl.Gen.Plain.Tests.PlainGeneratorTests.AForeignFeedOnlyRegistersPredecessorHandlesForASetter(sets: True)"
+    ]
+  },
+  "pins": {
+    ".github/workflows/ci.yml": "37548290e5a44a5c24eeb538eadffe6ab7055434",
+    "global.json": "e1c5e9980fedfa6ce8a2a67c128634c78c392f46",
+    "NuGet.Config": "4d736c19ec5ff475609182bf1152633c566d1458",
+    "tl.slnx": "e1ea371e27e9f9ad44ff38f981b4db77168a8c1c",
+    "Directory.Build.props": "444da9aa30aea5df4780d8a895f5d8604887d8e7"
+  }
+}

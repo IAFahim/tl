@@ -1,0 +1,141 @@
+name: TL 984 985 portable exact package comparison
+
+on:
+  push:
+    branches: [ci/984-985-current-56f-linux]
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.repository == 'IAFahim/tl' && github.event_name == 'push' && github.ref == 'refs/heads/ci/984-985-current-56f-linux' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        role: [baseline, fscheck, runner, both]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ROLE: ${{ matrix.role }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+      UseSharedCompilation: 'false'
+      CONTROLLER_SHA: 1ee25781e76a21aa7bcad2b783ac3203cd08f702b6aced89bb149465aac0730d
+      MANIFEST_SHA: 9d1b385af2eba7b0cc66823d444f0c72bb49c65760363f8d0d36e89fe9c2d20b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - id: bootstrap
+        name: Admit the exact first-push helper
+        working-directory: helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef
+          test -z "$(git status --porcelain --untracked-files=all)"
+          diff -u <(printf '%s\n' $'A\t.github/workflows/ci-984-985-current-56f-linux.yml' $'A\teng/scratch/package-bumps-984-985/manifest.json' $'A\teng/scratch/package-bumps-984-985/qualify.py') <(git diff-tree --no-commit-id --name-status -r HEAD | LC_ALL=C sort)
+          printf '%s  %s\n' "$CONTROLLER_SHA" eng/scratch/package-bumps-984-985/qualify.py "$MANIFEST_SHA" eng/scratch/package-bumps-984-985/manifest.json | sha256sum --strict -c -
+          test ! -e "$RUNNER_TEMP/tl98485-sdk-$ROLE"
+          test ! -L "$RUNNER_TEMP/tl98485-sdk-$ROLE"
+          test ! -e "$RUNNER_TEMP/tl98485-$GITHUB_RUN_ID-$ROLE"
+          test ! -L "$RUNNER_TEMP/tl98485-$GITHUB_RUN_ID-$ROLE"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef
+          path: release-source
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef
+          path: checked-source
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/tl98485-sdk-${{ matrix.role }}
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+      - name: Fresh full portable Release and checked comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/helper/eng/scratch/package-bumps-984-985"
+          printf '%s  %s\n' "$CONTROLLER_SHA" "$base/qualify.py" "$MANIFEST_SHA" "$base/manifest.json" | sha256sum --strict -c -
+          python3 -I -B "$base/qualify.py" run "$base/manifest.json" "$ROLE" "$GITHUB_WORKSPACE/release-source" "$GITHUB_WORKSPACE/checked-source" "$RUNNER_TEMP/tl98485-$GITHUB_RUN_ID-$ROLE" "$RUNNER_TEMP/tl98485-sdk-$ROLE"
+      - id: seal
+        name: Admit only newly owned public test receipts
+        if: ${{ always() && steps.bootstrap.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tl98485-$GITHUB_RUN_ID-$ROLE"
+          if [ ! -e "$out" ] && [ ! -L "$out" ]; then
+            echo 'No role evidence was admitted'
+            exit 0
+          fi
+          base="$GITHUB_WORKSPACE/helper/eng/scratch/package-bumps-984-985"
+          printf '%s  %s\n' "$CONTROLLER_SHA" "$base/qualify.py" | sha256sum --strict -c -
+          python3 -I -B "$base/qualify.py" seal "$out" "$ROLE"
+          echo 'safe=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ always() && steps.seal.outputs.safe == 'true' }}
+        with:
+          name: tl98485-${{ github.run_id }}-${{ matrix.role }}
+          path: ${{ runner.temp }}/tl98485-${{ github.run_id }}-${{ matrix.role }}/public/
+          if-no-files-found: error
+          retention-days: 7
+
+  compare:
+    if: ${{ always() && github.repository == 'IAFahim/tl' && github.event_name == 'push' && github.ref == 'refs/heads/ci/984-985-current-56f-linux' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1 }}
+    needs: qualify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CONTROLLER_SHA: 1ee25781e76a21aa7bcad2b783ac3203cd08f702b6aced89bb149465aac0730d
+      MANIFEST_SHA: 9d1b385af2eba7b0cc66823d444f0c72bb49c65760363f8d0d36e89fe9c2d20b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - name: Verify independent comparator inputs
+        shell: bash
+        working-directory: helper
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 56f248173c3744e9ddf5d6cc2a1c22f2b7ddc3ef
+          test -z "$(git status --porcelain --untracked-files=all)"
+          printf '%s  %s\n' "$CONTROLLER_SHA" eng/scratch/package-bumps-984-985/qualify.py "$MANIFEST_SHA" eng/scratch/package-bumps-984-985/manifest.json | sha256sum --strict -c -
+          test ! -e "$RUNNER_TEMP/tl98485-aggregate-$GITHUB_RUN_ID"
+          test ! -L "$RUNNER_TEMP/tl98485-aggregate-$GITHUB_RUN_ID"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: tl98485-${{ github.run_id }}-*
+          path: ${{ runner.temp }}/tl98485-aggregate-${{ github.run_id }}
+          merge-multiple: false
+      - name: Compare all four independently discovered and executed test sets and graphs
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$GITHUB_WORKSPACE/helper/eng/scratch/package-bumps-984-985"
+          printf '%s  %s\n' "$CONTROLLER_SHA" "$base/qualify.py" "$MANIFEST_SHA" "$base/manifest.json" | sha256sum --strict -c -
+          python3 -I -B "$base/qualify.py" aggregate "$base/manifest.json" "$RUNNER_TEMP/tl98485-aggregate-$GITHUB_RUN_ID"
