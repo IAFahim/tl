@@ -1,0 +1,109 @@
+name: OnDemand live terminal attribution comparison
+on:
+  push:
+    branches: [ci/1005-live-attribution-b8e12163]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/1005-live-attribution-b8e12163' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Compare isolated fresh source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=b8e12163048af0cfd26b2e100c2e5ccfa1e0aeaf
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = f18d4d2949c1509f8591cdce29a2328b5df851f5
+          test "$(git diff --name-only "$base" HEAD)" = "$(printf '%s\n' .github/workflows/1005-attribution.yml extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs extensions/Tl.OnDemand/Live.cs extensions/Tl.OnDemand/OnDemandTable.cs | LC_ALL=C sort)"
+          for arm in stock repaired; do
+            dir="$RUNNER_TEMP/tl1005-$arm"
+            test ! -e "$dir"
+            git worktree add --detach "$dir" "$base"
+            test "$(git -C "$dir" rev-parse HEAD:packs/Motion)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git -C "$dir" -c submodule.recurse=false submodule update --init -- packs/Motion
+            test "$(git -C "$dir/packs/Motion" rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git show "HEAD:extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs" > "$dir/extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs"
+            tree=1b1c0089ff9cc5546813a7cbcea9a188157ce669
+            if [[ "$arm" == repaired ]]; then
+              git show "HEAD:extensions/Tl.OnDemand/Live.cs" > "$dir/extensions/Tl.OnDemand/Live.cs"
+              git show "HEAD:extensions/Tl.OnDemand/OnDemandTable.cs" > "$dir/extensions/Tl.OnDemand/OnDemandTable.cs"
+              tree=f18d4d2949c1509f8591cdce29a2328b5df851f5
+            fi
+            git -C "$dir" add -u
+            test "$(git -C "$dir" write-tree)" = "$tree"
+            echo "$arm $tree"
+          done
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.405'
+          cache: false
+      - name: Compare the eight focused cases and the full repaired OnDemand suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in stock repaired; do
+            cd "$RUNNER_TEMP/tl1005-$arm"
+            test "$(dotnet --version)" = 10.0.405
+            out="$RUNNER_TEMP/tl1005-$arm-report"
+            mkdir "$out"
+            rc=0
+            dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -p:NuGetAudit=false --filter 'FullyQualifiedName~RemovingAPlaybackDoesNotMoveAnUnrelatedStandingSetter|FullyQualifiedName~APlaybackEndingAfterAHandoverRefreshesOnlyTheSuccessorsStandingSetter|FullyQualifiedName~AnEndingPlaybackDoesNotBorrowTheEarlierSlotsCrossing|FullyQualifiedName~ASetterLeavingThroughAHandoverStillRefreshesTheRemainingStandingSetter' --results-directory "$out" --logger 'trx;LogFileName=case.trx' || rc=$?
+            git diff --exit-code
+            test "$(git rev-parse HEAD)" = b8e12163048af0cfd26b2e100c2e5ccfa1e0aeaf
+            test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            echo "$arm final tree $(git write-tree)"
+            echo "$rc" > "$out/status"
+          done
+          dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release --no-build --results-directory "$out" --logger 'trx;LogFileName=full.trx'
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET, hashlib, os
+          root = Path(os.environ['RUNNER_TEMP'])
+          ids = []
+          for arm in ['stock','repaired']:
+              folder = root / ('tl1005-'+arm+'-report')
+              raw = (folder/'case.trx').read_bytes()
+              rows = ET.fromstring(raw).findall('.//{*}UnitTestResult')
+              summary = {r.attrib['testName']:r.attrib['outcome'] for r in rows}
+              print(arm,hashlib.sha256(raw).hexdigest(),summary)
+              ids.append(set(summary))
+              failures = [r for r in rows if r.attrib['outcome']=='Failed']
+              count = 2 if arm=='stock' else 0
+              if len(rows)!=8 or len(summary)!=8 or len(failures)!=count or list(summary.values()).count('Passed')!=8-count or (folder/'status').read_text().strip()!=str(int(bool(count))):
+                  raise SystemExit('unexpected outcomes')
+              sites=set()
+              for r in failures:
+                  msg=r.findtext('.//{*}Message','').lower()
+                  tr=r.findtext('.//{*}StackTrace','')
+                  print(r.attrib['testName'],msg,tr)
+                  name=r.attrib['testName'].lower()
+                  if 'removingaplayback' in name and '(stopped: false, eager: true, samekind: false)' in name: site=265
+                  elif 'aplaybackendingafterahandover' in name and '(samekind: false)' in name: site=309
+                  else: raise SystemExit('unrelated failure')
+                  if '(99, 99, false)' not in msg or '(2, 0, true)' not in msg or f'MixedRateSettersTests.cs:line {site}' not in tr:
+                      raise SystemExit('unexpected assertion')
+                  sites.add(site)
+              if count and sites!={265,309}: raise SystemExit('wrong stock sites')
+          if ids[0]!=ids[1]: raise SystemExit('different test names')
+          raw=(folder/'full.trx').read_bytes()
+          rows=ET.fromstring(raw).findall('.//{*}UnitTestResult')
+          print('full repaired',hashlib.sha256(raw).hexdigest(),len(rows))
+          if len(rows)!=266 or any(r.attrib['outcome']!='Passed' for r in rows) or not ids[1].issubset({r.attrib['testName'] for r in rows}):
+              raise SystemExit('full suite drift')
+          PY
