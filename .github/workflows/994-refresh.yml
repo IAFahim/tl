@@ -1,0 +1,99 @@
+name: Timeline picked-route qualification after the mixed-rate fixes
+on:
+  push:
+    branches: [ci/994-refresh-9e8a]
+permissions:
+  contents: read
+jobs:
+  standin:
+    name: Check ${{ matrix.stage }} rewind
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: incremental
+            rev: 7d5832288436f2d7f87776b5a8324f3cae17f638
+            root: 7923dff58250cfd0b3963abd825dd126aca8ef27
+            cases: 11
+          - stage: full
+            rev: 1f4536e7ce4281ead8848935f665b2a2cabea7fd
+            root: 0acf247d5839a6a289e181f530b1691eda9527d3
+            cases: 35
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/994-refresh-9e8a' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Verify pinned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git show -s --format=%P HEAD)" = 1f4536e7ce4281ead8848935f665b2a2cabea7fd
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/994-refresh.yml
+          dir="$RUNNER_TEMP/tl994-sdk"
+          mkdir "$dir"
+          printf 'DOTNET_INSTALL_DIR=%s\nDOTNET_ROOT_X64=%s\n' "$dir" "$dir" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.rev }}
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/tl994-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+      - name: Verify tree, mirrors and source budgets
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ matrix.rev }}"
+          test "$(git rev-parse 'HEAD^{tree}')" = "${{ matrix.root }}"
+          test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          test "$(dotnet --list-sdks)" = "10.0.405 [$DOTNET_INSTALL_DIR/sdk]"
+          echo "Testing ${{ matrix.rev }} tree ${{ matrix.root }}"
+          tools/sync-unity.sh --check
+          python3 benchmarks/source_budget.py
+          dotnet run --project tools/Tl.Unity.Fixtures -c Release -- unity --check
+      - name: Full StandIn suite and route count
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash eng/unity/standin/src/publish.sh
+          bash eng/unity/play/check.sh
+          report="$RUNNER_TEMP/standin.log"
+          bash eng/unity/standin/run.sh unity --all | tee "$report"
+          grep -F "Tl.Unity.Tests.PickedRouteRestoreTests: ${{ matrix.cases }} passed, 0 failed, " "$report" | grep -v skipped
+          grep -E '^PASS: [0-9]+ passed, 0 failed, 11 skipped of ' "$report"
+          sha256sum "$report"
+          bash eng/unity/standin/test-cli.sh unity
+          bash eng/unity/cross/check.sh
+          git diff --exit-code HEAD
+          git -C packs/Motion diff --exit-code HEAD
+      - name: Full Release managed solution on the combined head
+        if: matrix.stage == 'full'
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false
+          dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false
+          git diff --exit-code HEAD
