@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using GoesBackSample;
 using NUnit.Framework;
+using Tl;
+using Tl.Gen.Tlb;
 using Tl.Testing;
 using Tl.Unity;
 using Unity.Entities;
@@ -28,6 +30,93 @@ namespace GoesBackTests
         {
             stage.Entities.AddComponent<Shield>(stage.Player);
             stage.Play(new WardClip { Strength = 2f });
+        }
+
+        [TestCase(0u, false)]
+        [TestCase(71u, false)]
+        [TestCase(0u, true)]
+        [TestCase(71u, true)]
+        public void AForeignSetterReadsThePredecessorOnlyWithHandoverHistory(uint key, bool scheduled)
+        {
+            const uint rate = 60;
+            var manifest = LibraryBake.Manifest(new[] { "first", "second" }, Array.Empty<string>(), rate);
+            var kinds = LibraryBake.Kinds(new[] { Here, typeof(Shielding).Assembly });
+            using var library = TlLibrary.FromBytes(LibraryAssembler.Assemble(new[]
+            {
+                Part("first", 3, 2f, "second", 2),
+                Part("second", 4, 7f, null, 0)
+            }, rate, LibrarySettings.Default));
+            using var world = new World("Foreign setter handovers");
+            var entities = world.EntityManager;
+            library.Publish(entities);
+            var tick = world.CreateSystem<TimelineKindTickSystem>();
+            var feed = world.CreateSystem<TlFeedSystem<global::Tl.Generated.TlAuto_Tl_Unity_GoesBack_Tests_Feeds>>();
+            var apply = world.CreateSystem<TlKindSystem<global::Tl.Generated.TlAuto_Tl_Unity_GoesBackSample_Jobs>>();
+            var direction = entities.CreateEntityQuery(typeof(TimelineStep));
+            entities.CreateEntity(typeof(TlKeepHandovers));
+            var types = new List<ComponentType> { typeof(Tl.Unity.Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(PlaybackSideState), typeof(Shield) };
+            types.AddRange(ShieldingKind.Types);
+            var handover = Player();
+            var direct = Player();
+            if (scheduled)
+                for (var row = 2; row < 161; row++) Player();
+            entities.GetBuffer<TimelineRequest>(handover).Add(TimelineRequest.Start(0, 1, 0, key));
+            for (var i = 0; i < 3; i++) Step(true);
+            var before = entities.GetComponentData<Shield>(handover);
+            Assert.AreEqual(3, before.Tick);
+            Assert.Greater(before.Strength, 2f);
+
+            entities.GetBuffer<TimelineRequest>(direct).Add(TimelineRequest.Start(0, 2, 0, key));
+            Step(true);
+            Assert.AreEqual((7f, 1), Current(handover));
+            Assert.AreEqual((7f, 1), Current(direct));
+            var remembered = entities.GetBuffer<PlaybackSideState>(handover, true)[0];
+            Assert.AreEqual(1, remembered.History.Predecessor);
+            Assert.AreEqual(key, remembered.InstanceKey);
+            var directSides = entities.GetBuffer<PlaybackSideState>(direct, true);
+            Assert.AreEqual(key == 0 ? 0 : 1, directSides.Length);
+            if (key != 0)
+            {
+                Assert.AreEqual(key, directSides[0].InstanceKey);
+                Assert.IsTrue(directSides[0].History.Empty);
+            }
+
+            Step(false);
+            Assert.AreEqual((before.Strength, before.Tick), Current(handover));
+            Assert.AreEqual((0f, 0), Current(direct));
+
+            LibraryPart Part(string name, uint duration, float strength, string next, ushort nextId)
+            {
+                var timeline = new TypedTimeline { Name = name, Duration = duration, Next = next };
+                var track = new TypedTrack { Type = typeof(TlNoSettings<WardClip>) };
+                track.Clips.Add(new TypedClip { Type = typeof(WardClip), Start = 0, End = duration, Data = BitConverter.GetBytes(strength) });
+                timeline.Tracks.Add(track);
+                var bytes = LibraryBake.BakeTyped(timeline, manifest);
+                return new LibraryPart { Name = name, Tlb = bytes, Next = nextId, Kinds = LibraryBake.KindPayload(name, bytes, kinds) };
+            }
+
+            Entity Player()
+            {
+                var row = entities.CreateEntity(types.ToArray());
+                entities.SetComponentEnabled<TimelinePlaying>(row, false);
+                ShieldingKind.Init(entities, row);
+                return row;
+            }
+
+            (float Strength, int Tick) Current(Entity player)
+            {
+                var shield = entities.GetComponentData<Shield>(player);
+                return (shield.Strength, shield.Tick);
+            }
+
+            void Step(bool forward)
+            {
+                direction.SetSingleton(new TimelineStep { Forward = forward });
+                tick.Update(world.Unmanaged);
+                feed.Update(world.Unmanaged);
+                apply.Update(world.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+            }
         }
 
         static void Shine(Stage stage)
@@ -165,6 +254,39 @@ namespace GoesBackTests
         [Test]
         public void AValueThatIsSetWhileItsClipIsOnComesBackOnTheSameTick()
             => Assert.IsEmpty(GoesBack.Check(Shine, new GoesBackAttribute(typeof(GlowClip), typeof(Glow), typeof(Shield))));
+
+        [TestCase(typeof(MaxKind))]
+        [TestCase(typeof(Shielding))]
+        public void AKindThatNothingRunsCannotBorrowAClipsChange(Type kind)
+        {
+            var found = GoesBack.Check(stage => Summon(stage, Fault.None), new GoesBackAttribute(kind, typeof(Health)));
+
+            StringAssert.Contains($"the sample never plays {kind.Name}, so nothing was proven", string.Join("\n", found));
+        }
+
+        [TestCase(nameof(Glows))]
+        [TestCase(nameof(WardsThroughAKindOfAnotherAssembly))]
+        public void AKindThatThePlayedClipFeedsHasAProof(string name)
+        {
+            var sample = GoesBack.Samples(Here).Single(one => one.Name == name);
+
+            Assert.IsEmpty(GoesBack.Check((Action<Stage>)Delegate.CreateDelegate(typeof(Action<Stage>), sample), new GoesBackAttribute(typeof(Shielding), typeof(Shield))));
+        }
+
+        [Test]
+        public void AKindThatASystemOfTheProjectCallsHasAProof()
+        {
+            var found = GoesBack.Check(stage =>
+            {
+                stage.Entities.AddComponentData(stage.Player, new Health { Value = 100 });
+                stage.Entities.AddComponent<Pack>(stage.Player);
+                stage.Entities.AddComponentData(stage.Player, new HealsFromTheHost { Heals = 5 });
+                stage.Keep(buffer => buffer.Keep<Health>());
+                Shine(stage);
+            }, new GoesBackAttribute(typeof(Summoning), typeof(Health)));
+
+            Assert.IsEmpty(found);
+        }
 
         [TestCase(Fault.KeepsTheHealth, "Health.Value")]
         [TestCase(Fault.KeepsTheHealthOnTheFirstTick, "Health.Value")]

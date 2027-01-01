@@ -14,6 +14,7 @@ sealed class Rehearsal : IDisposable
     readonly KindStore kinds;
     readonly List<TickOfYours> systems;
     readonly ushort sample;
+    readonly Assembly[] used;
     readonly Dictionary<Type, EventOutput> outputs = new();
     readonly Type[] events;
     public int[] Delivered { get; }
@@ -25,7 +26,7 @@ sealed class Rehearsal : IDisposable
     {
         play(stage);
         stage.Repeat(copies);
-        var used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
+        used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
         world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep));
         players = new PlaybackTable(stage.Capacity);
         kinds = new KindStore(world, players);
@@ -53,7 +54,7 @@ sealed class Rehearsal : IDisposable
 
     public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(Events<>);
 
-    public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
+    public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && (UsesCustomTick || GoesBack.Runs(clip, stage, used));
 
     public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
         || stage.Markers.Any(marker => marker.Type == type);

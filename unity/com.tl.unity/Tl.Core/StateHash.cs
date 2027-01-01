@@ -71,6 +71,6 @@ public struct TlStateHash
             Int(slot);
             Word(key);
         }
-        for (var slot = 0; slot < count; slot++) History(table.HistoryOf(entity, slot));
+        for (var slot = 0; slot < count; slot++) History(table.HistoryOf(entity, slot).Hashed(table.InstanceKeyOf(entity, slot)));
     }
 }

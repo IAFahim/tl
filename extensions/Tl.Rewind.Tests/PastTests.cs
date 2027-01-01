@@ -268,6 +268,7 @@ public sealed unsafe partial class UseTests
     public void ARollbackEveryTickMatchesAGameThatNeverWentBack()
     {
         using var game = new Game(); using var pure = new Game();
+        pure.Players.KeepHandovers = true;
         using var buffer = new RewindBuffer(game.Players, 45).Keep(game.Tallies).Keep(game.Bag);
         var asks = new List<(int, ushort, ushort)>[400]; var r = new Random(9);
         for (var i = 0; i < 400; i++) { asks[i] = []; for (var n = r.Next(5); n > 0; n--) asks[i].Add((r.Next(Rows), (ushort)r.Next(1, 4), (ushort)r.Next(3))); }

@@ -99,7 +99,7 @@ The library is the package `Tl.Testing`, from version 5.1.0 on. Add it to your t
 dotnet add package Tl.Testing
 ```
 
-xUnit, NUnit and MSTest work.
+xUnit, NUnit and MSTest work. A project that references more than one of them gets the test in each, so it runs whichever adapter you installed. With the adapters of two frameworks it runs twice.
 
 | Call | What it does |
 |---|---|
@@ -190,6 +190,15 @@ A recorded case ends in `[recorded]`. It must play the named clip or marker and 
 ## Which clips need a sample
 
 Every clip, every marker, and every kind that no clip of the same project feeds. The test looks at the test project itself and at every project it references, also one that no test mentions. It leaves out what has its own tests: a NuGet package, and in Unity a package from a Git address or a registry. In Unity it also leaves out a package in your project or on your disk, when an assembly definition in that package references `Tl.Unity.Testing`.
+
+A sample that names a kind has to run that kind. The clip it plays feeds the kind, or a kind or method that runs calls it, or in Unity a system of your project does. Otherwise the test fails, even when something else in the sample changes the declared type:
+
+```
+StatsAttackBonus played backward:
+  the sample never plays StatsAttackBonus, so nothing was proven
+```
+
+tl reads this from the compiled code: it follows the calls, without knowing which of them your sample reaches. A call behind an `if` counts, and so does everything that an object or value implements, once your code creates it or gives it to code outside your project. A `typeof`, a boxed kind or a type argument alone doesn't. It can't follow a call made through reflection, and it doesn't check what a .NET sample does in `EachTick`, so make sure yourself that such a sample runs the kind it names.
 
 A test project that doesn't reference the test library isn't checked. From tl 6.0 on it will fail instead.
 

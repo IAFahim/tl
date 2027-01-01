@@ -31,6 +31,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
     public Tape* Tape;
     public Playback* Slots;
     public int Count;
+    public OnDemandTable<TRow>.Sink Side;
     public void* Row;
 
     void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
@@ -64,18 +65,21 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
                 var sampled = q < samples;
                 var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
                 if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var seen = In.Plan.Motion.Seen(Mine, in s, out var stays);
-                var row = In.Plan.Motion.RowOf(in seen);
+                var seen = KindRules.SetterDirection(s, Mine->Sets);
+                var before = Mine->Sets && KindRules.SetterBoundary(in seen, In.Plan.Motion.Rules);
+                if (before && !KindRules.SetPredecessor(ref seen, in In.Plan.Rules, In.Tape->Crossings, samples, q, In.Side, In.Side.Entity)) continue;
+                var row = before ? seen.Timeline - 1 : In.Plan.Motion.RowOf(in seen);
                 if (!Mine->Has(row)) continue;
-                ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in seen))];
+                ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];
                 if (run.Spans == 0) continue;
                 if (!sampled) listed = true;
                 if ((sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) || (s.Flags & Paused) != 0) continue;
-                if (!stays && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
+                if (!before && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
                 {
                     for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
                     continue;
                 }
+                if (before) s = seen;
                 for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
                     if (Span(in s, k, out var value)) Take(in value);
             }

@@ -101,7 +101,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     readonly ulong* _playing;
     readonly int _playingWords;
     KindStore? _kinds;
-    readonly RequestQueue* _consumer, _pending;
+    readonly RequestQueue* _requests;
     readonly ClosingList* _closing;
     bool _disposed, _handovers;
     internal ulong LibraryEpoch;
@@ -144,8 +144,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         for (var i = 0; i < _freeHeads.Length; i++) _freeHeads[i] = -1;
         _playingWords = (entityCapacity + 63) >> 6;
         _playing = Zeroed<ulong>(_playingWords);
-        _consumer = RequestQueue.Create();
-        _pending = RequestQueue.Create();
+        _requests = RequestQueue.Create();
         _closing = ClosingList.Create();
         if (horizonLimit != 0)
         {
@@ -175,6 +174,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (kinds != null && _kinds != null) throw new InvalidOperationException("A KindStore is already attached to this PlaybackTable.");
         Thaw();
+        for (var e = 0; kinds == null && e < _entities; e++) Count(e);
         _kinds = kinds;
     }
 
@@ -326,8 +326,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         _seen = Landed = 0;
     }
 
-    public RequestQueue* Pending => _pending;
-    public RequestQueue* Consumer => _consumer;
+    public RequestQueue* Pending => _requests;
+    public RequestQueue* Consumer => _requests;
     public ClosingList* Closing => _closing;
 
     PlaybackTable Alive => _disposed ? throw new ObjectDisposedException(nameof(PlaybackTable)) : this;
@@ -363,7 +363,30 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         var history = _history.Get(SparseRows.Key(entity, slot));
         if (!history.Empty && history.Generation != HistoryGeneration) return default;
-        return history;
+        return history.Runs ? history.At(Time) : history;
+    }
+
+    internal bool Runs(int entity, int slot, int by)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var at = SlotsOf(entity)[slot];
+        if (((byte)(at.Flags & ~(PlaybackFlags.Reverse | HasSideState)) | at.Rate) != 0) return false;
+        var history = _history.Seek(key);
+        if (history == null || history->Empty || history->Generation != HistoryGeneration) return false;
+        var duration = (int)Library!._view.Timelines[at.Timeline - 1].Duration;
+        return (at.Flags & PlaybackFlags.Reverse) != 0 ? history->Run(Time + by + at.Tick, -duration, Time) : history->Run(Time + by - at.Tick, duration, Time);
+    }
+
+    internal void Count(int entity)
+    {
+        for (var i = 0; i < _counts[entity]; i++)
+            if ((SlotsOf(entity)[i].Flags & HasSideState) != 0 && Running(entity, i)) SetHistory(entity, i, HistoryOf(entity, i));
+    }
+
+    internal bool Running(int entity, int slot)
+    {
+        var history = _history.Seek(SparseRows.Key(entity, slot));
+        return history != null && history->Runs;
     }
 
     uint HistoryGeneration => (uint)LibraryEpoch;
@@ -635,7 +658,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         public void Purge(int index) => _table._kinds?.Purge(_entity, index);
     }
 
-    void Add(int entity, ushort timeline, ushort at, RequestOp op, uint key = 0) => RequestQueue.Add(Alive._pending, entity, -1, timeline, at, op, key);
+    void Add(int entity, ushort timeline, ushort at, RequestOp op, uint key = 0) => RequestQueue.Add(Alive._requests, entity, -1, timeline, at, op, key);
     public void Start(int entity, ushort timeline, ushort at = 0) => Add(entity, timeline, at, Op.Start);
     public void Start(int entity, ushort timeline, ushort at, uint instanceKey) => Add(entity, timeline, at, Op.Start, instanceKey);
     public void StopInstance(int entity, uint instanceKey) => Add(entity, 0, 0, Op.StopInstance, instanceKey);
@@ -707,11 +730,12 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (m.Installing) DroppedStarts = dropped;
         m.Io(ref _wait);
         m.Io(ref _back);
-        RequestQueue.Image(_consumer, m);
-        RequestQueue.Image(_pending, m);
+        RequestQueue.Image(_requests, m);
         ClosingList.Image(_closing, m);
         _keys.Image(m);
         _history.Image(m);
+        var time = Time - m.Of(Time);
+        for (var i = 0; m.Installing && time != 0 && i < _history.Capacity; i++) _history.Items[i].Value.Shift(time);
         _kinds?.Image(m);
         m.End();
         if (!reserving) _kinds?.ImagePack(m);
@@ -752,8 +776,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         var dropped = m.Of(DroppedStarts);
         var back = m.Of(Back);
         if (m.Installing) (DroppedStarts, Back) = (dropped, back);
-        RequestQueue.Image(_consumer, m);
-        RequestQueue.Image(_pending, m);
+        RequestQueue.Image(_requests, m);
         ClosingList.Image(_closing, m);
         _kinds?.Rest(m);
     }
@@ -764,8 +787,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         Library = null;
         _kinds?.Dispose();
         _disposed = true;
-        RequestQueue.Free(_pending);
-        RequestQueue.Free(_consumer);
+        RequestQueue.Free(_requests);
         ClosingList.Free(_closing);
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _blocks);

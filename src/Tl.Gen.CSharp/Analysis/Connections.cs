@@ -31,9 +31,9 @@ internal static class Connections
             foreach (var parameter in method.Parameters)
                 if (parameter.Type is INamedTypeSymbol { IsGenericType: true } framed && Same(framed.OriginalDefinition, frame)
                     && framed.TypeArguments[0] is INamedTypeSymbol clip && clips.TryGetValue(clip, out var read))
-                    ScanClip(body, model, parameter, read);
+                    ScanReads(body, model, parameter, read, framed: true);
                 else if (parameter.Type is INamedTypeSymbol whole && clips.TryGetValue(whole, out var held))
-                    ScanWhole(body, model, parameter, held);
+                    ScanReads(body, model, parameter, held, framed: false);
         }
         foreach (var pair in clips)
             if (pair.Value.Seen && !pair.Value.Escaped)
@@ -106,25 +106,19 @@ internal static class Connections
     static MemberAccessExpressionSyntax? Target(IdentifierNameSyntax id)
         => id.Parent is MemberAccessExpressionSyntax access && access.Expression == id ? access : null;
 
-    static void ScanClip(SyntaxNode body, SemanticModel model, IParameterSymbol parameter, Use use)
+    static void ScanReads(SyntaxNode body, SemanticModel model, IParameterSymbol parameter, Use use, bool framed)
     {
-        use.Seen = true;
+        use.Seen |= framed;
         foreach (var id in Uses(body, model, parameter))
         {
             var access = Target(id);
             if (access is null) use.Escaped = true;
+            else if (!framed) use.Names.Add(access.Name.Identifier.ValueText);
             else if (access.Name.Identifier.ValueText == "Clip")
             {
                 if (access.Parent is MemberAccessExpressionSyntax field && field.Expression == access) use.Names.Add(field.Name.Identifier.ValueText);
                 else use.Escaped = true;
             }
         }
-    }
-
-    static void ScanWhole(SyntaxNode body, SemanticModel model, IParameterSymbol parameter, Use use)
-    {
-        foreach (var id in Uses(body, model, parameter))
-            if (Target(id) is { } access) use.Names.Add(access.Name.Identifier.ValueText);
-            else use.Escaped = true;
     }
 }

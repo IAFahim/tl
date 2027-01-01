@@ -75,7 +75,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     readonly Frame* _frames;
     readonly int _depth;
     Plan<TRow> _plan;
-    SparseRows<Side> _side;
+    ref SparseRows<Side> _side => ref _view.Side;
     Tape _tape;
     Agenda _due;
     View _view;
@@ -219,7 +219,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
-        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, KeepHandovers ? &history : null);
+        if (Now != head->Anchor)
+        {
+            _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
+            if (history.Empty && _side.Get(Key(entity, i)).Key == 0) slot.Flags &= ~HasSideState;
+        }
         return PlaybackRules.IsLive(in slot);
     }
 
@@ -235,9 +239,9 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         *_view.RowOf<TRow>(head) = row;
         for (var i = 0; i < head->Count; i++)
         {
-            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
+            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && PlaybackRules.Remembers(_plan.Motion.Rules + slots[i].Timeline - 1);
             var history = side ? HistoryOf(ref _side, entity, i) : default;
-            _plan.Motion.Settle(ref slots[i], ticks, KeepHandovers ? &history : null);
+            _plan.Motion.Settle(ref slots[i], ticks, &history);
             if (side) SetHistory(entity, i, ref slots[i], in history);
         }
         head->Anchor = Now;
@@ -247,7 +251,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     void Remember()
     {
         AlignedFree(_view.Memos);
-        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now };
+        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now, Side = _side };
         if (_view.MemoBytes != 0) _view.Memos = (byte*)Zeroed((nuint)_view.Entities * (nuint)_view.MemoBytes);
     }
 
@@ -402,18 +406,18 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
         fixed (Tape* tape = &_tape)
         {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Row = row };
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
             default(TRow).Kinds(ref live);
         }
     }
 
-    static int DueOf(Head* head)
+    int DueOf(Head* head)
     {
         var due = 0;
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = Motion.Due(in slots[i]);
+            var at = PlaybackRules.SideDue(in slots[i], KeepHandovers ? _plan.Motion.Rules : null);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -595,7 +599,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (head->Spill != 0) Release(SlotsOf(head), head->Spill);
         _due.Renew(0);
         _plan = from._plan;
-        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1 };
+        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1, Side = _side };
         Copy((byte*)source, (byte*)head, _view.Stride);
         if (head->Spill != 0) Spill(head, head->Spill, SlotsOf(source));
         for (var i = 0; i < head->Count; i++)
@@ -625,7 +629,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan.Dispose();
     }
 
-    struct Sink : IPlaybackSlots, IKindRows
+    internal struct Sink : IPlaybackSlots, IKindRows
     {
         public OnDemandTable<TRow> Table;
         public Head* Head;

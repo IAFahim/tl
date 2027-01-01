@@ -231,7 +231,7 @@ namespace Unity.Entities
         public readonly bool Has<T>(ref ComponentTypeHandle<T> handle) => handle.m_Cache.Find(Data, handle.m_Type) >= 0;
         public readonly bool Has<T>(ref BufferTypeHandle<T> handle) where T : unmanaged, IBufferElementData => handle.m_Cache.Find(Data, handle.m_Type) >= 0;
         public readonly bool Has<T>(BufferTypeHandle<T> handle) where T : unmanaged, IBufferElementData => handle.m_Cache.Find(Data, handle.m_Type) >= 0;
-        public readonly bool Has(ref DynamicComponentTypeHandle handle) => Fresh(ref handle).m_Cache.Find(Data, handle.m_Type) >= 0;
+        public readonly bool Has(ref DynamicComponentTypeHandle handle) => handle.m_Cache.Find(Data, handle.m_Type) >= 0;
         public readonly bool Has<T>() => Data->IndexOf(TypeManager.GetTypeIndex<T>()) >= 0;
         public readonly bool Has<T>(SharedComponentTypeHandle<T> handle) where T : struct, ISharedComponentData => handle.m_Cache.Find(Data, handle.m_Type) >= 0;
         public readonly bool HasChunkComponent<T>(ref ComponentTypeHandle<T> handle) => handle.m_ChunkCache.Find(Data, handle.m_Type | TypeIndex.ChunkFlag) >= 0;

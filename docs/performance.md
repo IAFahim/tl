@@ -404,6 +404,19 @@ Engine `68219cdd`, AMD Ryzen 5 8500G, 6 cores, Windows 11, tl.unity `2f83b4f`, U
 
 The figures are the middle of three runs, and one run for a million entities. `TlRewind` adds nothing to the entities themselves. It takes about 150 bytes for each entity before the first tick, and then what each tick adds.
 
+That table is from before the buffer stored only the 4 bytes that changed. In the [fight](#speed-of-a-fight), with `automatic` and 1,000 steps kept, it now takes less than half the memory, and a rollback takes no longer:
+
+| Fight | Fighters | Memory before | Memory now | Workers | Back 40 and play again before, ms | Now, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `horde` | 500 | 57.5 MB | 22.5 MB | 0 | 14.6 | 14.5 |
+| | | | | 3 | 8.66 | 8.51 |
+| `raid` | 2,000 | 276 MB | 109 MB | 0 | 79.7 | 79.7 |
+| | | | | 3 | 32.8 | 31.9 |
+| `battle` | 10,000 | 1,123 MB | 425 MB | 0 | 328 | 314 |
+| | | | | 3 | 120 | 120 |
+
+Unity 7000.0.0b2 with Burst, IL2CPP player, Linux, 4 cores, 2026-12-31, the middle of three starts, tl `2fc27bd4` before and `ff350825` now. The jump back alone takes 22 to 49% longer than before, at most 1.2 ms more in the `battle`, and recording a step takes 7 to 12% less.
+
 ### The fight in Unity, on a PC and a phone
 
 The same fight as [in .NET](#speed-of-a-fight), in a Unity player that first checks its state against .NET. `automatic` is what a library does by default. `fused` is for a game that writes its own systems, and its fight has no `Idle` and no events. Workers are job workers beside the main thread, so *no workers* is one core. A cell is the middle time of one step in ms, and in brackets the slowest of 100. The PC player was built with tl `ac7b62e6`, one change before the engine of the .NET tables. That change renames the count of an entity's slots to `SlotCountOf`, and `CountOf` now counts what plays. The phone player was built with tl `68d47e1e`, which is newer.

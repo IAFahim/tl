@@ -45,7 +45,7 @@ public sealed record Journey(PackScript Script, int Ticks, long MaxBytes, bool K
 
 public sealed class JourneyTally
 {
-    public long Steps, Landings, Looks, Resumes, Wrong, Restarts, Farthest, Packed, Entities, Bytes, Keys;
+    public long Steps, Landings, Looks, Resumes, Wrong, Restarts, Farthest, Packed, Entities, Bytes, Keys, Alone;
 
-    public override string ToString() => $"steps {Steps}, landings {Landings}, returns {Looks}, resumes {Resumes}, wrong ticks undone {Wrong}, restarts {Restarts}, farthest back {Farthest}, packed {100.0 * Packed / Math.Max(1, Entities):0.0}%, most bytes {Bytes}";
+    public override string ToString() => $"steps {Steps}, landings {Landings}, returns {Looks}, resumes {Resumes}, wrong ticks undone {Wrong}, restarts {Restarts}, farthest back {Farthest}, packed {100.0 * Packed / Math.Max(1, Entities):0.0}%, most bytes {Bytes}, played on without a kind store {Alone}";
 }
