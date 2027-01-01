@@ -1,0 +1,208 @@
+
+    [TestFixture]
+    public unsafe class KeptPickedRouteGraveTests
+    {
+        const ushort Cue = 1;
+        const uint OwnerKey = 17;
+
+        [Test]
+        public void KeptRouteOnlyOwnerSurvivesAbandonedGraveAndCleansUpAgain()
+        {
+            global::Tl.LibraryTimeline* timelines = stackalloc global::Tl.LibraryTimeline[1];
+            timelines[0] = new global::Tl.LibraryTimeline { Id = Cue, Loop = 1, Duration = 60 };
+            using var world = new World("KeptPickedRouteGrave");
+            var em = world.EntityManager;
+            var library = em.CreateEntity();
+            em.AddComponentData(library, new TimelineLibrary { View = new global::Tl.LibraryView { Version = 1, TimelineCount = 1, Timelines = timelines } });
+            em.AddComponentData(library, new TimelineStep { Forward = true });
+            var actor = em.CreateEntity(typeof(Playback), typeof(TimelineRequest), typeof(PlaybackSideState), typeof(TimelinePlaying));
+            em.SetComponentEnabled<TimelinePlaying>(actor, false);
+            var owner = em.CreateEntity(typeof(TlPickedActor), typeof(TlTimelineSet), typeof(TimelineRequest));
+            em.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Cue });
+            em.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = actor, Slot = 0, Set = 0 });
+            var pick = world.CreateSystem<TlPickRequestSystem>();
+            var requests = world.CreateSystem<TimelineRequestSystem>();
+            var advance = world.CreateSystem<TimelineAdvanceSystem>();
+
+            em.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(-1, Cue, 0, OwnerKey));
+            Pick();
+            var runs = em.GetBuffer<TlPickedRun>(owner, true);
+            Assert.AreEqual(1, runs.Length);
+            var route = runs[0];
+            Assert.AreEqual(actor, route.Actor);
+            Assert.AreEqual(0, route.Pick);
+            Assert.AreEqual(Cue, route.Timeline);
+            Assert.AreEqual(OwnerKey, route.OwnerKey);
+            Assert.AreNotEqual(0u, route.Key);
+            Assert.AreEqual(1, em.GetBuffer<TimelineRequest>(actor, true).Length);
+            Assert.AreEqual(route.Key, em.GetBuffer<TimelineRequest>(actor, true)[0].InstanceKey);
+            Assert.IsFalse(em.HasBuffer<Playback>(owner));
+            em.RemoveComponent<TimelineRequest>(owner);
+            Consume();
+            Assert.IsTrue(HasLiveKey(route.Key));
+            var directKey = route.Key == uint.MaxValue ? 1u : route.Key + 1u;
+            em.GetBuffer<TimelineRequest>(actor).Add(TimelineRequest.Start(-1, Cue, 0, directKey));
+            Consume();
+
+            var buffer = TlRewindBuffer.Create(em, 3);
+            try
+            {
+                var before = buffer.World->Types.Length;
+                Assert.AreEqual(264, RewindHandles.Capacity);
+                Assert.Less(before, RewindHandles.Capacity);
+                Assert.AreEqual(-1, buffer.World->IdOf(owner), "The owner has no ordinary rewind row before opting in");
+                Assert.GreaterOrEqual(buffer.World->IdOf(actor), 0);
+                Assert.AreEqual(0, RouteDescriptors());
+                buffer.Keep<TlPickedRun>();
+                buffer.Record(em);
+                Assert.AreEqual(before + 1, buffer.World->Types.Length, "Keep uses one ordinary descriptor");
+                Assert.AreEqual(1, RouteDescriptors());
+                Assert.GreaterOrEqual(buffer.World->IdOf(owner), 0);
+                var saved = buffer.Now;
+                AssertAlive();
+
+                BuryAndClean();
+                buffer.Record(em);
+                var abandoned = buffer.Now;
+                AssertGrave(abandoned);
+                Assert.Greater(abandoned, saved);
+                Assert.IsTrue(buffer.GoTo(em, saved));
+                Assert.AreEqual(0, buffer.Missing);
+                AssertAlive();
+                AssertGrave(abandoned);
+                buffer.Return(em);
+                Assert.AreEqual(abandoned, buffer.Now);
+                AssertGrave(abandoned);
+                AssertDead();
+                Assert.IsTrue(buffer.GoTo(em, saved));
+                Assert.AreEqual(0, buffer.Missing);
+                AssertGrave(abandoned);
+                buffer.Resume(em);
+                Assert.AreEqual(0, buffer.World->Graves.Length);
+                Assert.AreEqual(saved, buffer.Latest);
+                Assert.IsFalse(buffer.Looking);
+                AssertAlive();
+
+                for (var i = 0; i < 5; i++)
+                {
+                    buffer.Record(em);
+                    AssertAlive();
+                }
+                Assert.Greater(buffer.Oldest, abandoned, "The discarded future grave is older than all reachable history");
+                Assert.AreEqual(0, buffer.World->Graves.Length);
+
+                BuryAndClean();
+                buffer.Record(em);
+                var committed = buffer.Now;
+                AssertGrave(committed);
+                Assert.Greater(committed, abandoned);
+                for (var i = 0; i < 4; i++) buffer.Record(em);
+                Assert.Greater(buffer.Oldest, committed);
+                Assert.AreEqual(0, buffer.World->Graves.Length);
+                Assert.IsFalse(em.Exists(owner), "The committed grave expires normally");
+                Assert.IsFalse(HasLiveKey(route.Key));
+                Assert.IsTrue(HasLiveKey(directKey));
+                Assert.AreEqual(0, em.GetBuffer<TimelineRequest>(actor, true).Length);
+            }
+            finally
+            {
+                buffer.Dispose(em);
+            }
+
+            int RouteDescriptors()
+            {
+                var count = 0;
+                var type = ComponentType.ReadWrite<TlPickedRun>().TypeIndex;
+                for (var i = 0; i < buffer.World->Types.Length; i++)
+                {
+                    var descriptor = buffer.World->Types[i];
+                    if (descriptor.Type.TypeIndex != type) continue;
+                    count++;
+                    Assert.AreEqual(RewindShape.Buffer, descriptor.Shape);
+                    Assert.IsFalse(descriptor.Grows, "An explicitly kept cleanup buffer has removable presence");
+                }
+                return count;
+            }
+
+            void Pick()
+            {
+                pick.Update(world.Unmanaged);
+                em.CompleteAllTrackedJobs();
+            }
+
+            void Consume()
+            {
+                requests.Update(world.Unmanaged);
+                advance.Update(world.Unmanaged);
+                em.CompleteAllTrackedJobs();
+            }
+
+            void AssertAlive()
+            {
+                Assert.IsTrue(em.Exists(owner));
+                Assert.IsFalse(em.HasComponent<TlDestroyed>(owner));
+                Assert.IsFalse(em.HasComponent<Disabled>(owner));
+                Assert.IsFalse(em.HasBuffer<Playback>(owner));
+                Assert.IsFalse(em.HasBuffer<TimelineRequest>(owner));
+                Assert.IsTrue(em.HasBuffer<TlPickedRun>(owner));
+                var restored = em.GetBuffer<TlPickedRun>(owner, true);
+                Assert.AreEqual(1, restored.Length);
+                Assert.AreEqual(route.Actor, restored[0].Actor);
+                Assert.AreEqual(route.Pick, restored[0].Pick);
+                Assert.AreEqual(route.Timeline, restored[0].Timeline);
+                Assert.AreEqual(route.OwnerKey, restored[0].OwnerKey);
+                Assert.AreEqual(route.Key, restored[0].Key);
+                Assert.IsTrue(HasLiveKey(route.Key));
+                Assert.IsTrue(HasLiveKey(directKey));
+                Assert.AreEqual(0, em.GetBuffer<TimelineRequest>(actor, true).Length);
+            }
+
+            void AssertDead()
+            {
+                Assert.IsTrue(em.Exists(owner), "TlDestroy retains the full entity until its grave expires");
+                Assert.IsTrue(em.HasComponent<TlDestroyed>(owner));
+                Assert.IsTrue(em.HasComponent<Disabled>(owner));
+                Assert.IsFalse(em.HasBuffer<TlPickedRun>(owner));
+                Assert.IsFalse(HasLiveKey(route.Key));
+                Assert.IsTrue(HasLiveKey(directKey));
+                Assert.AreEqual(0, em.GetBuffer<TimelineRequest>(actor, true).Length);
+            }
+
+            void AssertGrave(long tick)
+            {
+                Assert.AreEqual(1, buffer.World->Graves.Length);
+                Assert.AreEqual(owner, buffer.World->Graves[0].Entity);
+                Assert.AreEqual(tick, (long)buffer.World->Graves[0].Tick);
+            }
+
+            void BuryAndClean()
+            {
+                Assert.AreEqual(0, buffer.World->Graves.Length);
+                var deathTick = buffer.Latest + 1;
+                em.TlDestroy(owner);
+                AssertGrave(deathTick);
+                Assert.IsTrue(em.HasComponent<Disabled>(owner));
+                Assert.IsTrue(em.HasBuffer<TlPickedRun>(owner));
+                Pick();
+                Assert.IsFalse(em.HasBuffer<TlPickedRun>(owner));
+                var queued = em.GetBuffer<TimelineRequest>(actor, true);
+                Assert.AreEqual(1, queued.Length);
+                Assert.AreEqual(global::Tl.RequestOp.StopInstance, queued[0].Op);
+                Assert.AreEqual(route.Key, queued[0].InstanceKey);
+                Consume();
+                AssertGrave(deathTick);
+                AssertDead();
+            }
+
+            bool HasLiveKey(uint key)
+            {
+                var slots = em.GetBuffer<Playback>(actor, true);
+                foreach (var side in em.GetBuffer<PlaybackSideState>(actor, true))
+                    if (side.InstanceKey == key && side.Slot < slots.Length &&
+                        slots[side.Slot].Timeline == Cue && (slots[side.Slot].Flags & global::Tl.PlaybackFlags.HasSideState) != 0 &&
+                        (slots[side.Slot].Flags & global::Tl.PlaybackFlags.Stopping) == 0)
+                        return true;
+                return false;
+            }
+        }
+    }
