@@ -412,3 +412,227 @@ public struct MixedRateSetterMarkTrack : IMarker<MixedRateSetterMark>
     [Pulse(typeof(Sum<Score>), On = ClipEvent.Marker)]
     public static Score Mark(in MarkerFrame<MixedRateSetterMark> frame) => new() { Points = frame.Direction * frame.Marker.Points };
 }
+
+public sealed unsafe class PlainHandoverOracleTests
+{
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public void ForwardHandoverMatchesGeneratedToday(bool eager, bool overwrite, bool sampled)
+    {
+        var library = Libraries.Of(
+            Libraries.Line(3, false, "line2", (0, 3, new ShowMixClip { Peak = 8 })),
+            Libraries.Line(21, true, null, (0, 21, new HeatClip { Rate = 1 })),
+            Libraries.Line(24, true, null, (0, 24, new ShowMixClip { Peak = 8 })));
+        using var today = new Today(library, 1, 3, true);
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<MixView>(world, 1, 3, 0, true);
+
+        void Send(Action<Requests> command)
+        {
+            command(today.World.Requests(today.Players).For(0, -1));
+            command(table[0]);
+        }
+
+        void Tick(int expected, ushort line, int lineTick, int standingTick, int phase)
+        {
+            today.Tick();
+            table.Tick();
+            var view = today.Players.View;
+            var slots = new Span<Playback>(view.RunOf(0), view.SlotCountOf(0)).ToArray()
+                .Where(static s => PlaybackRules.IsLive(in s)).OrderBy(static s => s.Timeline).ToArray();
+            var here = new Playback[PlaybackTable.MaxSlots];
+            var count = table.Slots(0, here);
+            Assert.Equal(slots.Length, count);
+            Assert.Equal(slots.Select(static s => (s.Timeline, s.Tick, s.Flags, s.Rate, s.Phase, s.Channel)),
+                here.Take(count).OrderBy(static s => s.Timeline).Select(static s => (s.Timeline, s.Tick, s.Flags, s.Rate, s.Phase, s.Channel)));
+            Assert.Equal(standingTick, (int)slots.Single(s => s.Timeline == 3).Tick);
+            Assert.Equal(phase, (int)slots.Single(s => s.Timeline == 3).Phase);
+            if (line != 0)
+                Assert.Equal(lineTick, (int)slots.Single(s => s.Timeline == line).Tick);
+            Assert.Equal((expected, expected), (today.Mix[0].Mix.Now, table.Read<Mix>(0).Now));
+        }
+
+        Send(r => r.Start(3));
+        Tick(800, 0, 0, 0, 0);
+        Send(r => r.SetSpeed(3, 4));
+        Send(r => r.Start(1, sampled ? (ushort)1 : (ushort)39));
+        Tick(sampled ? 801 : 802, 1, sampled ? 1 : 2, 0, 4);
+        var held = overwrite ? 99 : (sampled ? 801 : 802);
+        if (overwrite)
+        {
+            today.Mix[0].Mix.Now = held;
+            today.Push(0);
+            table.Write(0, today.Mix[0].Mix);
+        }
+        if (eager) Send(r => r.SetSpeed(1, sampled ? (ushort)32 : (ushort)16));
+        Tick(sampled ? 802 : held, 2, 0, 0, 8);
+        Tick(sampled ? 802 : held, 2, sampled ? 2 : 1, 0, 12);
+        Tick(801, 2, sampled ? 4 : 2, 1, 0);
+    }
+}
+
+public sealed class SampledIntermediateHandoverTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TerminalAfterAnIntermediateSetterAgreesWithGeneratedPlayback(bool overwrite)
+    {
+        var library = Libraries.Of(
+            Libraries.Line(2, false, "line2", (0, 2, new HeatClip { Rate = 1 })),
+            Libraries.Line(1, false, "line3", (0, 1, new ShowMixClip { Peak = 9 })),
+            Libraries.Line(1, false, null, (0, 1, new HeatClip { Rate = 1 })),
+            Libraries.Line(24, true, null, (0, 24, new ShowMixClip { Peak = 2 })));
+        using var today = new Today(library, 1, 4, true);
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<MixView>(world, 1, 4, 0, true);
+        void Send(Action<Requests> f)
+        {
+            f(today.World.Requests(today.Players).For(0, -1));
+            f(table[0]);
+        }
+        void Step()
+        {
+            today.Tick();
+            table.Tick();
+        }
+        Send(r => r.Start(1));
+        Send(r => r.Start(4));
+        Step();
+        Send(r => r.SetSpeed(4, 4));
+        Step();
+        Assert.Equal((200, 200), (today.Mix[0].Mix.Now, table.Read<Mix>(0).Now));
+        if (overwrite)
+        {
+            today.Mix[0].Mix.Now = 99;
+            today.Push(0);
+            table.Write(0, today.Mix[0].Mix);
+        }
+        Send(r => r.SetSpeed(1, 48));
+        Step();
+        Assert.Equal(3, today.Players.Kinds!.SamplesOf(0));
+        Assert.Equal(1, table.CountOf(0));
+        Assert.Equal((200, 200), (today.Mix[0].Mix.Now, table.Read<Mix>(0).Now));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public unsafe void ReverseReturnThatParksTheSlotRefreshesOnlyItsCurrentSetter(bool returnedKind)
+    {
+        var first = returnedKind
+            ? Libraries.Line(1, false, "line2", (0, 1, new ShowMixClip { Peak = 9 }))
+            : Libraries.Line(1, false, "line2", (0, 1, new HeatClip { Rate = 1 }));
+        var second = returnedKind
+            ? Libraries.Line(24, false, null, (0, 24, new HeatClip { Rate = 1 }))
+            : Libraries.Line(24, false, null, (0, 24, new ShowMixClip { Peak = 9 }));
+        var standing = Libraries.Line(24, true, null, (0, 24, new ShowMixClip { Peak = 2 }));
+        var library = Libraries.Of(first, second, standing);
+        using var today = new Today(library, 1, 3, true);
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<MixView>(world, 1, 3, 0, true);
+
+        void Send(Action<Requests> f)
+        {
+            f(today.World.Requests(today.Players).For(0, -1));
+            f(table[0]);
+        }
+
+        void Step()
+        {
+            today.Tick();
+            table.Tick();
+        }
+
+        void At(ushort timeline, ushort tick, bool reverse, bool parked = false)
+        {
+            var view = today.Players.View;
+            var actual = new Span<Playback>(view.RunOf(0), view.SlotCountOf(0)).ToArray()
+                .Single(s => s.Timeline == timeline && PlaybackRules.IsLive(in s));
+            var slots = new Playback[PlaybackTable.MaxSlots];
+            var count = table.Slots(0, slots);
+            var other = slots.Take(count).Single(s => s.Timeline == timeline);
+            Assert.Equal((tick, reverse, parked),
+                (actual.Tick, (actual.Flags & PlaybackFlags.Reverse) != 0, PlaybackRules.IsParked(actual.Flags)));
+            Assert.Equal((actual.Tick, actual.Flags, actual.Rate, actual.Phase), (other.Tick, other.Flags, other.Rate, other.Phase));
+        }
+
+        Send(r => r.Start(1));
+        Step();
+        At(1, 0, false);
+        Send(r => r.SetSpeed(1, 16));
+        Step();
+        At(2, 0, false);
+        Send(r => r.Reverse(2, true));
+        Send(r => r.Start(3));
+        Step();
+        At(2, 0, true);
+        At(3, 0, false);
+        Assert.Equal(today.Mix[0].Mix.Now, table.Read<Mix>(0).Now);
+        today.Mix[0].Mix.Now = 99;
+        today.Push(0);
+        table.Write(0, today.Mix[0].Mix);
+
+        Send(r => r.SetSpeed(2, 32));
+        Send(r => r.SetSpeed(3, 4));
+        Step();
+        var kinds = today.Players.Kinds!;
+        Assert.Equal(2, kinds.SamplesOf(0));
+        var samples = kinds.CrossingsOf(0);
+        Assert.True(samples != null);
+        Assert.Equal(samples[0].Slot, samples[1].Slot);
+        Assert.Equal(((ushort)1, (ushort)0, (byte)0), (samples[0].Timeline, samples[0].Tick, samples[0].Substep));
+        Assert.Equal(((ushort)1, (ushort)0, (byte)1), (samples[1].Timeline, samples[1].Tick, samples[1].Substep));
+        Assert.True((samples[0].Flags & PlaybackFlags.Reverse) != 0);
+        Assert.True((samples[1].Flags & PlaybackFlags.Reverse) != 0);
+        Assert.True(KindScore.Listed(samples[0].Flags));
+        Assert.False(KindScore.Listed(samples[1].Flags));
+        Assert.True(PlaybackRules.IsParked(samples[1].Flags));
+        At(1, 0, true, true);
+        At(3, 0, false);
+        Assert.Equal(2, table.CountOf(0));
+        var expected = returnedKind ? 200 : 99;
+        Assert.Equal((expected, expected), (today.Mix[0].Mix.Now, table.Read<Mix>(0).Now));
+    }
+}
+
+public sealed unsafe class TerminalSlotBoundaryTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyEarlierSamplesOfTheTerminatingSlotCanRefreshTheStandingSetter(bool own)
+    {
+        var intermediate = own
+            ? Libraries.Line(1, false, "line5", (0, 1, new ShowMixClip { Peak = 9 }))
+            : Libraries.Line(1, false, "line5", (0, 1, new HeatClip { Rate = 1 }));
+        var library = Libraries.Of(
+            Libraries.Line(2, false, "line2", (0, 2, new ShowMixClip { Peak = 9 })),
+            Libraries.Line(32, true, null, (0, 32, new HeatClip { Rate = 1 })),
+            Libraries.Line(1, false, "line4", (0, 1, new HeatClip { Rate = 1 })),
+            intermediate,
+            Libraries.Line(13, false, null, (0, 13, new HeatClip { Rate = 1 })),
+            Libraries.Line(24, true, null, (0, 24, new ShowMixClip { Peak = 2 })));
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<MixView>(world, 1, 3, 0, true);
+        table[0].Start(1);
+        table[0].Start(3);
+        table[0].Start(6);
+        table.Tick();
+        Assert.Equal(900, table.Read<Mix>(0).Now);
+        table[0].SetSpeed(1, 32);
+        table[0].SetSpeed(3, 255);
+        table[0].SetSpeed(6, 4);
+        table.Tick();
+        var here = new Playback[PlaybackTable.MaxSlots];
+        var count = table.Slots(0, here);
+        Assert.Equal(2, count);
+        Assert.Equal(new ushort[] { 2, 6 }, here.Take(count).Select(s => s.Timeline).OrderBy(id => id));
+        Assert.Equal(own ? 200 : 901, table.Read<Mix>(0).Now);
+    }
+}

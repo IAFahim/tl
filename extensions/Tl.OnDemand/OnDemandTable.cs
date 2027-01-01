@@ -396,24 +396,19 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) DroppedStarts++;
         }
-        Step(head, sink, _view.RowOf<TRow>(head));
-        head->Anchor = Now + 1;
-        head->Written = false;
-        Trim(head);
-        Expect(entity, head);
-    }
-
-    void Step(Head* head, Sink sink, TRow* row)
-    {
         var slots = SlotsOf(head);
         var before = stackalloc int[head->Count];
         sink.Before = before;
         if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
         fixed (Tape* tape = &_tape)
         {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = _view.RowOf<TRow>(head) };
             default(TRow).Kinds(ref live);
         }
+        head->Anchor = Now + 1;
+        head->Written = false;
+        Trim(head);
+        Expect(entity, head);
     }
 
     int DueOf(Head* head)

@@ -64,9 +64,7 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             Spans(samples, step, step == depth - 1, ref listed);
             for (var i = 0; i < In.Tape->Count; i++)
             {
-                if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) != step || !Pulse(in In.Tape->Entries[i], out var value)) continue;
-                listed = true;
-                Take(in value);
+                if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) == step) listed |= Pulse(in In.Tape->Entries[i]);
             }
             if (_has) Code.Apply(in _total, In.Row);
         }
@@ -83,10 +81,11 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             var still = n < samples && copies[n].Substep != step;
             var s = n < samples ? copies[n].AsPlayback() : StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still);
             var hidden = !holds && still || Hides(in s, still);
-            moved |= !still && !hidden && (s.Timeline != 0 && (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s))
-                || q < samples && Mine->Has(q > 0 && copies[q - 1].Slot == copies[q].Slot
-                    ? In.Plan.Motion.RowOf(copies[q - 1].AsPlayback()) : In.Side.Before[copies[q].Slot]));
-            if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
+            var active = s.Timeline != 0 && KindScore.Listed(s.Flags);
+            if (holds && !moved && !still && !hidden)
+                moved = s.Timeline != 0 ? (q < samples || active) && Mine->Has(In.Plan.Motion.RowOf(in s))
+                    : q < samples && Departed(copies, q);
+            if (!active) continue;
             if (still) s.Flags &= ~Began;
             var seen = SetterDirection(s, Mine->Sets);
             var before = Mine->Sets && SetterBoundary(in seen, In.Plan.Motion.Rules);
@@ -105,9 +104,18 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             }
             if (before) s = seen;
             for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
-                if (Span(in s, k, out var value)) Take(in value);
+                Span(in s, k);
         }
         _has &= moved || !holds;
+    }
+
+    readonly bool Departed(KindCrossing* copies, int q)
+    {
+        var slot = copies[q].Slot;
+        if (Mine->Has(In.Side.Before[slot])) return true;
+        while (--q >= 0 && copies[q].Slot == slot)
+            if (Mine->Has(In.Plan.Motion.RowOf(copies[q].AsPlayback()))) return true;
+        return false;
     }
 
     void Take(in TValue value)
@@ -117,25 +125,25 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
         else (_total, _has) = (value, true);
     }
 
-    readonly bool Span(in Playback s, int pair, out TValue value)
+    void Span(in Playback s, int pair)
     {
-        value = default;
         var feeder = In.Plan.Rules.Pairs[pair] & 0xffff;
         var route = In.Plan.Routes[feeder];
-        if (route < 0 || route >> 16 != Kind || In.Plan.Rules.Sec.Feeders[feeder].Trigger != 0) return false;
+        if (route < 0 || route >> 16 != Kind || In.Plan.Rules.Sec.Feeders[feeder].Trigger != 0) return;
         var window = (int)(In.Plan.Rules.Pairs[pair] >> 16);
         ref readonly var range = ref In.Plan.Rules.Sec.Windows(In.Plan.Rules.Sec.Timelines + s.Timeline - 1)[window];
-        if (s.Tick < range.Start || s.Tick >= range.End) return false;
+        if (s.Tick < range.Start || s.Tick >= range.End) return;
         var backward = (s.Flags & Reverse) != 0;
         var synthetic = (s.Flags & Began) != 0 && ((s.Flags & ReenterPending) != 0 || s.Tick != (backward ? range.End - 1 : range.Start));
-        return In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, s.Timeline - 1, window, route & 0xffff, s.Tick, backward, synthetic ? FrameFlags.Synthetic : FrameFlags.None, out value);
+        if (In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, s.Timeline - 1, window, route & 0xffff, s.Tick, backward, synthetic ? FrameFlags.Synthetic : FrameFlags.None, out var value)) Take(in value);
     }
 
-    readonly bool Pulse(in Entry e, out TValue value)
+    bool Pulse(in Entry e)
     {
-        value = default;
         if (e.Route >> 16 != Kind) return false;
         var extra = ((e.Head.Flags & KindEntryFlags.Synthetic) != 0 ? FrameFlags.Synthetic : FrameFlags.None) | ((e.Head.Flags & KindEntryFlags.Interrupted) != 0 ? FrameFlags.Interrupted : FrameFlags.None);
-        return In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, e.Head.Timeline - 1, e.Head.Step, e.Route & 0xffff, e.From.Tick, e.From.Direction < 0, extra, out value);
+        if (!In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, e.Head.Timeline - 1, e.Head.Step, e.Route & 0xffff, e.From.Tick, e.From.Direction < 0, extra, out var value)) return false;
+        Take(in value);
+        return true;
     }
 }
