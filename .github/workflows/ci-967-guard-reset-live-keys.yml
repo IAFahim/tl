@@ -1,0 +1,98 @@
+name: TL 967 active key lifetime comparison
+
+on:
+  push:
+    branches: [ci/967-guard-reset-live-keys]
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.repository == 'IAFahim/tl' && github.event_name == 'push' && github.ref == 'refs/heads/ci/967-guard-reset-live-keys' && github.event.created == true && github.event.deleted == false && github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+      UseSharedCompilation: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          path: helper
+          persist-credentials: false
+      - name: Admit only the first isolated comparison
+        working-directory: helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS/$RUNNER_ARCH" = Linux/X64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          test -z "$(git status --porcelain --untracked-files=all)"
+          diff -u <(printf '%s\n' $'A\t.github/workflows/ci-967-guard-reset-live-keys.yml' $'A\teng/scratch/key-lifetime-967/compare.py' $'A\teng/scratch/key-lifetime-967/live.patch' $'A\teng/scratch/key-lifetime-967/reset.patch') <(git diff-tree --no-commit-id --name-status -r HEAD | LC_ALL=C sort)
+          test ! -e "$RUNNER_TEMP/tl967-sdk"
+          test ! -L "$RUNNER_TEMP/tl967-sdk"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: guard-Release
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: guard-Checked
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: guard-NS21
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: reset-Release
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: reset-Checked
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 08b5e87634bd0261dc7d33bf26a9b285a526006e
+          path: reset-NS21
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/tl967-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+      - name: Compare the guarded PR and reset implementation, never unguarded stock
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DOTNET_ROOT="$RUNNER_TEMP/tl967-sdk"
+          export PATH="$DOTNET_ROOT:$PATH"
+          printf '%s\n' '54a6295145142b2abf3eb0c6758a55c9ab717d6d54cad80f04c9a24f526de12a  helper/eng/scratch/key-lifetime-967/compare.py' 'b105aded09cd16bafe094d76408e8f90e19ca6507a393cecd9bd48bf5b8229be  helper/eng/scratch/key-lifetime-967/live.patch' '2209a73604fc2a97d0321ffed8490b80c8d8e625d37df376149ab65bb94f7365  helper/eng/scratch/key-lifetime-967/reset.patch' | sha256sum --strict -c -
+          python3 -I -B helper/eng/scratch/key-lifetime-967/compare.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl967-lifetime-${{ github.run_id }}
+          path: |
+            receipts/*.json
+            receipts/*.trx
+          if-no-files-found: error
+          retention-days: 7

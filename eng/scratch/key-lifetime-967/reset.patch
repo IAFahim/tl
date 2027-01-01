@@ -1,0 +1,92 @@
+--- a/src/Tl.Core/PlaybackModel.cs
++++ b/src/Tl.Core/PlaybackModel.cs
+@@ -340,7 +340,13 @@
+ 
+     public int SlotCountOf(int entity) => Alive._counts[entity];
+ 
+-    public uint InstanceKeyOf(int entity, int slot) => Alive.KeyOf(entity, slot);
++    public uint InstanceKeyOf(int entity, int slot)
++    {
++        if ((uint)entity < (uint)_entities && (uint)slot < MaxSlots && _keys.HasRows)
++            return _keys.GetNonEmpty(SparseRows.Key(entity, slot));
++        _ = Alive;
++        return 0;
++    }
+ 
+     internal uint KeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
+ 
+@@ -787,13 +793,15 @@
+         Library = null;
+         _kinds?.Dispose();
+         _disposed = true;
++        var keys = _keys;
++        _keys = default;
+         RequestQueue.Free(_requests);
+         ClosingList.Free(_closing);
+         Free4(_playing, _slots, _counts, _spilled);
+         Free4(Next, _blockDue, _dense, _blocks);
+         NativeMemory.AlignedFree(Stirred);
+         Stirred = null;
+-        _keys.Dispose();
++        keys.Dispose();
+         _history.Dispose();
+         GC.SuppressFinalize(this);
+     }
+--- a/src/Tl.Core/SparseRows.cs
++++ b/src/Tl.Core/SparseRows.cs
+@@ -32,6 +32,9 @@
+     }
+ 
+     internal readonly T Get(ulong key) => _count == 0 ? default : Items[Find(Items, Capacity - 1, key)].Value;
++
++    internal readonly bool HasRows => _count != 0;
++    internal readonly T GetNonEmpty(ulong key) => Items[Find(Items, Capacity - 1, key)].Value;
+ 
+     internal ref T GetOrAdd(ulong key)
+     {
+--- a/unity/com.tl.unity/Tl.Core/PlaybackModel.cs
++++ b/unity/com.tl.unity/Tl.Core/PlaybackModel.cs
+@@ -340,7 +340,13 @@
+ 
+     public int SlotCountOf(int entity) => Alive._counts[entity];
+ 
+-    public uint InstanceKeyOf(int entity, int slot) => Alive.KeyOf(entity, slot);
++    public uint InstanceKeyOf(int entity, int slot)
++    {
++        if ((uint)entity < (uint)_entities && (uint)slot < MaxSlots && _keys.HasRows)
++            return _keys.GetNonEmpty(SparseRows.Key(entity, slot));
++        _ = Alive;
++        return 0;
++    }
+ 
+     internal uint KeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
+ 
+@@ -787,13 +793,15 @@
+         Library = null;
+         _kinds?.Dispose();
+         _disposed = true;
++        var keys = _keys;
++        _keys = default;
+         RequestQueue.Free(_requests);
+         ClosingList.Free(_closing);
+         Free4(_playing, _slots, _counts, _spilled);
+         Free4(Next, _blockDue, _dense, _blocks);
+         NativeMemory.AlignedFree(Stirred);
+         Stirred = null;
+-        _keys.Dispose();
++        keys.Dispose();
+         _history.Dispose();
+         GC.SuppressFinalize(this);
+     }
+--- a/unity/com.tl.unity/Tl.Core/SparseRows.cs
++++ b/unity/com.tl.unity/Tl.Core/SparseRows.cs
+@@ -32,6 +32,9 @@
+     }
+ 
+     internal readonly T Get(ulong key) => _count == 0 ? default : Items[Find(Items, Capacity - 1, key)].Value;
++
++    internal readonly bool HasRows => _count != 0;
++    internal readonly T GetNonEmpty(ulong key) => Items[Find(Items, Capacity - 1, key)].Value;
+ 
+     internal ref T GetOrAdd(ulong key)
+     {

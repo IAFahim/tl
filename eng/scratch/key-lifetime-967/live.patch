@@ -1,0 +1,41 @@
+--- a/tests/Tl.Core.Tests/DisposedTableTests.cs
++++ b/tests/Tl.Core.Tests/DisposedTableTests.cs
+@@ -37,6 +37,38 @@
+     }
+ 
+     [Fact]
++    public void ADisposedTableWithLiveKeysThrowsForEveryKeyQuery()
++    {
++        using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "v1.tlib")));
++        using var players = new PlaybackTable(4);
++        var alias = players;
++        players.Start(1, 1, 0, 77);
++        players.Start(2, 1, 0, 91);
++        world.ApplyRequests(players);
++        Assert.Equal(1, players.SlotCountOf(1));
++        Assert.Equal(1, players.SlotCountOf(2));
++        (int Entity, int Slot, uint Key)[] queries =
++        [
++            (1, 0, 77u), (2, 0, 91u), (1, 1, 0u), (0, 0, 0u),
++            (-1, 0, 0u), (4, 0, 0u), (1, -1, 0u), (1, PlaybackTable.MaxSlots, 0u)
++        ];
++        foreach (var (entity, slot, key) in queries)
++            Assert.Equal(key, players.InstanceKeyOf(entity, slot));
++
++        players.Dispose();
++        Assert.Equal(4, alias.EntityCapacity);
++        foreach (var (entity, slot, _) in queries)
++        {
++            var error = Assert.Throws<ObjectDisposedException>(() => alias.InstanceKeyOf(entity, slot));
++            Assert.Equal(nameof(PlaybackTable), error.ObjectName);
++        }
++
++        alias.Dispose();
++        Assert.Equal(4, players.EntityCapacity);
++        Assert.Equal(nameof(PlaybackTable), Assert.Throws<ObjectDisposedException>(() => players.InstanceKeyOf(1, 0)).ObjectName);
++    }
++
++    [Fact]
+     public void ADisposedTableThrows()
+     {
+         using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "v1.tlib")));
