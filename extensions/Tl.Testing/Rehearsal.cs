@@ -14,6 +14,7 @@ sealed class Rehearsal : IDisposable
     readonly KindStore kinds;
     readonly List<TickOfYours> systems;
     readonly ushort sample;
+    readonly Assembly[] used;
     readonly Dictionary<Type, EventOutput> outputs = new();
     readonly Type[] events;
     public int[] Delivered { get; }
@@ -25,8 +26,8 @@ sealed class Rehearsal : IDisposable
     {
         play(stage);
         stage.Repeat(copies);
-        var used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
-        world = new TimelineWorld(Bake(used, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep));
+        used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(play.Method.DeclaringType!.Assembly));
+        world = new TimelineWorld(Bake(rate, loops, keep));
         players = new PlaybackTable(stage.Capacity);
         kinds = new KindStore(world, players);
         sample = world.Find(Name);
@@ -53,7 +54,7 @@ sealed class Rehearsal : IDisposable
 
     public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(Events<>);
 
-    public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
+    public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && (UsesCustomTick || GoesBack.Runs(clip, stage, used));
 
     public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
         || stage.Markers.Any(marker => marker.Type == type);
@@ -69,7 +70,9 @@ sealed class Rehearsal : IDisposable
     public void SetSpeed(int sixteenths) => players.SetSpeed(stage.Player, sample, (ushort)sixteenths);
 
     public WorldState Look()
-        => new([.. stage.Kept.Select(kept => (kept.Type, kept.Copy())), .. kinds._columns.Select(column => (column.Key, Column.Of(column.Key, column.Value, players.EntityCapacity)))], stage.Kept.Count);
+        => new(stage.Kept.Select((kept, index) => (Key: (Type: kept.Type, Kept: index), Rows: kept.Copy()))
+            .Concat(kinds._columns.Select(column => (Key: (Type: column.Key, Kept: -1), Rows: Column.Of(column.Key, column.Value, players.EntityCapacity))))
+            .ToDictionary(one => one.Key, one => one.Rows));
 
     public void Record(int ticks)
     {
@@ -105,9 +108,9 @@ sealed class Rehearsal : IDisposable
         world.Dispose();
     }
 
-    byte[] Bake(Assembly[] used, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
+    byte[] Bake(uint rate, bool loops, Func<Type, bool>? keep)
     {
-        var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
+        var timeline = new TypedTimeline { Name = Name, Duration = loops ? (uint)End + 2 : ushort.MaxValue / 2, Loops = loops };
         GoesBack.Fill(timeline, stage, keep);
         var tlb = LibraryBake.BakeTyped(timeline, LibraryBake.Manifest([Name], [], rate));
         var part = new LibraryPart { Name = Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(Name, tlb, LibraryBake.Kinds(used)) };
@@ -121,14 +124,13 @@ sealed class Rehearsal : IDisposable
         var run = system?.GetMethod("Run", [typeof(TimelineWorld), typeof(PlaybackTable), typeof(bool)]);
         if (system == null || run == null) return null;
         var one = Expression.Variable(system);
-        var args = new[] { typeof(TimelineWorld), typeof(PlaybackTable), typeof(KindStore), typeof(bool) }
-            .Select(type => Expression.Parameter(type)).ToArray();
+        var args = run.GetParameters().Select(p => Expression.Parameter(p.ParameterType)).ToArray();
         var body = new List<Expression> { Expression.Assign(one, Expression.Default(system)) };
         foreach (var field in system.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             if (outputs.TryGetValue(field.FieldType, out var output))
                 body.Add(Expression.Assign(Expression.Field(one, field), Expression.Constant(output.Writer, field.FieldType)));
-        body.Add(Expression.Call(one, run, args[0], args[1], args[3]));
-        return Expression.Lambda<TickOfYours>(Expression.Block([one], body), args).Compile();
+        body.Add(Expression.Call(one, run, args));
+        return Expression.Lambda<TickOfYours>(Expression.Block([one], body), new[] { args[0], args[1], Expression.Parameter(typeof(KindStore)), args[2] }).Compile();
     }
 
     abstract class EventOutput : IDisposable

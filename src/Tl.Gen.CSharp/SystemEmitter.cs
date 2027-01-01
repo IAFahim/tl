@@ -631,7 +631,7 @@ internal sealed partial class SystemEmitter
         W("var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
         W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
-        if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward"));
+        if (kind.Sets) W(StepBack("__view.Timelines", "__view.TimelineCount", "forward", "__copies", "__ks.SetterPredecessor(__e, __i, __pb.Timeline, __laps)"));
     }
 
     void EmitStepFilter()

@@ -5,6 +5,7 @@ using Unity.Mathematics;
 [TlClip("Arena/Strike")]
 public struct StrikeClip
 {
+    // Height of the presentation spark above the target, in tenths of a metre.
     public int Amount;
     public float Reach;
 }
@@ -16,7 +17,7 @@ public struct Lunge : IComponentData
 
 public struct Strike
 {
-    public int Amount;
+    public int HeightTenths;
 }
 
 [TlKind]
@@ -34,6 +35,6 @@ public struct StrikeTrack : ITlTrack<StrikeClip>
     public static void OnClipStart(in TlFrame<StrikeClip> frame, ref Events<Strike> strikes)
     {
         if (frame.Direction > 0)
-            strikes.Raise(new Strike { Amount = frame.Clip.Amount });
+            strikes.Raise(new Strike { HeightTenths = frame.Clip.Amount });
     }
 }

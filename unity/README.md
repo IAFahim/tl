@@ -1070,6 +1070,14 @@ The first four pieces of `Teleport.cs` use only `using Tl;`, so they are plain C
 
 For a whole open scene, clear the selection and choose **Tl > Export Scene JSON**. Select hierarchy roots to limit the export. Open the screen SubScenes for editing to include their authored UI target names, panel bindings and slots. The [JSON guide and runnable Inventory example](../docs/json-format.md#export-from-the-unity-editor) show how to play those files in .NET. Studio's optional Editor action uses the same writers. A stand-alone project can use the Tl menus directly.
 
+**Your Unity systems run too.** From a checkout of the tl repository, one command plays an exported scene without Unity, first with the generated Unity systems and your own `ISystem`s in `TlSimulationGroup`, then on the .NET host, and compares the state after every step:
+
+```bash
+bash eng/unity/play/play.sh MyScene.scene.json --game <your project>/Assets --library game.tlib
+```
+
+[What it can and can't run](../eng/unity/play/README.md).
+
 **The recipe** (this is how the Hello Tl example was run outside Unity):
 
 1. **Export from Unity:** select the Timeline assets in the Project window, then menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON**, with the objects selected in the Hierarchy, also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.
@@ -1113,11 +1121,10 @@ Things to know:
 | Generated sender for a derived kind (`Sum<T>`, `Set<T>`) | none; `kinds.Pulses<T>("Tl.Derived.<Name>")` | `Tl.Derived.<Name>Kind.Pulses(writer)` | tl's source budget |
 | One entity's events | `drained.Of(entity)` after `events.Drain()` | `DynamicBuffer<TimelineEvent<T>>` | same run (slot order, then raise order); `Record.Entity` and `Record.Sequence` are host-specific |
 | Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else does not compile: error `TLGEN105` and warning `TLGEN117` | ECS components |
-| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | not built in Unity |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
 | `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender yet |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind `Group` | the kinds share one table per entity | each kind keeps its own buffer; no Unity test covers it | it changes where values are stored, not which kinds run |
+| Kind `Group` | the kinds share one table per entity, so disabling one disables the group there | each kind keeps its own buffer and is enabled on its own | it changes where values are stored, not which kinds run |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `DroppedStarts`, so `TL_CHECKED` throws at the end of the step | a job cannot throw; each buffer is read inside the tick job |
 | Checked builds (throw on a start the entity cannot hold) | `Debug` or `-p:TlChecked=true` | scripting define `TL_CHECKED` | |
@@ -1314,7 +1321,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 | **Hello Tl** | this course's first example. Start here |
 | Many At Once | chapter 7: two timelines and two tracks on one platform, and a crossfade on one track |
 | Force | a push, "there and back", live edit, a follow camera |
-| Events | strikes raising events into gameplay, a dummy that is hurt |
+| Events | typed contact cues requesting a reaction timeline and spawning effects at authored heights |
 | Crowd | 10,000 and 100,000 entities, 0 bytes per frame |
 | Motion, Stats, Inventory | the same ideas as packs: animation, health and buffs, a bag with signed pulses |
 | Demo hub | one scene with a button per demo |

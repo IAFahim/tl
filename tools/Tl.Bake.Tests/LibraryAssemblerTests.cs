@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using Tl;
 using Tl.Bake;
@@ -202,6 +203,108 @@ public sealed unsafe class LibraryAssemblerTests
         Assert.Equal(1u, U32(bytes, 4));
         using var world = new TimelineWorld(bytes);
         Assert.True(world.View.Kinds.IsEmpty);
+    }
+
+    const string ReservedStat = "KindFixture.StatChange";
+
+    static LibraryPart Blank(BakeKinds kinds)
+    {
+        var tlb = LibraryBake.BakeTyped(new TypedTimeline { Name = "blank", Duration = 2 });
+        return new LibraryPart { Name = "blank", Tlb = tlb, Kinds = LibraryBake.KindPayload("blank", tlb, kinds) };
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ExplicitPulseReserveWithoutAuthoredKindReachFails(int pulses)
+    {
+        var part = Blank(LibraryBake.Kinds([typeof(KindFixture.StatChange).Assembly]));
+        Assert.Equal(0ul, KindPayload.Read(part.Kinds, part.Name)!.KindMask);
+        var settings = LibrarySettings.Default;
+        settings.Kinds = new Dictionary<string, KindOverride> { [ReservedStat] = new(gamePulses: pulses) };
+        var plan = Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Capacities([part], settings));
+        var assemble = Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([part], 60, settings));
+        Assert.Equal(plan.Message, assemble.Message);
+        Assert.Contains(ReservedStat, assemble.Message);
+        Assert.Contains("gamePulses", assemble.Message);
+        Assert.Contains("authored kind reach", assemble.Message);
+        var noPayload = new LibraryPart { Name = "none", Tlb = part.Tlb };
+        Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([noPayload, part], 60, settings));
+        Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([part, noPayload], 60, settings));
+    }
+
+    [Fact]
+    public void UnreachedExplicitZeroAndSpansOnlyReserveKeepKindFreeBytes()
+    {
+        var part = Blank(LibraryBake.Kinds([typeof(KindFixture.StatChange).Assembly]));
+        var settings = LibrarySettings.Default;
+        settings.Kinds = new Dictionary<string, KindOverride>
+        {
+            [ReservedStat] = new(gamePulses: 0),
+            ["KindFixture.Locomotion"] = new(gamePulses: 3),
+        };
+        var bytes = LibraryAssembler.Assemble([part], 60, settings, out var rows);
+        Assert.Equal(0, rows.Single(r => r.Name == ReservedStat).Capacity);
+        Assert.Equal(0, rows.Single(r => r.Name == "KindFixture.Locomotion").Capacity);
+        part.Kinds = null;
+        Assert.Equal(LibraryAssembler.Assemble([part], 60, LibrarySettings.Default), bytes);
+        Assert.Equal(1u, U32(bytes, 4));
+    }
+
+    [Fact]
+    public void IncidentalAttributeDefaultAndEqualLegacyOverrideKeepKindFreeBytes()
+    {
+        const string name = "ReservationFixture.Defaulted";
+        var asm = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("TlDefaultReservation" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run);
+        var module = asm.DefineDynamicModule("m");
+        var kind = module.DefineType(name, TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.SequentialLayout, typeof(ValueType));
+        var attr = typeof(TlKindAttribute);
+        kind.SetCustomAttribute(new CustomAttributeBuilder(attr.GetConstructor(Type.EmptyTypes)!, [],
+            [attr.GetProperty(nameof(TlKindAttribute.Accepts))!, attr.GetProperty(nameof(TlKindAttribute.Mode))!, attr.GetProperty(nameof(TlKindAttribute.GamePulses))!],
+            [KindEntries.Pulses, KindMode.Each, 3]));
+        kind.DefineMethod("Apply", MethodAttributes.Public | MethodAttributes.Static, typeof(void), [typeof(int).MakeByRefType()]).GetILGenerator().Emit(OpCodes.Ret);
+        kind.CreateType();
+        var incidental = Blank(LibraryBake.Kinds([asm]));
+        var overrideOnly = Blank(LibraryBake.Kinds([asm], new Dictionary<string, KindOverride> { [name] = new(gamePulses: 3) }));
+        Assert.Equal(incidental.Kinds, overrideOnly.Kinds);
+        Assert.Equal(0ul, KindPayload.Read(incidental.Kinds, incidental.Name)!.KindMask);
+        var settings = LibrarySettings.Default;
+        var bytes = LibraryAssembler.Assemble([incidental], 60, settings, out var rows);
+        Assert.Equal(3, Assert.Single(rows).Capacity);
+        Assert.Equal(bytes, LibraryAssembler.Assemble([overrideOnly], 60, settings));
+        settings.Kinds = new Dictionary<string, KindOverride> { [name] = new(gamePulses: 0) };
+        Assert.Equal(bytes, LibraryAssembler.Assemble([incidental], 60, settings, out rows));
+        Assert.Equal(0, Assert.Single(rows).Capacity);
+        incidental.Kinds = null;
+        Assert.Equal(bytes, LibraryAssembler.Assemble([incidental], 60, LibrarySettings.Default));
+        settings.Kinds = new Dictionary<string, KindOverride> { [name] = new(gamePulses: 3) };
+        Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([overrideOnly], 60, settings));
+    }
+
+    [Fact]
+    public void ExplicitPulseReserveWorksWhenAnyOtherKindIsAuthored()
+    {
+        var input = Inputs();
+        var run = input.Parts.Single(p => p.Name == "run");
+        var kinds = LibraryBake.Kinds([typeof(KindFixture.StatChange).Assembly]);
+        var blank = Blank(kinds);
+        run.Kinds = LibraryBake.KindPayload(run.Name, run.Tlb, kinds);
+        var payload = KindPayload.Read(run.Kinds, run.Name)!;
+        var index = kinds.Names.ToList().IndexOf(ReservedStat);
+        Assert.True(index >= 0);
+        Assert.NotEqual(0ul, payload.KindMask);
+        Assert.Equal(0ul, payload.KindMask & (1ul << index));
+        var settings = LibrarySettings.Default;
+        settings.Kinds = new Dictionary<string, KindOverride> { [ReservedStat] = new(gamePulses: 3) };
+        var bytes = LibraryAssembler.Assemble([blank, run], input.TickRate, settings, out var rows);
+        var row = rows.Single(r => r.Name == ReservedStat);
+        Assert.Equal(3, row.Worst);
+        Assert.Equal(3, row.Capacity);
+        using var world = new TimelineWorld(bytes);
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        Assert.True(store.IndexOf(ReservedStat) >= 0);
+        _ = store.Pulses<int>(ReservedStat);
     }
 
     static uint U32(byte[] bytes, int at) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at));

@@ -268,6 +268,7 @@ public sealed unsafe partial class UseTests
     public void ARollbackEveryTickMatchesAGameThatNeverWentBack()
     {
         using var game = new Game(); using var pure = new Game();
+        pure.Players.KeepHandovers = true;
         using var buffer = new RewindBuffer(game.Players, 45).Keep(game.Tallies).Keep(game.Bag);
         var asks = new List<(int, ushort, ushort)>[400]; var r = new Random(9);
         for (var i = 0; i < 400; i++) { asks[i] = []; for (var n = r.Next(5); n > 0; n--) asks[i].Add((r.Next(Rows), (ushort)r.Next(1, 4), (ushort)r.Next(3))); }
@@ -489,4 +490,156 @@ public sealed unsafe partial class UseTests
         Assert.True(buffer.GoTo(55));
         Assert.Equal((55, 55), (game.Bag[5], first.ValuesOf(7)[1]));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NonemptyParamsAppearingWhileLookingCannotReturnToAbsentHistory(bool grow)
+    {
+        using var game = new Game();
+        using var table = new ParamTable(3, 2, grow ? 0 : 300);
+        var layout = table.AddLayout([0, 1]);
+        if (grow) game.Players.Params = table.Rows;
+        game.Players.Start(7, 1);
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Bag);
+        for (var t = 1; t <= 20; t++) { game.Bag[5] = t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(10));
+        var shown = game.Players.TickOf(7, 1);
+        if (grow) table.Resize(300);
+        else game.Players.Params = table.Rows;
+        table.SetLayout(7, layout);
+        table.ValuesOf(7)[1] = 777;
+
+        Assert.False(buffer.GoTo(8));
+        Assert.Throws<InvalidOperationException>(buffer.Return);
+        Assert.Equal((10L, 20L, 0L, true), (buffer.Now, buffer.Latest, buffer.Oldest, buffer.Looking));
+        Assert.Equal((10, shown, 777, 1), (game.Bag[5], game.Players.TickOf(7, 1), table.ValuesOf(7)[1], table.Rows.Bound));
+        buffer.Resume();
+        Assert.Equal((10L, 10L, 10L, false), (buffer.Now, buffer.Latest, buffer.Oldest, buffer.Looking));
+        Assert.Equal(777, table.ValuesOf(7)[1]);
+        for (var t = 11; t <= 15; t++) { game.Bag[5] = table.ValuesOf(7)[1] = t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(12));
+        Assert.Equal((12, 12), (game.Bag[5], table.ValuesOf(7)[1]));
+        buffer.Return();
+        Assert.Equal((15, 15), (game.Bag[5], table.ValuesOf(7)[1]));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void RemovedParamsStartHistoryAgainWithoutWritingTheDetachedTable(bool empty, bool record)
+    {
+        using var game = new Game();
+        using var first = new ParamTable(3, 2, 300);
+        using var zero = new ParamTable(3, 2, 0);
+        using var next = new ParamTable(3, 2, 300);
+        game.Players.Params = first.Rows;
+        game.Players.Start(7, 1);
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Bag);
+        for (var t = 1; t <= 20; t++) { game.Bag[5] = first.ValuesOf(7)[1] = t; game.Step(false); buffer.Record(); }
+        game.Players.Params = empty ? zero.Rows : default;
+        first.ValuesOf(7)[1] = 999;
+        if (record) { game.Bag[5] = 21; game.Step(false); buffer.Record(); }
+        var now = buffer.Latest;
+        var shown = game.Players.TickOf(7, 1);
+        Assert.False(buffer.GoTo(10));
+        Assert.Equal((int)now, game.Bag[5]);
+        Assert.Equal(shown, game.Players.TickOf(7, 1));
+        Assert.Equal(999, first.ValuesOf(7)[1]);
+        Assert.Equal((now, now, false), (buffer.Now, buffer.Latest, buffer.Looking));
+        Assert.InRange(buffer.Oldest, 20, now);
+        game.Players.Params = next.Rows;
+        for (var t = (int)now + 1; t <= now + 3; t++) { game.Bag[5] = next.ValuesOf(7)[1] = t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(now + 2));
+        Assert.Equal(((int)now + 2, (int)now + 2), (game.Bag[5], next.ValuesOf(7)[1]));
+        buffer.Return();
+        Assert.Equal((999, (int)now + 3), (first.ValuesOf(7)[1], next.ValuesOf(7)[1]));
+        game.Players.Params = default;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NoRowsAndAnEmptyParamTableHaveTheSameRecordedSize(bool attach)
+    {
+        using var game = new Game();
+        using var zero = new ParamTable(3, 2, 0);
+        if (!attach) game.Players.Params = zero.Rows;
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Bag);
+        for (var t = 1; t <= 20; t++) { game.Bag[5] = t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(10));
+        game.Players.Params = attach ? zero.Rows : default;
+        Assert.True(buffer.GoTo(8));
+        Assert.Equal(8, game.Bag[5]);
+        buffer.Return();
+        Assert.Equal((20, 0L, false), (game.Bag[5], buffer.Oldest, buffer.Looking));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SameTickDetachAndReattachOnlyStartsFreshHistoryIfObserved(bool observe)
+    {
+        using var game = new Game();
+        using var first = new ParamTable(3, 2, 300);
+        using var second = new ParamTable(3, 2, 300);
+        var a = first.AddLayout([0, 1]);
+        var b = second.AddLayout([0, 1]);
+        first.SetLayout(7, a);
+        game.Players.Params = first.Rows;
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Bag);
+        for (var t = 1; t <= 20; t++)
+        {
+            first.SetLayout(130, t % 2 == 0 ? a : 0);
+            game.Bag[5] = first.ValuesOf(7)[1] = t;
+            first.ValuesOf(130)[0] = 1000 + t;
+            game.Step(false);
+            buffer.Record();
+        }
+
+        game.Players.Params = default;
+        first.ValuesOf(7)[1] = 999;
+        first.ValuesOf(130)[0] = 1111;
+        if (observe)
+        {
+            Assert.False(buffer.GoTo(9));
+            Assert.Equal((20L, 20L, false), (buffer.Oldest, buffer.Now, buffer.Looking));
+        }
+        second.SetLayout(130, b);
+        second.ValuesOf(7)[1] = 777;
+        second.ValuesOf(130)[0] = 888;
+        game.Players.Params = second.Rows;
+
+        if (observe)
+        {
+            Assert.True(buffer.GoTo(20));
+            Assert.False(buffer.GoTo(9));
+            Assert.Equal(20L, buffer.Oldest);
+        }
+        else
+        {
+            Assert.True(buffer.GoTo(9));
+            Assert.Equal((9, 9, 1009, a, 0, 1), (game.Bag[5], second.ValuesOf(7)[1], second.ValuesOf(130)[0], second.Rows.Header->Layouts[7], second.Rows.Header->Layouts[130], second.Rows.Bound));
+            Assert.Equal(0L, buffer.Oldest);
+            buffer.Return();
+        }
+
+        Assert.Equal((20, 777, 888, 0, b, 1), (game.Bag[5], second.ValuesOf(7)[1], second.ValuesOf(130)[0], second.Rows.Header->Layouts[7], second.Rows.Header->Layouts[130], second.Rows.Bound));
+        second.SetLayout(7, b);
+        game.Bag[5] = second.ValuesOf(7)[1] = 21;
+        game.Step(false);
+        buffer.Record();
+        second.SetLayout(130, 0);
+        game.Bag[5] = second.ValuesOf(7)[1] = 22;
+        game.Step(false);
+        buffer.Record();
+        Assert.True(buffer.GoTo(21));
+        Assert.Equal((21, 21, 888, b, b, 2), (game.Bag[5], second.ValuesOf(7)[1], second.ValuesOf(130)[0], second.Rows.Header->Layouts[7], second.Rows.Header->Layouts[130], second.Rows.Bound));
+        buffer.Return();
+        Assert.Equal((22, 22, 888, b, 0, 1), (game.Bag[5], second.ValuesOf(7)[1], second.ValuesOf(130)[0], second.Rows.Header->Layouts[7], second.Rows.Header->Layouts[130], second.Rows.Bound));
+        Assert.Equal((999, 1111, a, a, 2), (first.ValuesOf(7)[1], first.ValuesOf(130)[0], first.Rows.Header->Layouts[7], first.Rows.Header->Layouts[130], first.Rows.Bound));
+    }
+
 }

@@ -1,5 +1,11 @@
 using System;
 
-namespace Tl.Testing;
-
-public sealed class DoesNotGoBackException(string message) : Exception(message) { }
+namespace Tl.Testing
+{
+    public sealed class DoesNotGoBackException : Exception
+    {
+        public DoesNotGoBackException(string message) : base(message)
+        {
+        }
+    }
+}

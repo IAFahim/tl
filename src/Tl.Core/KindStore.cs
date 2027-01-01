@@ -361,6 +361,9 @@ public sealed unsafe partial class KindStore : IDisposable
     [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public int SetterPredecessor(int entity, int slot, ushort timeline, int laps) => KindRules.Predecessor(_t.Handovers, _tls, timeline, new Rows { Store = this }.HistoryOf(entity, slot), laps);
+
     public ulong* ListedOf(int kind) => _listed[kind];
 
     public bool RowsAreEntities(int kind) => _tables[kind] != null && _tables[kind]->Rows == _players.EntityCapacity;
@@ -824,38 +827,22 @@ public sealed unsafe partial class KindStore : IDisposable
         var values = captured != null ? captured : _pulseValues + kind;
         var hits = _pulseHits + kind;
         var table = _tables[kind];
-        var bytes = _valueBytes[kind];
-        var items = hits->Items;
-        var starts = values->Start;
         for (var i = 0; i < hits->Count;)
         {
-            var entity = items[i].Entity;
-            var end = i + 1;
-            while (end < hits->Count && items[end].Entity == entity) end++;
+            int entity = hits->Items[i].Entity, end = i, room = 0, at = 0;
+            for (; end < hits->Count && hits->Items[end].Entity == entity; end++)
+                room += values->Start[hits->Items[end].Cell + 1] - values->Start[hits->Items[end].Cell];
             var row = RowOf(entity, kind);
-            if (row < 0 || !table->IsEnabled(row)) { i = end; continue; }
-            var added = 0;
-            for (var h = i; h < end; h++)
-                added += starts[items[h].Cell + 1] - starts[items[h].Cell];
+            if (row < 0 || room == 0 || !table->IsEnabled(row)) { i = end; continue; }
             var old = table->LengthOf(row);
-            for (var n = 0; n < added; n++) table->Append(row);
-            for (var n = old - 1; n >= 0; n--) table->CopyEntry(row, n, n + added);
-            var index = 0;
-            for (var h = i; h < end; h++)
+            for (var n = 0; n < room; n++) table->Append(row);
+            for (var data = (byte*)table->At(row, 0); i < end; i++, room = 0)
             {
-                var hit = items[h];
-                var cell = hit.Cell;
-                var firing = Firing(captured, cell);
-                for (var n = starts[cell]; n < starts[cell + 1]; n++)
-                {
-                    var entry = WritePulse(table, table->At(row, index), kind, values->Data + (nuint)n * (nuint)bytes, bytes);
-                    entry->Timeline = firing.Timeline;
-                    entry->Slot = hit.Slot;
-                    entry->Flags |= Ready;
-                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = KindBatch.First });
-                }
+                var hit = hits->Items[i];
+                var firing = Firing(captured, hit.Cell);
+                at = KindBatch.Fire(ref *table, data, at, room, old, table->Stride, row, table->ValueAt, kind, new() { Timeline = firing.Timeline, Slot = hit.Slot },
+                    new(firing.Tick, firing.Direction, 0) { Batch = KindBatch.First }, values, hit.Cell);
             }
-            i = end;
         }
         hits->Count = 0;
     }
@@ -883,6 +870,7 @@ public sealed unsafe partial class KindStore : IDisposable
         var words = _players.PlayingWords;
         if (_players.Viewed && _players.Settled) Compare();
         _players.Unview(forward);
+        for (var e = 0; (_players.Time & (1 << 30) - 1) == 1 << 29 && e < _players.EntityCapacity; e++) Touch(e);
         ClearSamples();
         for (var k = 0; k < _kindCount; k++) if (_owner[k] == k && _tables[k] != null) _tables[k]->Trim(_players.Steps);
         var h = _players.Params.Header;

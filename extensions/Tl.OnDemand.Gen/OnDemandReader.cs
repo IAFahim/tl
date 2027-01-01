@@ -44,7 +44,7 @@ internal static partial class SystemReader
             Shape("must be a top-level partial struct, not a record or readonly, without type parameters or managed fields.");
         foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
         {
-            if (field.IsStatic || field.IsConst) continue;
+            if (field.IsStatic) continue;
             var column = Symbols.Name(field.Type);
             if (field.AssociatedSymbol is not null) Shape($"holds the property '{field.AssociatedSymbol.Name}'; make it a field.");
             else if (field.IsFixedSizeBuffer || columns.Any(c => c.TypeName == column)) Shape($"field '{field.Name}': each component type can appear once, and fixed buffers can't be components.");
@@ -75,12 +75,13 @@ internal static partial class SystemReader
             var column = columns.First(c => c.TypeName == kind.ApplyParams[effect.Parameter].TypeName);
             return column.Lanes.Where(l => Prover.Covers("@" + column.Name + effect.Path, l.Path));
         }
+        static IEnumerable<ConsumerParam> Uses(KindDecl kind) => kind.ApplyParams.Concat(kind.IdleParams ?? []);
         static string? Reader(KindDecl reads, KindDecl changes)
-            => reads.ApplyParams.Concat(reads.IdleParams ?? []).FirstOrDefault(p => p.Kind != ConsumerParamKind.Column && changes.ApplyParams.Concat(changes.IdleParams ?? []).Any(c => c.Kind == ConsumerParamKind.Column && c.TypeName == p.TypeName))?.TypeName.Replace("global::", "");
+            => Uses(reads).FirstOrDefault(p => !Changes(p) && Uses(changes).Any(c => Changes(c) && c.TypeName == p.TypeName))?.TypeName.Replace("global::", "");
         foreach (var (kind, symbol) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, Ordinal).ThenBy(static k => k.Kind.Id, Ordinal))
         {
             var apply = symbol is null ? null : ApplyLike(symbol, "Apply");
-            var used = kind.ApplyParams.Concat(kind.IdleParams ?? []).ToList();
+            var used = Uses(kind).ToList();
             int At(ConsumerParam p) => columns.FindIndex(c => c.TypeName == p.TypeName);
             if (!used.Any(p => Changes(p) && At(p) >= 0)) continue;
             var before = errors.Items.Count;
@@ -100,7 +101,7 @@ internal static partial class SystemReader
                     if (feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed)) is { } entity)
                         Untimed($"from '{Plain(entity.TypeName)}', which can change between ticks, so its value can't be worked out from time alone. Read that component in the kind's Apply instead, {Else}");
                     if (!owner.GetMembers(feeder.MethodName).Any(Visible))
-                        Untimed($"but isn't visible here; make it public.");
+                        Untimed("but isn't visible here; make it public.");
                     if (Source(owner) is null)
                     {
                         if (!KindProof.Shipped(owner.ContainingAssembly)) Untimed($"from '{owner.ContainingAssembly.Name}', {Unseen()}");
@@ -202,10 +203,10 @@ internal static partial class SystemReader
         else
             foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
             {
-                if (field.IsStatic || field.IsConst) continue;
-                var at = path.Length == 0 ? "@" + field.Name : path + ".@" + field.Name;
+                if (field.IsStatic) continue;
+                var at = (path.Length == 0 ? "@" : path + ".@") + (field.AssociatedSymbol ?? (ISymbol)field).Name;
                 if (field.IsFixedSizeBuffer || field.AssociatedSymbol is not null || !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly))
-                    lanes.Add(new((path.Length == 0 ? "@" : path + ".@") + (field.AssociatedSymbol?.Name ?? field.Name), Symbols.Name(field.Type), LaneShape.Hidden, false));
+                    lanes.Add(new(at, Symbols.Name(field.Type), LaneShape.Hidden, false));
                 else Spread(field.Type, at, writable && !field.IsReadOnly, compilation, lanes);
             }
     }

@@ -570,4 +570,52 @@ public sealed unsafe class ParamRunTests
         && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && BitConverter.SingleToInt32Bits(a.W) == BitConverter.SingleToInt32Bits(b.W) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
 
     static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} w {s.Body.W:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
+
+    [Theory]
+    [InlineData("root-empty")]
+    [InlineData("nested-matching")]
+    [InlineData("nested-empty")]
+    [InlineData("nested-empty-backslash")]
+    [InlineData("missing-file")]
+    [InlineData("missing-folder")]
+    public void ExistingEmptyNestedGlobIsIgnoredWithoutLosingChainedFields(string mode)
+    {
+        var folder = Directory.CreateTempSubdirectory("tl-params-empty-glob-");
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.GetDirectoryName(Project)!))
+                File.Copy(file, Path.Combine(folder.FullName, Path.GetFileName(file)));
+            var filePath = Path.Combine(folder.FullName, "tl.project.json");
+            var project = JsonNode.Parse(File.ReadAllText(filePath))!.AsObject();
+            var timelines = project["timelines"]!.AsArray();
+            var baseline = ParamPack.Pack(folder.FullName, Game);
+            if (mode == "root-empty") timelines.Add("unmatched*.json");
+            else if (mode == "missing-file") timelines.Add("absent.json");
+            else if (mode == "missing-folder") timelines.Add("missing/*.json");
+            else
+            {
+                var occupied = Directory.CreateDirectory(Path.Combine(folder.FullName, "nested", "occupied"));
+                File.Move(Path.Combine(folder.FullName, "walk.json"), Path.Combine(occupied.FullName, "walk.json"));
+                timelines[1] = "nested/occupied/*.json";
+                if (mode != "nested-matching")
+                {
+                    var optional = Directory.CreateDirectory(Path.Combine(folder.FullName, "nested", "optional"));
+                    File.WriteAllText(Path.Combine(optional.FullName, "notes.txt"), "not a timeline");
+                    timelines.Add(mode == "nested-empty" ? "nested/optional/*.json" : @"nested\optional\*.json");
+                }
+            }
+            File.WriteAllText(filePath, project.ToJsonString());
+            if (mode == "missing-file" || mode == "missing-folder")
+            {
+                var expected = mode == "missing-file" ? "timeline file not found: 'absent.json'" : "timeline glob directory not found: 'missing/*.json'";
+                Assert.Contains(expected, Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() => ParamPack.Pack(folder.FullName, Game)).Message);
+                return;
+            }
+            var packed = ParamPack.Pack(folder.FullName, Game);
+            Assert.Equal(baseline.Bytes, packed.Bytes);
+            Assert.Equal(baseline.Chained, packed.Chained);
+            Assert.Equal(baseline.Timelines, packed.Timelines);
+        }
+        finally { folder.Delete(true); }
+    }
 }

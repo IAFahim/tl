@@ -1,5 +1,9 @@
 # Demo set plan (issue #22)
 
+Historical design plan. The standalone Events demo has since been revised to use typed presentation cues without gameplay stat changes.
+For its current contract, see [Events demo](../../com.tl.unity/Samples~/EventsDemo/README.md). The old health example and acceptance
+marker below describe the prior design, not current verification.
+
 Status: wave 1 built for A (Force polish), G (Events) and H (Crowd, Unity half), plus a Demo hub sample and the installers in tl
 (all demos in one project, one result line per demo). B to F are not built. Differences from this plan, found while building:
 - G sends the strike with `[Pulse]` into a `Mode = Each` kind (`ArenaStrike`) instead of `Events<Strike>`: the zero-config generator

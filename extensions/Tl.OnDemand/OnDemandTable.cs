@@ -75,7 +75,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     readonly Frame* _frames;
     readonly int _depth;
     Plan<TRow> _plan;
-    SparseRows<Side> _side;
+    ref SparseRows<Side> _side => ref _view.Side;
     Tape _tape;
     Agenda _due;
     View _view;
@@ -152,7 +152,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (ahead == 0) return Read<T>(entity);
         if (_plan.Epoch != _world.PlaybackEpoch) throw new InvalidOperationException("The library was reloaded; call Tick before reading ahead.");
         var head = At(entity);
-        var due = DueOf(entity, head);
+        var due = DueOf(head);
         return due == 0 || due > Now - head->Anchor + ahead ? ReadAt<T>(entity, Now + ahead, false) : Foresee<T>(entity, Now + ahead);
     }
 
@@ -187,8 +187,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         Columns<T>(out var offset);
         var head = At(Checked(entity));
-        if (_depth != 0 && !(head->Written && head->Anchor == Now)) Save(entity, head);
-        Settle(entity, head, Now);
+        Settle(entity, head, _depth != 0 && !(head->Written && head->Anchor == Now));
         head->Written = true;
         *(T*)((byte*)_view.RowOf<TRow>(head) + offset) = value;
         Forget(entity);
@@ -220,33 +219,39 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
-        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, KeepHandovers ? &history : null);
+        if (Now != head->Anchor)
+        {
+            _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
+            if (history.Empty && _side.Get(Key(entity, i)).Key == 0) slot.Flags &= ~HasSideState;
+        }
         return PlaybackRules.IsLive(in slot);
     }
 
     static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(Key(entity, slot)).History;
 
-    void Settle(int entity, Head* head, int until)
+    void Settle(int entity, Head* head, bool save = false)
     {
-        var ticks = until - head->Anchor;
-        if (ticks == 0) return;
+        var ticks = Now - head->Anchor;
+        if (ticks == 0) { if (save) Save(entity, head); return; }
+        var row = _view.Read<TRow, TRow>(entity, Now, ulong.MaxValue, 0, false);
+        if (save) Save(entity, head);
         var slots = SlotsOf(head);
-        *_view.RowOf<TRow>(head) = _view.Read<TRow, TRow>(entity, until, ulong.MaxValue, 0, false);
+        *_view.RowOf<TRow>(head) = row;
         for (var i = 0; i < head->Count; i++)
         {
-            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
+            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && PlaybackRules.Remembers(_plan.Motion.Rules + slots[i].Timeline - 1);
             var history = side ? HistoryOf(ref _side, entity, i) : default;
-            _plan.Motion.Settle(ref slots[i], ticks, KeepHandovers ? &history : null);
+            _plan.Motion.Settle(ref slots[i], ticks, &history);
             if (side) SetHistory(entity, i, ref slots[i], in history);
         }
-        head->Anchor = until;
+        head->Anchor = Now;
         Trim(head);
     }
 
     void Remember()
     {
         AlignedFree(_view.Memos);
-        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now };
+        _view = _plan.View with { Records = _view.Records, Stride = _view.Stride, Entities = _view.Entities, Now = Now, Side = _side };
         if (_view.MemoBytes != 0) _view.Memos = (byte*)Zeroed((nuint)_view.Entities * (nuint)_view.MemoBytes);
     }
 
@@ -318,8 +323,16 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         Checked(0);
         if (Now == int.MaxValue) throw new InvalidOperationException("This table has done 2,147,483,647 ticks, the most it can count. Make a new one and Write each entity's values to it.");
-        Sync();
-        Validate();
+        try
+        {
+            Sync();
+            Validate();
+        }
+        catch
+        {
+            RequestQueue.Clear(_requests);
+            throw;
+        }
         var sent = _requests->Count;
         if (sent != 0 || _due.Ready(Now)) Change();
         RequestQueue.Trim(_requests, sent);
@@ -343,7 +356,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
                 Live(entity, i, next);
             }
             while (_due.TryPop(Now, out var entity))
-                if (At(entity)->Anchor <= Now && DueOf(entity, At(entity)) is not 0 and var due && At(entity)->Anchor + due - 1 <= Now) Live(entity, 0, 0);
+                if (At(entity)->Anchor <= Now && DueOf(At(entity)) is not 0 and var due && At(entity)->Anchor + due - 1 <= Now) Live(entity, 0, 0);
         }
         catch
         {
@@ -360,10 +373,8 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < _requests->Count; i++)
         {
             var record = _requests->Item(i);
-            var outside = (uint)record.Entity >= (uint)_view.Entities;
-            if (!outside && (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines)) continue;
-            RequestQueue.Clear(_requests);
-            if (outside) Outside(record.Entity);
+            Checked(record.Entity);
+            if (record.Op != RequestOp.Start || record.Timeline <= _plan.Motion.Timelines) continue;
             throw new ArgumentException($"Request starts timeline {record.Timeline}; the loaded library holds {_plan.Motion.Timelines}.");
         }
     }
@@ -372,7 +383,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         var head = At(entity);
         if (_frames != null) Save(entity, head);
-        Settle(entity, head, Now);
+        Settle(entity, head);
         _tape.Count = _tape.Samples = 0;
         var sink = new Sink { Table = this, Entity = entity, Head = head };
         for (var i = from; i < to; i++)
@@ -395,18 +406,18 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
         fixed (Tape* tape = &_tape)
         {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Row = row };
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
             default(TRow).Kinds(ref live);
         }
     }
 
-    int DueOf(int entity, Head* head)
+    int DueOf(Head* head)
     {
         var due = 0;
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = Motion.Due(in slots[i]);
+            var at = PlaybackRules.SideDue(in slots[i], KeepHandovers ? _plan.Motion.Rules : null);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -415,7 +426,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     void Expect(int entity, Head* head)
     {
         Forget(entity);
-        var due = DueOf(entity, head);
+        var due = DueOf(head);
         if (due == 0 || due > int.MaxValue - head->Anchor) return;
         if (_due.Full)
         {
@@ -424,7 +435,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             {
                 var item = _due.Items[i];
                 var other = At((int)(uint)item);
-                var wait = DueOf((int)(uint)item, other);
+                var wait = DueOf(other);
                 if (wait == 0 || other->Anchor + wait - 1 != (int)(item >> 32)) continue;
                 other->Anchor = ~other->Anchor;
                 _due.Items[kept++] = item;
@@ -523,7 +534,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             for (var entity = 0; entity < _view.Entities; entity++)
             {
                 At(entity)->Written = false;
-                Settle(entity, At(entity), Now);
+                Settle(entity, At(entity));
             }
         }
         catch
@@ -559,7 +570,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             while (true)
             {
                 var head = sandbox.At(0);
-                var due = sandbox.DueOf(0, head);
+                var due = DueOf(head);
                 if (due == 0 || due > until - head->Anchor) break;
                 sandbox.Now = head->Anchor + due - 1;
                 sandbox.Live(0, 0, 0);
@@ -588,7 +599,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (head->Spill != 0) Release(SlotsOf(head), head->Spill);
         _due.Renew(0);
         _plan = from._plan;
-        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1 };
+        _view = from._view with { Records = _view.Records, Memos = null, Entities = 1, Side = _side };
         Copy((byte*)source, (byte*)head, _view.Stride);
         if (head->Spill != 0) Spill(head, head->Spill, SlotsOf(source));
         for (var i = 0; i < head->Count; i++)
@@ -618,7 +629,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan.Dispose();
     }
 
-    struct Sink : IPlaybackSlots, IKindRows
+    internal struct Sink : IPlaybackSlots, IKindRows
     {
         public OnDemandTable<TRow> Table;
         public Head* Head;

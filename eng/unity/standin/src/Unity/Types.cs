@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
@@ -137,6 +138,8 @@ namespace Unity.Entities
             else if (typeof(ISharedComponentData).IsAssignableFrom(type)) { info.Category = TypeCategory.ISharedComponentData; value |= TypeIndex.SharedFlag; }
             else if (typeof(IComponentData).IsAssignableFrom(type)) info.Category = TypeCategory.ComponentData;
             else throw new ArgumentException("Tried to get a TypeIndex for " + type + " which is not an IComponentData, IBufferElementData or ISharedComponentData");
+            if (type.IsGenericType && !AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetCustomAttributes<RegisterGenericComponentTypeAttribute>().Any(one => one.ConcreteType == type)))
+                throw new ArgumentException("For generic components, register with [RegisterGenericComponentType]: " + type);
             if (!type.IsValueType) throw new NotSupportedException("Managed components are not in the stand-in: " + type);
             var plain = UnsafeUtility.IsUnmanaged(type);
             if (!plain && info.Category != TypeCategory.ISharedComponentData) throw new ArgumentException(type + " is a managed struct component");

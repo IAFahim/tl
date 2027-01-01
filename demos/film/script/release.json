@@ -100,7 +100,7 @@
         "sub": "strikes and sparks"
       },
       "statAt": 2,
-      "text": "Events. Each strike clip makes the knight lunge, and at the moment it starts, it raises an event. Gameplay code sends damage to the dummy, squashes it, and spawns a spark. Fifteen strikes, fifteen sparks."
+      "text": "Events. Each contact cue raises a typed event at the authored time. The sample requests a reaction timeline and places a spark at the authored height. Fifteen cues, fifteen sparks."
     },
     {
       "show": "footage",

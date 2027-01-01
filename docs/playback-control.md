@@ -128,7 +128,7 @@ When an entity's kind set misses a kind the timeline (or its `next` chain) feeds
 
 `Reverse(timeline, true)` plays one timeline backward, and `world.Tick(players, forward: false)` the whole world. N steps back undo exactly the last N steps, one-shots included. [Go back in time](rewind.md#backward-play) has the rules: other speeds, the start of a timeline, which values come back, and going back through a `Next` handover.
 
-The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
+The loader derives `LibraryView.NoNext` once from the baked timelines, for hosts that want to know whether a library has handovers. With history on, an unkeyed slot reads and writes motion history only at the ends of a timeline that has a `Next` or that [loops with a set value on its last tick](rewind.md#going-back-through-a-handover). The native hosts leave instance-key storage untouched on unkeyed starts.
 
 ## Save and restore
 
@@ -182,11 +182,12 @@ Only what still differs, and why:
 | A pulse to a row outside the table | throws | n/a (an `Entity` without the kind is counted) | |
 | Event record fields | `Entity` = row, `Sequence` across the drain | `Entity` unused, `Sequence` per entity | per-entity buffers |
 | Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else fits no system | ECS components |
-| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | the generated Unity jobs run kinds only |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
 | `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind groups | the members share one entry row | each member has its own entry buffer and job | one buffer type per kind |
+| Kind groups | the members share one entry row, so disabling one for an entity disables the group there | each member has its own entry buffer and job, and is enabled on its own | one buffer type per kind |
+| A game pulse to a kind the loaded library does not hold | taking the sender throws | dropped and counted in `TimelineKindTick.DroppedPulses` | a job cannot throw |
+| A library without kinds | `Advance`, or `Tick` with a `KindStore` | always as `Advance`: after its first step a new start is one tick further than with `Tick` | such a library needs no kind components |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `TimelineKindTick.DroppedStarts`; `TL_CHECKED` throws at the end of the step | a job cannot throw |
 | Checked builds | `Debug` or `TlChecked=true` | scripting define `TL_CHECKED` | |

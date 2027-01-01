@@ -70,7 +70,8 @@ namespace Tl.Unity
     internal struct KindWork
     {
         public int Playbacks, Runs;
-        public bool Here, AlwaysOnWorkers;
+        public bool Here, AlwaysOnWorkers, Handovers;
+        public KindHandleSet ReachHandles;
     }
 
     public static unsafe class KindStep
@@ -276,6 +277,7 @@ namespace Tl.Unity
                 _pulseKinds |= 1ul << k;
             }
             _handles = set;
+            index.Work->ReachHandles = set;
             _isBound = true;
         }
 

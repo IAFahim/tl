@@ -16,7 +16,7 @@ public sealed partial class TimelineWorld
     public unsafe Requests Requests(PlaybackTable players)
     {
         if (players is null) throw new ArgumentNullException(nameof(players));
-        return new Requests(players.Consumer, -1, -1);
+        return new Requests(players.Pending, -1, -1);
     }
 
     public void ApplyRequests(PlaybackTable players, bool forward = true) => ApplyRequests(players, forward, false);
@@ -27,15 +27,12 @@ public sealed partial class TimelineWorld
         if (players.Kinds is { } kinds) kinds.Sync(this);
         else SyncPlaybacks(players);
         if (ticking) ClosingList.Clear(players.Closing);
-        var bad = Invalid(players, players.Consumer) ?? Invalid(players, players.Pending);
-        if (bad != null)
+        if (Invalid(players, players.Pending) is { } bad)
         {
-            RequestQueue.Clear(players.Consumer);
             RequestQueue.Clear(players.Pending);
             throw bad;
         }
         if (ticking) players.Kinds!.Defer();
-        Drain(players, players.Consumer, forward);
         Drain(players, players.Pending, forward);
     }
 
@@ -162,7 +159,7 @@ public sealed partial class TimelineWorld
         {
             if (slots[i].Timeline == 0) continue;
             var result = AdvanceSlot(players, entity, i, slots + i, timelines, count, forward);
-            if (result == Removed) { slots = players.SlotsOf(entity); continue; }
+            if (result == Removed) { slots = players.SlotsOf(entity); slotsCount = players.SlotCountOf(entity); continue; }
             if (result == Unknown) throw Lost(i, entity);
             holds = holds || Holds(slots[i].Flags, forward);
         }

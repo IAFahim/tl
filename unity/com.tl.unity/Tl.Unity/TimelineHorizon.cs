@@ -313,8 +313,7 @@ namespace Tl.Unity
             var enabledType = index.EnabledTypes[kind];
             if (!manager.HasComponent(row, entryType) || !manager.HasComponent(row, activeType) || !manager.HasComponent(row, enabledType)) return false;
             if (!publishing && !manager.IsComponentEnabled(row, enabledType)) return false;
-            var first = pv->Start[cell];
-            var count = pv->Start[cell + 1] - first;
+            var count = pv->Start[cell + 1] - pv->Start[cell];
             if (count <= 0) return false;
             var chunk = manager.GetChunk(row);
             if (rowInChunk < 0) rowInChunk = RowOf(chunk, manager.GetEntityTypeHandle(), row);
@@ -323,22 +322,10 @@ namespace Tl.Unity
             var stride = index.EntryStride[kind];
             var length = buffer.GetBufferLength(rowInChunk);
             buffer.ResizeUninitialized(rowInChunk, length + count);
-            var origin = (byte*)buffer.GetUnsafePtr(rowInChunk);
-            UnsafeUtility.MemMove(origin + (long)(insertAt + count) * stride, origin + (long)insertAt * stride, (long)(length - insertAt) * stride);
-            if (length != 0 && manager.HasBuffer<KindEntryProvenance>(row))
-                new KindEntrySides(manager.GetBuffer<KindEntryProvenance>(row), kind).Insert(insertAt, count);
-            var firingOffset = index.FiringOffset(kind);
-            var valueOffset = index.ValueOffset(kind);
-            var values = pv->Data + (long)first * pv->Stride;
-            for (var p = 0; p < count; p++)
-            {
-                var destination = origin + (long)(insertAt + p) * stride;
-                UnsafeUtility.MemClear(destination, stride);
-                *(global::Tl.KindEntry*)destination = new global::Tl.KindEntry { Slot = slot, Timeline = timeline,
-                    Flags = global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };
-                KindEntrySides.SetFiring((global::Tl.KindEntry*)destination, firingOffset, provenance);
-                UnsafeUtility.MemCpy(destination + valueOffset, values + (long)p * pv->Stride, pv->Stride);
-            }
+            var sides = length != 0 && manager.HasBuffer<KindEntryProvenance>(row) ? new KindEntrySides(manager.GetBuffer<KindEntryProvenance>(row), kind) : default;
+            sides.Insert(insertAt, count);
+            global::Tl.KindBatch.Fire(ref sides, (byte*)buffer.GetUnsafePtr(rowInChunk), insertAt, count, length, stride, index.FiringOffset(kind), index.ValueOffset(kind), 0,
+                new global::Tl.KindEntry { Slot = slot, Timeline = timeline }, provenance, pv, cell);
             if (length == 0) manager.SetComponentEnabled(row, activeType, true);
             added = count;
             return true;

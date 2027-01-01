@@ -89,6 +89,7 @@ internal static class LibraryPack
             patterns.Add(t.GetString()!);
         }
         var files = Expand(dir, patterns);
+        LibraryBake.ValidateTimelineCount(files.Count);
         if (files.Count == 0) throw new BakeDiagnosticException("tl.project.json 'timelines' matched no files.");
         var names = new List<(string Name, string File)>();
         foreach (var f in files) names.Add((TimelineName(f), f));
@@ -148,7 +149,7 @@ internal static class LibraryPack
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
         File.WriteAllBytes(outPath, gameTlib);
         var digest = Convert.ToHexString(SHA256.HashData(gameTlib)).ToLowerInvariant();
-        var ids = EmitIds(ns, names, digest, tickRate);
+        var ids = EmitIds(ns, names, digest, tickRate, idsPath != null);
         if (idsPath != null)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(idsPath))!);
@@ -246,7 +247,7 @@ internal static class LibraryPack
         return settings;
     }
 
-    internal static string EmitIds(string ns, List<(string Name, string File)> names, string digest, uint tickRate)
+    internal static string EmitIds(string ns, List<(string Name, string File)> names, string digest, uint tickRate, bool emitSource = true)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var sb = new StringBuilder();
@@ -256,7 +257,7 @@ internal static class LibraryPack
         {
             var id = Pascal(name);
             if (!seen.Add(id)) throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to '{id}'.");
-            if (id is "LibraryDigest" or "TickRate") throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to reserved '{id}'.");
+            if (id is "LibraryDigest" or "TickRate" || emitSource && id == "Timelines") throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to reserved '{id}'.");
             sb.Append("        public const ushort ").Append(id).Append(" = ").Append(names.FindIndex(n => n.Name == name) + 1).Append(";\n");
         }
         sb.Append("        public const string LibraryDigest = \"").Append(digest).Append("\";\n");

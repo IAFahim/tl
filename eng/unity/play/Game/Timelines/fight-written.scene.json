@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "project": "tl.project.json",
+  "entities": [
+    {
+      "name": "left",
+      "states": [
+        {
+          "namespace": "PlayedGame",
+          "type": "Fighter",
+          "data": {
+            "Health": 100,
+            "Place": -3
+          }
+        }
+      ],
+      "play": [
+        {
+          "timeline": "strike",
+          "tick": 0
+        }
+      ]
+    },
+    {
+      "name": "right",
+      "states": [
+        {
+          "namespace": "PlayedGame",
+          "type": "Fighter",
+          "data": {
+            "Health": 70,
+            "Place": 3
+          }
+        }
+      ],
+      "play": [
+        {
+          "timeline": "strike",
+          "tick": 11
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "step": 50,
+      "entity": 1,
+      "op": "StopAll"
+    },
+    {
+      "step": 126,
+      "entity": 0,
+      "op": "StopAll"
+    }
+  ]
+}
