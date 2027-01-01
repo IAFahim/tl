@@ -557,8 +557,8 @@ namespace PackedRows
             var packed = false;
             for (var i = 0; i < forwardBits.Length; i++)
             {
-                game.Step(true);
-                if (dense) Thread.Sleep(2);
+                if (dense) StepWithPackedTables(game, true);
+                else game.Step(true);
                 packed |= game.Packed() != 0;
                 forwardBits[i] = game.Shown(0).Item1;
                 Assert.AreEqual(3, game.Shown(1).Item1);
