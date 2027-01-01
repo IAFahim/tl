@@ -1,0 +1,604 @@
+diff --git a/eng/unity/picked-route-six-timed/Bench.cs b/eng/unity/picked-route-six-timed/Bench.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0a019520fcc1376816801bca1e7003ab1426cc7
+--- /dev/null
++++ b/eng/unity/picked-route-six-timed/Bench.cs
+@@ -0,0 +1,358 @@
++using System;
++using System.Collections.Generic;
++using System.Diagnostics;
++using System.Globalization;
++using System.IO;
++using System.Runtime.InteropServices;
++using System.Security.Cryptography;
++using System.Text;
++using Tl.Unity;
++using Unity.Burst;
++using Unity.Collections;
++using Unity.Entities;
++using Unity.Jobs;
++using Unity.Mathematics;
++using UnityEngine;
++
++namespace RouteCost
++{
++    public static unsafe class Bench
++    {
++        const ushort Cue = 1;
++        const int Warm = 12;
++
++        [StructLayout(LayoutKind.Sequential)]
++        struct Timespec { public long Seconds, Nanoseconds; }
++
++        [DllImport("libc", SetLastError=true)]
++        static extern int clock_gettime(int clock, out Timespec value);
++
++        struct Shape
++        {
++            public string Name;
++            public int Rows, Rounds, Selection;
++            public Shape(string name, int rows, int rounds, int selection)
++            { Name=name; Rows=rows; Rounds=rounds; Selection=selection; }
++        }
++
++        static readonly Shape[] Shapes = {
++            new Shape("dense32", 32, 128, 0),
++            new Shape("dense256", 256, 64, 0),
++            new Shape("dense1024", 1024, 32, 0),
++            new Shape("sparse1", 1024, 32, 1),
++            new Shape("sparse2-adjacent", 1024, 32, 2),
++            new Shape("sparse2-far", 1024, 32, 3)
++        };
++
++        struct Identity
++        {
++            public Entity Actor, Owner, Found;
++            public int Slot, Set;
++            public ushort Timeline;
++        }
++
++        sealed class Result
++        {
++            public ulong Digest, Canonical=14695981039346656037UL;
++            public long[] Cpu, Wall, Managed;
++            public Identity[] Map, EndMap;
++            public Result(int rows,int rounds)
++            {
++                Cpu=new long[rounds]; Wall=new long[rounds]; Managed=new long[rounds];
++                Map=new Identity[rows]; EndMap=new Identity[rows];
++            }
++        }
++
++        static void Require(bool ok, string message)
++        {
++            if (!ok) throw new InvalidOperationException(message);
++        }
++
++        static string Arg(string name)
++        {
++            var args=Environment.GetCommandLineArgs();
++            var i=Array.IndexOf(args,name);
++            Require(i>=0 && i+1<args.Length,"missing argument "+name);
++            return args[i+1];
++        }
++
++        static void Row(TextWriter writer, FormattableString text)
++        {
++            writer.WriteLine(text.ToString(CultureInfo.InvariantCulture));
++            writer.Flush();
++        }
++
++        static string Encode(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
++
++        static void AssemblyIdentity(TextWriter writer,string kind,Type type)
++        {
++            var path=Path.GetFullPath(type.Assembly.Location);
++            Require(File.Exists(path),"loaded assembly path unavailable");
++            using var stream=File.OpenRead(path);
++            using var sha=SHA256.Create();
++            string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
++            Row(writer,$"ASSEMBLY kind={kind} path64={Encode(path)} sha256={hash}");
++        }
++
++        static long Cpu()
++        {
++            Require(clock_gettime(3,out var time)==0,"CLOCK_THREAD_CPUTIME_ID unavailable");
++            return checked(time.Seconds*1000000000L+time.Nanoseconds);
++        }
++
++        static ulong Fold(ulong h,uint value) => unchecked((h^value)*1099511628211UL);
++
++        static uint Preferred(Entity owner,uint key) =>
++            math.max(1u, math.hash(new uint4((uint)owner.Index,(uint)owner.Version,0u,key)));
++
++        static int Live(EntityManager em,Entity actor)
++        {
++            int count=0;
++            foreach(var p in em.GetBuffer<Playback>(actor,true))
++                if(p.Timeline==Cue && (p.Flags&global::Tl.PlaybackFlags.Stopping)==0) count++;
++            return count;
++        }
++
++        static bool HasKey(EntityManager em,Entity actor,uint key)
++        {
++            var slots=em.GetBuffer<Playback>(actor,true);
++            foreach(var side in em.GetBuffer<PlaybackSideState>(actor,true))
++                if(side.InstanceKey==key && side.Slot<slots.Length &&
++                    slots[side.Slot].Timeline==Cue &&
++                    (slots[side.Slot].Flags&global::Tl.PlaybackFlags.Stopping)==0) return true;
++            return false;
++        }
++
++        static int[] Selected(Shape shape)
++        {
++            if(shape.Selection==1) return new[]{0};
++            if(shape.Selection==2) return new[]{0,1};
++            if(shape.Selection==3) return new[]{0,shape.Rows-1};
++            var all=new int[shape.Rows];
++            for(int i=0;i<all.Length;i++) all[i]=i;
++            return all;
++        }
++
++        static Identity IdentityOf(EntityManager em,Entity actor,Entity owner)
++        {
++            Require(actor!=Entity.Null && owner!=Entity.Null && em.Exists(actor) && em.Exists(owner),
++                    "fixture entities unavailable");
++            var picks=em.GetBuffer<TlPickedActor>(owner,true);
++            var set=em.GetBuffer<TlTimelineSet>(owner,true);
++            Require(picks.Length==1 && set.Length==1,"fixture pick/set count changed");
++            var p=picks[0];
++            Require(p.Found==actor && p.Slot==0 && p.Set==0 && set[0].Id==Cue,"fixture binding changed");
++            return new Identity { Actor=actor,Owner=owner,Found=p.Found,Slot=p.Slot,Set=p.Set,Timeline=set[0].Id };
++        }
++
++        static bool Same(Identity a,Identity b) =>
++            a.Actor==b.Actor && a.Owner==b.Owner && a.Found==b.Found &&
++            a.Slot==b.Slot && a.Set==b.Set && a.Timeline==b.Timeline;
++
++        static void FoldStop(ref ulong h,int ownerRow,int actorRow,int runCount,int live)
++        {
++            h=Fold(h,1); h=Fold(h,(uint)ownerRow); h=Fold(h,(uint)actorRow);
++            h=Fold(h,(uint)runCount); h=Fold(h,(uint)live);
++        }
++
++        static void FoldPending(ref ulong h,int ownerRow,int actorRow,int runCount,int pendingCount,
++                                in TlPickedRun run,in TimelineRequest pending)
++        {
++            h=Fold(h,2); h=Fold(h,(uint)ownerRow); h=Fold(h,(uint)actorRow);
++            h=Fold(h,(uint)runCount); h=Fold(h,(uint)pendingCount); h=Fold(h,(uint)run.Pick);
++            h=Fold(h,run.Timeline); h=Fold(h,run.OwnerKey);
++            h=Fold(h,(uint)pending.Op); h=Fold(h,pending.Timeline); h=Fold(h,pending.At);
++        }
++
++        static void FoldLive(ref ulong h,int ownerRow,int actorRow,int runCount,
++                             in TlPickedRun run,int live,int matches,ushort actualTimeline)
++        {
++            h=Fold(h,3); h=Fold(h,(uint)ownerRow); h=Fold(h,(uint)actorRow);
++            h=Fold(h,(uint)runCount); h=Fold(h,(uint)run.Pick); h=Fold(h,run.Timeline);
++            h=Fold(h,run.OwnerKey); h=Fold(h,(uint)live); h=Fold(h,(uint)matches);
++            h=Fold(h,actualTimeline);
++        }
++
++        static void MapRows(TextWriter writer,string kind,Shape shape,Identity[] maps)
++        {
++            for(int i=0;i<maps.Length;i++)
++            {
++                var m=maps[i];
++                Row(writer,$"{kind} shape={shape.Name} row={i} owner_index={m.Owner.Index} owner_version={m.Owner.Version} actor_index={m.Actor.Index} actor_version={m.Actor.Version} key1={Preferred(m.Owner,1u)}");
++            }
++        }
++
++        static Result Measure(Shape shape,TextWriter writer)
++        {
++            var selected=Selected(shape);
++            var result=new Result(shape.Rows,shape.Rounds);
++            global::Tl.LibraryTimeline* timelines=stackalloc global::Tl.LibraryTimeline[1];
++            timelines[0]=new global::Tl.LibraryTimeline { Id=Cue,Loop=1,Duration=200000,Channel=0 };
++            using var world=new World("picked-route-cost");
++            var em=world.EntityManager;
++            var lib=em.CreateEntity();
++            em.AddComponentData(lib,new TimelineLibrary { View=new global::Tl.LibraryView { Version=1,TimelineCount=1,Timelines=timelines } });
++            em.AddComponentData(lib,new TimelineStep { Forward=true });
++            var actors=new Entity[shape.Rows]; var owners=new Entity[shape.Rows]; var keys=new uint[shape.Rows];
++            for(int i=0;i<shape.Rows;i++)
++            {
++                actors[i]=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TimelinePlaying));
++                em.SetComponentEnabled<TimelinePlaying>(actors[i],false);
++                owners[i]=em.CreateEntity(typeof(TimelineRequest),typeof(Playback),typeof(PlaybackSideState),typeof(TlPickedActor),typeof(TlTimelineSet),typeof(TlPickedRun));
++                em.GetBuffer<TlTimelineSet>(owners[i],false).Add(new TlTimelineSet { Id=Cue });
++                em.GetBuffer<TlPickedActor>(owners[i],false).Add(new TlPickedActor { Found=actors[i],Slot=0,Set=0 });
++                keys[i]=1;
++                em.GetBuffer<TimelineRequest>(owners[i],false).Add(TimelineRequest.Start(-1,Cue,0,keys[i]));
++            }
++            var actorRows=new Dictionary<Entity,int>(shape.Rows);
++            var ownerRows=new Dictionary<Entity,int>(shape.Rows);
++            var identities=new HashSet<Entity>();
++            for(int i=0;i<shape.Rows;i++)
++            {
++                var m=IdentityOf(em,actors[i],owners[i]);
++                Require(identities.Add(m.Actor) && identities.Add(m.Owner),"nonunique fixture identity");
++                actorRows.Add(m.Actor,i); ownerRows.Add(m.Owner,i);
++                result.Map[i]=m;
++            }
++            var pick=world.CreateSystem<TlPickRequestSystem>();
++            var requests=world.CreateSystem<TimelineRequestSystem>();
++            var advance=world.CreateSystem<TimelineAdvanceSystem>();
++            void Pick(){ pick.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); }
++            void Apply(){ requests.Update(world.Unmanaged); advance.Update(world.Unmanaged); em.CompleteAllTrackedJobs(); }
++            Pick(); Apply();
++            for(int i=0;i<actors.Length;i++)
++                Require(Live(em,actors[i])==1 && HasKey(em,actors[i],Preferred(owners[i],keys[i])),"initial preferred route mismatch");
++
++            for(int i=0;i<shape.Rows;i++)
++                Require(Same(result.Map[i],IdentityOf(em,actors[i],owners[i])),"fixture identity changed during initial Pick");
++            MapRows(writer,"MAP_START",shape,result.Map);
++            ulong digest=14695981039346656037UL;
++            for(int round=-Warm;round<shape.Rounds;round++)
++            {
++                if(round==0) { _=Cpu(); _=Stopwatch.GetTimestamp(); _=GC.GetAllocatedBytesForCurrentThread(); }
++                if(round>=0) result.Canonical=Fold(result.Canonical,(uint)round);
++                foreach(int i in selected)
++                    em.GetBuffer<TimelineRequest>(owners[i],false).Add(TimelineRequest.StopInstance(-1,keys[i]));
++                Pick(); Apply();
++                foreach(int i in selected)
++                {
++                    int live=Live(em,actors[i]);
++                    int runs=em.GetBuffer<TlPickedRun>(owners[i],true).Length;
++                    Require(live==0 && runs==0,"ordinary owner stop failed");
++                    if(round>=0) FoldStop(ref result.Canonical,ownerRows[owners[i]],actorRows[actors[i]],runs,live);
++                }
++                foreach(int i in selected)
++                {
++                    keys[i]++;
++                    em.GetBuffer<TimelineRequest>(owners[i],false).Add(TimelineRequest.Start(-1,Cue,0,keys[i]));
++                }
++                if(round<0) Pick();
++                else
++                {
++                    long a=GC.GetAllocatedBytesForCurrentThread(), c=Cpu(), w=Stopwatch.GetTimestamp();
++                    Pick();
++                    long endW=Stopwatch.GetTimestamp(), endC=Cpu(), endA=GC.GetAllocatedBytesForCurrentThread();
++                    result.Cpu[round]=endC-c; result.Wall[round]=endW-w; result.Managed[round]=endA-a;
++                    Require(result.Cpu[round]>0 && result.Wall[round]>0 && result.Managed[round]>=0,"invalid timing sample");
++                }
++                foreach(int i in selected)
++                {
++                    var runs=em.GetBuffer<TlPickedRun>(owners[i],true);
++                    var pending=em.GetBuffer<TimelineRequest>(actors[i],true);
++                    var preferred=Preferred(owners[i],keys[i]);
++                    Require(runs.Length==1 && pending.Length==1 &&
++                        runs[0].Actor==actors[i] && runs[0].OwnerKey==keys[i] && runs[0].Key==preferred &&
++                        runs[0].Pick==0 && runs[0].Timeline==Cue &&
++                        pending[0].Op==global::Tl.RequestOp.Start && pending[0].Timeline==Cue &&
++                        pending[0].InstanceKey==preferred && pending[0].At==0,"ordinary forwarded route mismatch");
++                    if(round>=0)
++                    {
++                        digest=Fold(digest,(uint)actors[i].Index);
++                        digest=Fold(digest,(uint)actors[i].Version);
++                        digest=Fold(digest,(uint)owners[i].Index);
++                        digest=Fold(digest,(uint)owners[i].Version);
++                        digest=Fold(digest,keys[i]); digest=Fold(digest,preferred);
++                        FoldPending(ref result.Canonical,ownerRows[owners[i]],actorRows[runs[0].Actor],
++                                    runs.Length,pending.Length,runs[0],pending[0]);
++                    }
++                }
++                Apply();
++                for(int i=0;i<actors.Length;i++)
++                {
++                    int live=Live(em,actors[i]);
++                    var preferred=Preferred(owners[i],keys[i]);
++                    Require(live==1 && HasKey(em,actors[i],preferred),"ordinary live route mismatch");
++                    var runs=em.GetBuffer<TlPickedRun>(owners[i],true);
++                    Require(runs.Length==1 && runs[0].Actor==actors[i] && runs[0].OwnerKey==keys[i] &&
++                            runs[0].Pick==0 && runs[0].Timeline==Cue && runs[0].Key==preferred,
++                            "ordinary owner route mismatch");
++                    var slots=em.GetBuffer<Playback>(actors[i],true);
++                    int matches=0; ushort actualTimeline=0;
++                    foreach(var side in em.GetBuffer<PlaybackSideState>(actors[i],true))
++                        if(side.InstanceKey==runs[0].Key && side.Slot<slots.Length &&
++                           slots[side.Slot].Timeline==Cue &&
++                           (slots[side.Slot].Flags&global::Tl.PlaybackFlags.Stopping)==0)
++                        { matches++; actualTimeline=slots[side.Slot].Timeline; }
++                    Require(matches==1 && actualTimeline==Cue,"ordinary side membership mismatch");
++                    if(round>=0)
++                    {
++                        digest=Fold(digest,1u);
++                        FoldLive(ref result.Canonical,ownerRows[owners[i]],actorRows[runs[0].Actor],
++                                 runs.Length,runs[0],live,matches,actualTimeline);
++                    }
++                }
++            }
++            for(int i=0;i<shape.Rows;i++)
++            {
++                result.EndMap[i]=IdentityOf(em,actors[i],owners[i]);
++                Require(Same(result.Map[i],result.EndMap[i]),"fixture identity changed during timed rounds");
++            }
++            em.CompleteAllTrackedJobs();
++            result.Digest=digest;
++            return result;
++        }
++
++        static long Total(long[] values)
++        {
++            long sum=0;
++            foreach(var value in values) sum=checked(sum+value);
++            return sum;
++        }
++
++        public static void RunSixTimed()
++        {
++            var arm=Arg("-routeCostArm");
++            Require(arm=="stock" || arm=="cached","unknown arm");
++            int rep=int.Parse(Arg("-routeCostRep"),CultureInfo.InvariantCulture);
++            Require(rep>=1 && rep<=5,"invalid replicate");
++            var sha=Arg("-routeCostResolver");
++            Require(sha==(arm=="stock"?"67985c9b6cc96f0f3194c1d8e2ace41979c6666a":"4312003bfec1781ad933b9742127ef7c90927470"),"wrong exact product resolver");
++            var output=Arg("-routeCostOut");
++            using var writer=new StreamWriter(new FileStream(output,FileMode.CreateNew,FileAccess.Write));
++            Require(Application.unityVersion=="7000.0.0b2","wrong Unity editor");
++            Require(BurstCompiler.IsEnabled,"Burst is not enabled");
++            BurstCompiler.Options.EnableBurstCompileSynchronously=true;
++            BurstCompiler.Options.EnableBurstSafetyChecks=false;
++            Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled=false;
++            NativeLeakDetection.Mode=NativeLeakDetectionMode.Disabled;
++            Row(writer,$"ENV arm={arm} rep={rep} resolver={sha} unity={Application.unityVersion} burst={BurstCompiler.IsEnabled} safety={BurstCompiler.Options.EnableBurstSafetyChecks} jobDebugger={Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled} leaks={NativeLeakDetection.Mode} workers={Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount} frequency={Stopwatch.Frequency} warm={Warm} runtime64={Encode(RuntimeInformation.FrameworkDescription)} cpu64={Encode(SystemInfo.processorType)} processors={SystemInfo.processorCount} envProcessors={Environment.ProcessorCount} architecture={RuntimeInformation.ProcessArchitecture} pointerBytes={IntPtr.Size}");
++            AssemblyIdentity(writer,"product",typeof(TlPickRequestSystem));
++            AssemblyIdentity(writer,"bench",typeof(Bench));
++            Row(writer,$"SIX_SOURCE base=60b75cd0a83d6e25302e01eef9f157c8e9bb1edd stock_tree=fa1060b08a1fe662baf705f075be2fff4b422095 candidate=fcfa6a5c941b273eb5f61114e26e8760f12a8e3a candidate_tree=7a4939472f8ba3a59423b0b99a0225b3d3d806f7 fixture_base=b664b60eda0d3a449c8fa0518efb4d5d37c281e9");
++
++            for(int i=0;i<Shapes.Length;i++)
++            {
++                var shape=Shapes[i]; var result=Measure(shape,writer);
++                int changed=Selected(shape).Length;
++                Row(writer,$"TIME shape={shape.Name} rows={shape.Rows} changed={changed} rounds={shape.Rounds} starts={changed*shape.Rounds} digest={result.Digest:X16} cpu_ns={Total(result.Cpu)} wall_ticks={Total(result.Wall)} managed_bytes={Total(result.Managed)}");
++                for(int j=0;j<shape.Rounds;j++)
++                    Row(writer,$"SAMPLE shape={shape.Name} i={j} cpu_ns={result.Cpu[j]} wall_ticks={result.Wall[j]} managed_bytes={result.Managed[j]}");
++                Require(Total(result.Managed)==0,"managed allocation during timed ordinary Pick");
++                Row(writer,$"SIX shape={shape.Name} rounds_verified={shape.Rounds} logical_digest={result.Canonical:X16}");
++                MapRows(writer,"MAP",shape,result.EndMap);
++            }
++
++            writer.WriteLine("SIX_TIME_COMPLETE"); writer.Flush();
++        }
++    }
++}
+diff --git a/eng/unity/picked-route-six-timed/Tl.Unity.PickedRouteCost.asmdef b/eng/unity/picked-route-six-timed/Tl.Unity.PickedRouteCost.asmdef
+new file mode 100644
+index 0000000000000000000000000000000000000000..322fc2374a65eabe6742c8d6fa62e0e52f164a82
+--- /dev/null
++++ b/eng/unity/picked-route-six-timed/Tl.Unity.PickedRouteCost.asmdef
+@@ -0,0 +1,8 @@
++{
++  "name": "Tl.Unity.PickedRouteCost",
++  "rootNamespace": "RouteCost",
++  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections", "Unity.Entities", "Unity.Mathematics"],
++  "includePlatforms": ["Editor"],
++  "allowUnsafeCode": true,
++  "autoReferenced": false
++}
+diff --git a/eng/unity/picked-route-six-timed/verify_six_receipt.py b/eng/unity/picked-route-six-timed/verify_six_receipt.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..33f01cf8c74c49ba466c2bf49f368f02a524b6d1
+--- /dev/null
++++ b/eng/unity/picked-route-six-timed/verify_six_receipt.py
+@@ -0,0 +1,220 @@
++import argparse
++import base64
++import hashlib
++import json
++import re
++import sys
++from pathlib import Path
++
++BASE="60b75cd0a83d6e25302e01eef9f157c8e9bb1edd"
++BASE_TREE="fa1060b08a1fe662baf705f075be2fff4b422095"
++HEAD="fcfa6a5c941b273eb5f61114e26e8760f12a8e3a"
++CANDIDATE_TREE="7a4939472f8ba3a59423b0b99a0225b3d3d806f7"
++BENCH_BASE="b664b60eda0d3a449c8fa0518efb4d5d37c281e9"
++RESOLVERS={"stock":"67985c9b6cc96f0f3194c1d8e2ace41979c6666a","cached":"4312003bfec1781ad933b9742127ef7c90927470"}
++FIXTURES={"Bench.cs":"dfe2b623815d4df5633de0782f0b06ca4e2020ffeae8e17c84e737d803597099","Tl.Unity.PickedRouteCost.asmdef":"b59d2e6a123fa835189b91d460f3144c4825b8a361cd26c17f7d99c90f288301"}
++SHAPES={
++    "dense32":(32,32,128,"5E02F1ADE7C8D7A5"),
++    "dense256":(256,256,64,"EAE6A765D1B6C2E5"),
++    "dense1024":(1024,1024,32,"D90C00D97B0A52C5"),
++    "sparse1":(1024,1,32,"31B4BDDF8E2B5C65"),
++    "sparse2-adjacent":(1024,2,32,"385FC04A8F6A60E5"),
++    "sparse2-far":(1024,2,32,"D90D87767D987265"),
++}
++MASK32=(1<<32)-1
++MASK64=(1<<64)-1
++FNV=14695981039346656037
++
++def need(ok,message):
++    if not ok: raise ValueError(message)
++
++def need_pins():
++    need(all(re.fullmatch(r"[0-9a-f]{40}",v) for v in (HEAD,CANDIDATE_TREE,RESOLVERS["cached"]))
++         and HEAD!=BASE and CANDIDATE_TREE!=BASE_TREE and RESOLVERS["cached"]!=RESOLVERS["stock"],
++         "six-only exact source pair required")
++
++def regular(path):
++    need(path.is_absolute() and path.resolve()==path and path.is_file() and not path.is_symlink(),"canonical regular receipt/input required")
++    return path
++
++def file_sha(path):
++    with regular(path).open("rb") as stream:
++        h=hashlib.sha256()
++        for data in iter(lambda:stream.read(65536),b""): h.update(data)
++        return h.hexdigest()
++
++def num(value,minimum=0,maximum=None):
++    need(re.fullmatch(r"-?(?:0|[1-9][0-9]*)",value) is not None,"integer field")
++    n=int(value)
++    need(n>=minimum and (maximum is None or n<=maximum),"integer bounds")
++    return n
++
++def fields(row,kind,keys):
++    tokens=row.split(" ")
++    need(tokens[0]==kind and all("=" in x for x in tokens[1:]),"unexpected receipt row")
++    pairs=[x.split("=",1) for x in tokens[1:]]
++    f=dict(pairs)
++    need(len(f)==len(pairs) and set(f)==set(keys.split()),"wrong or duplicate receipt fields")
++    return f
++
++def decode(value):
++    text=base64.b64decode(value,validate=True).decode("utf-8")
++    need(bool(text) and "\x00" not in text,"invalid encoded field")
++    return text
++
++def fold(h,*words):
++    for word in words: h=((h^(word&MASK32))*1099511628211)&MASK64
++    return h
++
++def preferred(oi,ov,key):
++    return max(1,(oi*0xB492BF15+ov*0xD37220E3+key*0xE16BC89D+0x7AA07CD3)&MASK32)
++
++def selected(shape, rows):
++    if shape=="sparse1":
++        return [0]
++    if shape=="sparse2-adjacent":
++        return [0,1]
++    if shape=="sparse2-far":
++        return [0,rows-1]
++    return list(range(rows))
++
++def expected_for_map(shape, rows, rounds, maps):
++    use=selected(shape,rows)
++    raw=canonical=FNV
++    keys=[1]*rows
++    for i in use:
++        keys[i]+=12
++    for r in range(rounds):
++        canonical=fold(canonical,r)
++        for i in use:
++            canonical=fold(canonical,1,i,i,0,0)
++            keys[i]+=1
++        for i in use:
++            ai,av,oi,ov=maps[i]
++            raw=fold(raw,ai,av,oi,ov,keys[i],preferred(oi,ov,keys[i]))
++            canonical=fold(canonical,2,i,i,1,1,0,1,keys[i],0,1,0)
++        for i in range(rows):
++            raw=fold(raw,1)
++            canonical=fold(canonical,3,i,i,1,0,1,keys[i],1,1,1)
++    return f"{raw:016X}",f"{canonical:016X}"
++
++def expect(name,maps):
++    n,k,rounds,expected=SHAPES[name]
++    need(len(maps)==n,"map census")
++    seen=set()
++    for i,(row,oi,ov,ai,av,key1) in enumerate(maps):
++        need(row==i and ai>0 and oi>0 and ai!=oi and ai not in seen and oi not in seen,"map order and live identity uniqueness")
++        need(all(-(1<<31)<=v<(1<<31) for v in (oi,ov,ai,av)),"Entity field outside Int32")
++        need(key1==preferred(oi,ov,1),"independent initial key mismatch")
++        seen.update((ai,oi))
++    raw,logical=expected_for_map(name,n,rounds,[(ai,av,oi,ov) for _,oi,ov,ai,av,_ in maps])
++    need(logical==expected,"exact prior independent canonical oracle")
++    return raw,logical
++
++def doubled_median(samples):
++    sorted_values=sorted(samples)
++    n=len(sorted_values)
++    need(n>0,"missing timing rows")
++    return 2*sorted_values[n//2] if n%2 else sorted_values[n//2-1]+sorted_values[n//2]
++
++def parse(path,project,arm):
++    need_pins()
++    need(project.is_absolute() and project.resolve()==project and project.is_dir(),"canonical isolated project required")
++    for name,h in FIXTURES.items():
++        need(file_sha(project/"Assets/RouteCost/Editor"/name)==h,"actual fixture copy mismatch")
++    need(0<regular(path).stat().st_size<=2*1024*1024,"bounded raw receipt")
++    raw=regular(path).read_bytes()
++    need(0<len(raw)<=2*1024*1024,"bounded raw receipt")
++    lines=raw.decode("utf-8").splitlines()
++    need(lines and lines[-1]=="SIX_TIME_COMPLETE" and lines.count("SIX_TIME_COMPLETE")==1,"missing unique terminal")
++    need(len(lines)==9105,"exact original six-shape receipt census")
++    rows=iter(lines[:-1])
++    def take(kind,keys): return fields(next(rows,""),kind,keys)
++    env=take("ENV","arm rep resolver unity burst safety jobDebugger leaks workers frequency warm runtime64 cpu64 processors envProcessors architecture pointerBytes")
++    fixed={"arm":arm,"resolver":RESOLVERS[arm],"unity":"7000.0.0b2","burst":"True","safety":"False","jobDebugger":"False","leaks":"Disabled","warm":"12","architecture":"X64","pointerBytes":"8"}
++    for key,val in fixed.items(): need(env.pop(key)==val,"unexpected runtime or product profile")
++    rep=num(env.pop("rep"),1,5)
++    num(env["workers"]); num(env["frequency"],1); num(env["processors"],1); num(env["envProcessors"],1)
++    for key in ("runtime64","cpu64"): env[key]=decode(env[key])
++    loaded={}
++    for kind,name in (("product","Tl.Unity.dll"),("bench","Tl.Unity.PickedRouteCost.dll")):
++        f=take("ASSEMBLY","kind path64 sha256")
++        actual=project/"Library/ScriptAssemblies"/name
++        need(f["kind"]==kind and decode(f["path64"])==str(actual),"unexpected loaded assembly path")
++        need(re.fullmatch(r"[0-9a-f]{64}",f["sha256"]) is not None and file_sha(actual)==f["sha256"],"loaded assembly hash mismatch")
++        loaded[kind]=f["sha256"]
++    source=take("SIX_SOURCE","base stock_tree candidate candidate_tree fixture_base")
++    need(source=={"base":BASE,"stock_tree":BASE_TREE,"candidate":HEAD,"candidate_tree":CANDIDATE_TREE,"fixture_base":BENCH_BASE},"source marker mismatch")
++    cases={}
++    for name,(n,k,rounds,logical) in SHAPES.items():
++        def take_map(kind):
++            maps=[]
++            for i in range(n):
++                f=take(kind,"shape row owner_index owner_version actor_index actor_version key1")
++                need(f["shape"]==name and num(f["row"])==i,"map row order")
++                maps.append((i,*(num(f[x],-(1<<31),(1<<31)-1) for x in ("owner_index","owner_version","actor_index","actor_version")),num(f["key1"],1,MASK32)))
++            return maps
++        start_map=take_map("MAP_START")
++        start_prediction=expect(name,start_map)
++        t=take("TIME","shape rows changed rounds starts digest cpu_ns wall_ticks managed_bytes")
++        need(t["shape"]==name and tuple(num(t[x]) for x in ("rows","changed","rounds","starts","managed_bytes"))==(n,k,rounds,k*rounds,0),"wrong shape or allocation total")
++        need(re.fullmatch(r"[0-9A-F]{16}",t["digest"]) is not None,"raw digest format")
++        cpu=wall=0
++        cpu_rows=[];wall_rows=[]
++        for i in range(rounds):
++            sample=take("SAMPLE","shape i cpu_ns wall_ticks managed_bytes")
++            need(sample["shape"]==name and num(sample["i"])==i and num(sample["managed_bytes"])==0,"sample order or caller allocation")
++            cpu_rows.append(num(sample["cpu_ns"],1,(1<<63)-1))
++            wall_rows.append(num(sample["wall_ticks"],1,(1<<63)-1))
++            cpu+=cpu_rows[-1];wall+=wall_rows[-1]
++        need(cpu==num(t["cpu_ns"],1,(1<<63)-1) and wall==num(t["wall_ticks"],1,(1<<63)-1),"sample total mismatch")
++        m=take("SIX","shape rounds_verified logical_digest")
++        need(m["shape"]==name and num(m["rounds_verified"])==rounds and m["logical_digest"]==logical,"six coverage or logical result mismatch")
++        maps=take_map("MAP")
++        need(start_map==maps,"initial/final physical map differs")
++        need(start_prediction==expect(name,maps)==(t["digest"],m["logical_digest"]),"independent physical or logical digest mismatch")
++        cases[name]={"rows":n,"changed":k,"rounds":rounds,"starts":k*rounds,"raw":t["digest"],"logical":m["logical_digest"],"startMap":start_map,"map":maps,
++                     "cpuMedian2":doubled_median(cpu_rows),"cpuTotal":cpu,
++                     "wallMedian2":doubled_median(wall_rows),"wallTotal":wall}
++    need(next(rows,None) is None,"unexpected additional rows")
++    return {"receiptSHA256":hashlib.sha256(raw).hexdigest(),"environment":env,"rep":rep,"assemblies":loaded,"cases":cases}
++
++def compare(stock,candidate):
++    need_pins()
++    need(stock["rep"]==candidate["rep"] and stock["environment"]==candidate["environment"],"unmatched reported environment or pair number")
++    need(stock["assemblies"]["product"]!=candidate["assemblies"]["product"],"both arms report the same product DLL")
++    cases={}
++    matched=True
++    no_regression=True
++    for name in SHAPES:
++        a,b=stock["cases"][name],candidate["cases"][name]
++        need(a["startMap"]==a["map"] and b["startMap"]==b["map"],"initial/final physical map differs")
++        same=a["startMap"]==b["startMap"] and a["map"]==b["map"]
++        drift=[(left,right) for left,right in zip(a["startMap"],b["startMap"]) if left!=right]
++        need(not same or a["raw"]==b["raw"],"same physical map produced different raw result")
++        need(a["logical"]==b["logical"],"logical outputs differ")
++        matched &= same
++        timing={metric:{"stock":a[metric],"candidate":b[metric],"noRegression":b[metric]<=a[metric]}
++                for metric in ("cpuMedian2","cpuTotal","wallMedian2","wallTotal")}
++        no_regression &= same and all(v["noRegression"] for v in timing.values())
++        cases[name]={"logical":a["logical"],"stockRaw":a["raw"],"candidateRaw":b["raw"],"samePhysicalMap":same,"differentRows":len(drift),"firstDifference":({"stock":drift[0][0],"candidate":drift[0][1]} if drift else None),"rows":a["rows"],"starts":a["starts"],"rounds":a["rounds"],"timingNativeUnits":timing,
++                     "timingEligible":same,"wallFrequency":num(stock["environment"]["frequency"],1)}
++    return {"status":"PAIR_CONTENT_MATCHED" if matched else "HOLD_PHYSICAL_MAP_MISMATCH","rep":stock["rep"],"cases":cases,"stockReceiptSHA256":stock["receiptSHA256"],"candidateReceiptSHA256":candidate["receiptSHA256"],"stockAssemblies":stock["assemblies"],"candidateAssemblies":candidate["assemblies"],"semanticReceiptFieldsMatch":True,"physicalInputMatch":matched,"strictPairNoRegression":no_regression,"notCostQualification":True,"nativeAllocationMeasured":False,"allocationScope":"Caller thread managed bytes only, not worker, process or native allocations."}
++
++def main():
++    ap=argparse.ArgumentParser()
++    for arg in ("stock-receipt","stock-project","candidate-receipt","candidate-project"): ap.add_argument("--"+arg,required=True,type=Path)
++    a=ap.parse_args()
++    try:
++        need_pins()
++        need(a.stock_receipt.resolve()!=a.candidate_receipt.resolve() and not a.stock_receipt.samefile(a.candidate_receipt),"distinct actual receipt files required")
++        need(a.stock_project.resolve()!=a.candidate_project.resolve() and not a.stock_project.resolve().is_relative_to(a.candidate_project.resolve()) and not a.candidate_project.resolve().is_relative_to(a.stock_project.resolve()),"distinct nonnested project roots required")
++        result=compare(parse(a.stock_receipt,a.stock_project,"stock"),parse(a.candidate_receipt,a.candidate_project,"cached"))
++        print(json.dumps(result,sort_keys=True))
++        return 0 if result["physicalInputMatch"] else 1
++    except (OSError,UnicodeError,ValueError) as e:
++        print(json.dumps({"status":"HOLD_INVALID_RECEIPT","error":str(e) if isinstance(e,ValueError) else type(e).__name__},sort_keys=True))
++        return 2
++
++if __name__=="__main__":
++    sys.exit(main())

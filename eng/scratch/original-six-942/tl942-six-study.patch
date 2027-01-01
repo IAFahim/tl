@@ -1,0 +1,261 @@
+diff --git a/study_aggregator.py b/study_aggregator.py
+new file mode 100644
+--- /dev/null
++++ b/study_aggregator.py
+@@ -0,0 +1,256 @@
++import argparse
++import datetime as dt
++import hashlib
++import json
++import re
++import sys
++from pathlib import Path
++
++SCHEMA = "tl942-six-study-v1"
++VALIDATOR_BYTES = 12349
++VALIDATOR_SHA = "aa0ffce358f7e375549047f7378ba377e9e5bbd3e7972462bbfee278d024ea5e"
++SHAPES = {"dense32", "dense256", "dense1024", "sparse1", "sparse2-adjacent", "sparse2-far"}
++ORDER = [(rep, arm) for rep in range(1, 6)
++         for arm in (("stock", "cached") if rep % 2 else ("cached", "stock"))]
++RUN_FIELDS = set("rep arm project receipt receiptSHA256 log logSHA256 exitCode startedUtc endedUtc".split())
++PREREQUISITES = (
++    "Operator independently authorizes a quiet licensed Linux Unity b2 physical host and exact source/package trees.",
++    "Operator preserves actual fresh Editor commands, AB BA AB BA AB chronology, no overlapping work or compilation, and actual terminal exits/logs.",
++    "Manifest timestamps, exit codes and chronology are operator declarations, not independently verified operating-system history.",
++    "Raw logs and loaded DLLs are hash-bound; this does not establish actual Burst codegen, physical chunk ordering, quiet-host telemetry or package provenance.",
++    "Caller-thread managed allocation only; no native allocation, peak memory or qualified cost claim."
++)
++
++
++def need(ok, message):
++    if not ok:
++        raise ValueError(message)
++
++
++def hexsha(value):
++    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
++
++
++def path_field(value):
++    need(isinstance(value, str) and "\x00" not in value, "invalid path field")
++    p = Path(value)
++    need(p.is_absolute() and str(p) == value and ".." not in p.parts, "absolute normalized path required")
++    return p
++
++
++def utc(value):
++    need(isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z", value),
++         "UTC timestamp required")
++    return dt.datetime.fromisoformat(value[:-1] + "+00:00")
++
++
++def unique(values, label):
++    need(len(set(values)) == len(values), "duplicate " + label)
++
++
++def validate_manifest(manifest):
++    need(isinstance(manifest, dict) and set(manifest) == {"schema", "runs"} and manifest["schema"] == SCHEMA,
++         "wrong study manifest schema")
++    runs = manifest["runs"]
++    need(isinstance(runs, list) and len(runs) == len(ORDER), "exactly ten runs/five pairs required")
++    files, receipts, logs = [], [], []
++    projects = {}
++    last_end = None
++    for run, (rep, arm) in zip(runs, ORDER):
++        need(isinstance(run, dict) and set(run) == RUN_FIELDS, "wrong run fields")
++        need(type(run["rep"]) is int and run["rep"] == rep and run["arm"] == arm, "rep or AB/BA order mismatch")
++        need(type(run["exitCode"]) is int and run["exitCode"] == 0, "nonzero or invalid Editor exit")
++        project = path_field(run["project"])
++        if arm in projects:
++            need(projects[arm] == project, "project path drift within arm")
++        else:
++            projects[arm] = project
++        files += [path_field(run["receipt"]), path_field(run["log"])]
++        need(hexsha(run["receiptSHA256"]) and hexsha(run["logSHA256"]), "invalid receipt/log SHA256")
++        receipts.append(run["receiptSHA256"])
++        logs.append(run["logSHA256"])
++        start, end = utc(run["startedUtc"]), utc(run["endedUtc"])
++        need(start < end and (last_end is None or last_end <= start), "overlap or chronological timestamp drift")
++        last_end = end
++    a, b = projects["stock"], projects["cached"]
++    need(a != b and a not in b.parents and b not in a.parents, "distinct nonnested arm projects required")
++    unique(files, "raw receipt/log path")
++    unique(receipts, "receipt SHA256")
++    unique(logs, "log SHA256")
++    unique(receipts + logs, "raw receipt/log SHA256")
++    return runs
++
++
++def regular(path):
++    need(path.is_absolute() and path.resolve() == path and path.is_file() and not path.is_symlink(),
++         "canonical regular input required")
++    return path
++
++
++def identity(path):
++    s = regular(path).stat()
++    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
++
++
++def digest(path):
++    before = identity(path)
++    need(before[2] > 0, "empty raw file")
++    h = hashlib.sha256()
++    with path.open("rb") as stream:
++        for data in iter(lambda: stream.read(65536), b""):
++            h.update(data)
++    need(identity(path) == before, "file changed while hashing")
++    return h.hexdigest(), before[:2]
++
++
++def load_validator(path):
++    p = regular(path)
++    need(p.stat().st_size == VALIDATOR_BYTES, "wrong pair validator length")
++    raw = p.read_bytes()
++    need(len(raw) == VALIDATOR_BYTES and hashlib.sha256(raw).hexdigest() == VALIDATOR_SHA,
++         "wrong pair validator SHA256")
++    scope = {"__name__": "pinned_tl942_six_pair_validator", "__file__": str(p)}
++    exec(compile(raw, str(p), "exec"), scope)
++    return scope
++
++
++def read_run(run, pair):
++    receipt, log = path_field(run["receipt"]), path_field(run["log"])
++    a, ai = digest(receipt)
++    b, bi = digest(log)
++    need(a == run["receiptSHA256"] and b == run["logSHA256"], "raw receipt/log hash mismatch")
++    parsed = pair["parse"](receipt, path_field(run["project"]), run["arm"])
++    need(parsed["receiptSHA256"] == a and parsed["rep"] == run["rep"], "parsed receipt/rep mismatch")
++    need(digest(receipt) == (a, ai) and digest(log) == (b, bi), "raw receipt/log changed during parse")
++    return parsed, (ai, bi)
++
++
++def evaluate(manifest, reader, comparator):
++    result = {"status": "HOLD_INVALID_MANIFEST", "allFiveContentMatched": False,
++              "allFiveStrictPairNoRegression": False, "matchedPairs": 0,
++              "creditedCostPairs": 0, "notCostQualification": True, "nativeAllocationMeasured": False,
++              "operatorPrerequisites": list(PREREQUISITES), "pairs": [], "errors": []}
++    try:
++        runs = validate_manifest(manifest)
++    except (ValueError, TypeError, KeyError) as e:
++        result["errors"].append(str(e))
++        return result
++    loaded = {}
++    seen_files = set()
++    global_env = None
++    arm_assemblies = {}
++    for run in runs:
++        key = (run["rep"], run["arm"])
++        try:
++            parsed, ids = reader(run)
++            need(parsed["rep"] == run["rep"] and parsed["receiptSHA256"] == run["receiptSHA256"],
++                 "parsed receipt/rep mismatch")
++            need(len(ids) == 2 and ids[0] != ids[1] and not any(x in seen_files for x in ids),
++                 "raw receipt/log physical alias")
++            seen_files.update(ids)
++            env, assemblies = parsed["environment"], parsed["assemblies"]
++            need(isinstance(env, dict) and isinstance(assemblies, dict) and set(assemblies) == {"product", "bench"}
++                 and all(hexsha(v) for v in assemblies.values()), "invalid parsed binary/env identity")
++            if global_env is None:
++                global_env = env
++            need(env == global_env, "environment drift across study")
++            if run["arm"] not in arm_assemblies:
++                arm_assemblies[run["arm"]] = assemblies
++            need(assemblies == arm_assemblies[run["arm"]], "binary SHA drift within arm")
++            loaded[key] = parsed
++        except (OSError, UnicodeError, ValueError, TypeError, KeyError) as e:
++            result["errors"].append({"rep": run["rep"], "arm": run["arm"], "error": str(e)})
++    for rep in range(1, 6):
++        a, b = loaded.get((rep, "stock")), loaded.get((rep, "cached"))
++        if a is None or b is None:
++            result["pairs"].append({"rep": rep, "status": "HOLD_MISSING_VALID_ARM"})
++            continue
++        try:
++            p = comparator(a, b)
++            need(p["rep"] == rep and set(p["cases"]) == SHAPES, "pair comparator returned wrong rep/shape")
++            matched = (p["status"] == "PAIR_CONTENT_MATCHED" and p["physicalInputMatch"] is True
++                       and p["semanticReceiptFieldsMatch"] is True
++                       and all(v["samePhysicalMap"] is True for v in p["cases"].values()))
++            strict = matched and all(
++                set(v["timingNativeUnits"]) == {"cpuMedian2", "cpuTotal", "wallMedian2", "wallTotal"}
++                and all(t["noRegression"] is True for t in v["timingNativeUnits"].values())
++                for v in p["cases"].values())
++            need(p["strictPairNoRegression"] is strict, "inconsistent strict pair receipt")
++            result["pairs"].append(p)
++            if matched:
++                result["matchedPairs"] += 1
++            else:
++                result["errors"].append({"rep": rep, "error": "pair physical or semantic mismatch"})
++        except (OSError, UnicodeError, ValueError, TypeError, KeyError) as e:
++            result["errors"].append({"rep": rep, "error": str(e)})
++            result["pairs"].append({"rep": rep, "status": "HOLD_INVALID_PAIR"})
++    result["environment"] = global_env
++    result["assemblies"] = arm_assemblies
++    result["allFiveContentMatched"] = not result["errors"] and len(loaded) == 10 and result["matchedPairs"] == 5
++    result["allFiveStrictPairNoRegression"] = result["allFiveContentMatched"] and all(p["strictPairNoRegression"] is True for p in result["pairs"])
++    result["status"] = "STUDY_CONTENT_MATCHED" if result["allFiveContentMatched"] else "HOLD_STUDY"
++    return result
++
++
++def no_duplicate_keys(items):
++    result = {}
++    for k, v in items:
++        need(k not in result, "duplicate JSON key")
++        result[k] = v
++    return result
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--manifest", required=True, type=Path)
++    ap.add_argument("--validator", required=True, type=Path)
++    args = ap.parse_args()
++    try:
++        p = regular(args.manifest)
++        need(0 < p.stat().st_size <= 1024 * 1024, "manifest size")
++        raw = p.read_bytes()
++        need(0 < len(raw) <= 1024 * 1024, "manifest size")
++        manifest_sha = hashlib.sha256(raw).hexdigest()
++        manifest_seal = digest(p)
++        need(manifest_seal[0] == manifest_sha, "manifest changed while reading")
++        manifest = json.loads(raw, object_pairs_hook=no_duplicate_keys)
++        validator = regular(args.validator)
++        validator_seal = digest(validator)
++        need(validator_seal[0] == VALIDATOR_SHA, "wrong pair validator SHA256")
++        need(p != validator and manifest_seal[1] != validator_seal[1] and manifest_sha != VALIDATOR_SHA,
++             "manifest and validator must be separate input files")
++        pair = load_validator(validator)
++        reserved_paths = {p, validator}
++        reserved_ids = {manifest_seal[1], validator_seal[1]}
++        reserved_sha = {manifest_sha, VALIDATOR_SHA}
++        seals = {}
++        def reader(run):
++            paths = [path_field(run[name]) for name in ("receipt", "log")]
++            need(not any(path in reserved_paths for path in paths),
++                 "raw receipt/log reuses manifest or validator path")
++            need(not any(run[name + "SHA256"] in reserved_sha for name in ("receipt", "log")),
++                 "raw receipt/log reuses manifest or validator SHA256")
++            parsed, ids = read_run(run, pair)
++            need(not any(ident in reserved_ids for ident in ids),
++                 "raw receipt/log reuses manifest or validator inode")
++            for name, path, ident in zip(("receipt", "log"), paths, ids):
++                seals[path] = (run[name + "SHA256"], ident)
++            return parsed, ids
++        result = evaluate(manifest, reader, pair["compare"])
++        for path, seal in seals.items():
++            need(digest(path) == seal, "raw receipt/log changed during study review")
++        need(digest(p) == manifest_seal and digest(validator) == validator_seal,
++             "manifest or pair validator changed during study review")
++        result["manifestSHA256"] = manifest_sha
++        result["pairValidatorSHA256"] = VALIDATOR_SHA
++        print(json.dumps(result, sort_keys=True))
++        return 0 if result["allFiveContentMatched"] else 1
++    except (OSError, UnicodeError, ValueError, TypeError, KeyError) as e:
++        print(json.dumps({"status": "HOLD_INVALID_INPUT", "allFiveContentMatched": False,
++                          "allFiveStrictPairNoRegression": False, "creditedCostPairs": 0, "notCostQualification": True, "nativeAllocationMeasured": False,
++                          "errors": [str(e)], "operatorPrerequisites": list(PREREQUISITES)}, sort_keys=True))
++        return 2
++
++
++if __name__ == "__main__":
++    sys.exit(main())
