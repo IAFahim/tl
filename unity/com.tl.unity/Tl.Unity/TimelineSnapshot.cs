@@ -197,18 +197,26 @@ namespace Tl.Unity
             EnsureSchema(manager, registry);
 
             var routes = default(NativeList<byte>);
+            var chunks = default(NativeArray<ArchetypeChunk>);
             try
             {
-                if (!CaptureRoutes(manager, ref routes)) return false;
-                return CaptureState(manager, ref into, routes);
+                if (!CaptureRoutes(manager, ref routes, ref chunks)) return false;
+                return CaptureState(manager, ref into, routes, ref chunks);
             }
             finally
             {
-                if (routes.IsCreated) routes.Dispose();
+                try
+                {
+                    if (chunks.IsCreated) chunks.Dispose();
+                }
+                finally
+                {
+                    if (routes.IsCreated) routes.Dispose();
+                }
             }
         }
 
-        private bool CaptureState(EntityManager manager, ref TimelineSnapshot into, NativeList<byte> routes)
+        private bool CaptureState(EntityManager manager, ref TimelineSnapshot into, NativeList<byte> routes, ref NativeArray<ArchetypeChunk> chunks)
         {
             if (!into.IsCreated)
                 into = TimelineSnapshot.Create(Allocator.Persistent);
@@ -285,7 +293,7 @@ namespace Tl.Unity
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
 
             var entityCount = 0;
-            using var chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            if (!routes.IsCreated) chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
 
             for (var c = 0; c < chunks.Length; c++)
             {
@@ -681,13 +689,14 @@ namespace Tl.Unity
             {
                 if (!manager.HasBuffer<TlPickedRun>(owner)) continue;
                 var runs = manager.GetBuffer<TlPickedRun>(owner, true);
+                if (runs.Length != 0 && known.Contains(owner)) return false;
                 for (var i = 0; i < runs.Length; i++)
                     if (known.Contains(runs[i].Actor)) return false;
             }
             return true;
         }
 
-        private bool CaptureRoutes(EntityManager manager, ref NativeList<byte> data)
+        private bool CaptureRoutes(EntityManager manager, ref NativeList<byte> data, ref NativeArray<ArchetypeChunk> chunks)
         {
             if (_routes.IsEmptyIgnoreFilter) return true;
             using var owners = _routes.ToEntityArray(Allocator.Temp);
@@ -697,9 +706,9 @@ namespace Tl.Unity
                 if (RouteOwner(RouteRole(manager, owner))) count++;
             }
             if (count == 0) return true;
-            using var players = _playbacks.ToEntityArray(Allocator.Temp);
-            using var known = new NativeHashSet<Entity>(math.max(1, players.Length), Allocator.Temp);
-            foreach (var player in players) known.Add(player);
+            chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            using var known = new NativeHashSet<ArchetypeChunk>(math.max(1, chunks.Length), Allocator.Temp);
+            foreach (var chunk in chunks) known.Add(chunk);
             using var keys = new NativeHashSet<RouteKey>(16, Allocator.Temp);
             data = new NativeList<byte>(64, Allocator.Temp);
             var header = new RouteHeader
@@ -714,7 +723,7 @@ namespace Tl.Unity
             {
                 var role = RouteRole(manager, owner);
                 if (!RouteOwner(role)) continue;
-                if ((role & PlaybackRole) != 0 ? !known.Contains(owner) : !RouteQuiet(manager, owner)) return false;
+                if ((role & PlaybackRole) != 0 ? !known.Contains(manager.GetChunk(owner)) : !RouteQuiet(manager, owner)) return false;
                 WriteStruct(ref data, in owner);
                 WriteByte(ref data, role);
                 if ((role & RunRole) == 0) continue;
@@ -725,7 +734,7 @@ namespace Tl.Unity
                 {
                     var run = runs[i];
                     if (!RouteFields(run) || !keys.Add(new RouteKey(run.Actor, run.Key)) || !RouteState(manager, run, out var state)
-                        || state != NoPlayer && !known.Contains(run.Actor)) return false;
+                        || state != NoPlayer && !known.Contains(manager.GetChunk(run.Actor))) return false;
                     for (var j = 0; j < i; j++) if (LocalRoute(run, runs[j])) return false;
                     var image = new RouteImage(in run, state);
                     WriteStruct(ref data, in image);
