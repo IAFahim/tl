@@ -175,6 +175,47 @@ public sealed class MixedRateSettersTests
         })));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEndingPlaybackRefreshesOnlyItsOwnStandingSetter(bool sameKind)
+    {
+        var first = sameKind
+            ? Libraries.Line(2, false, null, (0, 2, new ShieldClip { Strength = 1 }))
+            : Libraries.Line(2, false, null, (0, 2, new HeatClip { Rate = 1 }));
+        var second = Libraries.Line(24, false, null, (0, 24, new ShieldClip { Strength = 2 }));
+        using var world = new TimelineWorld(Libraries.Of(first, second));
+        using var table = new OnDemandTable<ArenaView>(world, 1, 2);
+        table[0].Start(Fast);
+        table[0].Start(Slow);
+        table.Tick();
+        Assert.Equal(0, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        Assert.Equal(sameKind ? 3 : 2, table.Read<Shield>(0).Strength);
+
+        table[0].SetSpeed(Slow, 4);
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        table.Write(0, new Shield { Strength = 99, Glow = 99 });
+
+        table.Tick();
+        Assert.Equal(-1, TickOf(table, 0, Fast));
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        var after = table.Read<Shield>(0);
+        Assert.Equal(sameKind ? (2, 0f, true) : (99, 99f, false), (after.Strength, after.Glow, after.Up));
+
+        table.Tick();
+        Assert.Equal(0, TickOf(table, 0, Slow));
+        after = table.Read<Shield>(0);
+        Assert.Equal(sameKind ? (2, 0f, true) : (99, 99f, false), (after.Strength, after.Glow, after.Up));
+
+        table.Tick();
+        Assert.Equal(1, TickOf(table, 0, Slow));
+        after = table.Read<Shield>(0);
+        Assert.Equal((2, 1f, true), (after.Strength, after.Glow, after.Up));
+    }
+
     [Fact]
     public void ASetterStaysOnBetweenItsStepsAfterASeek()
     {

@@ -1,0 +1,84 @@
+name: OnDemand ending setter regression
+on:
+  push:
+    branches: [ci/1005-on-demand-ending-3b507906]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/1005-on-demand-ending-3b507906' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Compare isolated fresh source trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=3b507906262910cf4b90d4b8dd34da8930ac5bee
+          test "$(git show -s --format=%P HEAD)" = "$base"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = 062bde638ee5513c6ec1b7f19960542d3f0ee64a
+          test "$(git diff --name-only "$base" HEAD)" = "$(printf '%s\n' .github/workflows/1005-on-demand.yml extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs extensions/Tl.OnDemand/Elapsed.cs | LC_ALL=C sort)"
+          for arm in stock repaired; do
+            dir="$RUNNER_TEMP/tl1005-$arm"
+            test ! -e "$dir"
+            git worktree add --detach "$dir" "$base"
+            test "$(git -C "$dir" rev-parse HEAD:packs/Motion)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git -C "$dir" -c submodule.recurse=false submodule update --init -- packs/Motion
+            test "$(git -C "$dir/packs/Motion" rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+            git show "HEAD:extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs" > "$dir/extensions/Tl.OnDemand.Tests/MixedRateSettersTests.cs"
+            tree=8ab07712f5e23c3e11579d6a2fe6eee494fa5497
+            if [[ "$arm" == repaired ]]; then
+              git show "HEAD:extensions/Tl.OnDemand/Elapsed.cs" > "$dir/extensions/Tl.OnDemand/Elapsed.cs"
+              tree=a79e70827339ea4ca979918012ad7234f82a3d87
+            fi
+            git -C "$dir" add -u
+            test "$(git -C "$dir" write-tree)" = "$tree"
+            echo "$arm $tree"
+          done
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.405'
+          cache: false
+      - name: Check distinct failure and passing control on the two trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in stock repaired; do
+            cd "$RUNNER_TEMP/tl1005-$arm"
+            test "$(dotnet --version)" = 10.0.405
+            mkdir "$RUNNER_TEMP/$arm-results"
+            rc=0
+            dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -p:NuGetAudit=false --filter 'FullyQualifiedName~AnEndingPlaybackRefreshesOnlyItsOwnStandingSetter' --results-directory "$RUNNER_TEMP/$arm-results" --logger 'trx;LogFileName=case.trx' || rc=$?
+            git diff --exit-code
+            python3 -I -B - "$arm" "$rc" "$RUNNER_TEMP/$arm-results/case.trx" <<'PY'
+          import sys, hashlib, pathlib, xml.etree.ElementTree as ET
+          arm, rc, path = sys.argv[1:]
+          xml = pathlib.Path(path).read_bytes()
+          doc = ET.fromstring(xml)
+          rows = doc.findall('.//{*}UnitTestResult')
+          name = 'Tl.OnDemand.Tests.MixedRateSettersTests.AnEndingPlaybackRefreshesOnlyItsOwnStandingSetter'
+          actual = {r.attrib['testName']: r.attrib['outcome'] for r in rows}
+          expected = {name+'(sameKind: True)': 'Passed', name+'(sameKind: False)': 'Failed' if arm == 'stock' else 'Passed'}
+          print(arm, hashlib.sha256(xml).hexdigest(), rc, actual)
+          if len(rows) != 2 or {k.lower():v for k,v in actual.items()} != {k.lower():v for k,v in expected.items()} or rc != ('1' if arm == 'stock' else '0'):
+              raise SystemExit('unexpected return code or case outcomes')
+          if arm == 'stock':
+              msg = next(r for r in rows if r.attrib['outcome'] == 'Failed').findtext('.//{*}Message','')
+              print(msg)
+              if 'Assert.Equal' not in msg or '(99, 99, false)' not in msg.lower() or '(2, 0, true)' not in msg.lower():
+                  raise SystemExit('wrong failure')
+          PY
+          done
