@@ -1,0 +1,106 @@
+name: Standalone cleanup and clone integration on the accepted runtime
+on:
+  push:
+    branches: [ci/cleanup-integration-9e8a]
+permissions:
+  contents: read
+jobs:
+  standin:
+    name: Check ${{ matrix.stage }} parity
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: cleanup
+            rev: 2dd3daa7d5a523af69bc71c9782986cd99122246
+            root: 6eb1e03e0817aae8ae8e002b6f14c12233127914
+            passes: 1404
+          - stage: clone
+            rev: ba81885ad87d8bbf4ff10bb1ef8f64bf7b549a9e
+            root: 1cdb4faaec4d61d683baa9e2827a947a4300fa96
+            passes: 1413
+    if: >-
+      github.repository == 'IAFahim/tl' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/ci/cleanup-integration-9e8a' &&
+      github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.run_attempt == '1' &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+      - name: Verify pinned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git show -s --format=%P HEAD)" = 9e8a9ac4290f8a281a1041a832b4954edb04092c
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/cleanup-integration.yml
+          dir="$RUNNER_TEMP/cleanup-sdk"
+          mkdir "$dir"
+          printf 'DOTNET_INSTALL_DIR=%s\nDOTNET_ROOT_X64=%s\n' "$dir" "$dir" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 9e8a9ac4290f8a281a1041a832b4954edb04092c
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ matrix.rev }}
+          path: donor
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/cleanup-sdk
+        with:
+          dotnet-version: '10.0.405'
+          skip-lts-prepass: true
+          cache: false
+      - name: Verify tree, mirrors and source budgets
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 9e8a9ac4290f8a281a1041a832b4954edb04092c
+          test "$(git rev-parse 'HEAD^{tree}')" = 2c328022af2055e120cb2264ae09f0ac60773726
+          test "$(git -C ../donor rev-parse HEAD)" = "${{ matrix.rev }}"
+          for target in eng/unity/standin/src/Unity/Manager.cs eng/unity/standin/src/Unity/Store.cs unity/com.tl.unity/Tl.Unity.Tests/TimelineSnapshotTests.cs; do
+            git -C ../donor show "HEAD:$target" > "$target"
+            git add -- "$target"
+          done
+          test "$(git write-tree)" = "${{ matrix.root }}"
+          test "$(git -C packs/Motion rev-parse HEAD)" = 3c7293f7e308b0baf9f662c7bc88eb91774e7ee6
+          test "$(dotnet --list-sdks)" = "10.0.405 [$DOTNET_INSTALL_DIR/sdk]"
+          echo "Testing ${{ matrix.rev }} tree ${{ matrix.root }}"
+          tools/sync-unity.sh --check
+          python3 benchmarks/source_budget.py
+          dotnet run --project tools/Tl.Unity.Fixtures -c Release -- unity --check
+      - name: Full StandIn suite and cleanup controls
+        working-directory: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash eng/unity/standin/src/publish.sh
+          bash eng/unity/play/check.sh
+          report="$RUNNER_TEMP/standin.log"
+          bash eng/unity/standin/run.sh unity --all | tee "$report"
+          grep -F "Tl.Unity.Tests.CleanupResidueTests: 10 passed, 0 failed, " "$report" | grep -v skipped
+          if [[ "${{ matrix.stage }}" == clone ]]; then
+            grep -F "Tl.Unity.Tests.CleanupResidueCloneTests: 9 passed, 0 failed, " "$report" | grep -v skipped
+          fi
+          grep -E '^PASS: ${{ matrix.passes }} passed, 0 failed, 11 skipped of ' "$report"
+          sha256sum "$report"
+          bash eng/unity/standin/test-cli.sh unity
+          bash eng/unity/cross/check.sh
+          git diff --exit-code
+          test "$(git write-tree)" = "${{ matrix.root }}"
+          git -C packs/Motion diff --exit-code HEAD
