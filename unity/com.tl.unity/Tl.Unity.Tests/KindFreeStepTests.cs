@@ -849,6 +849,47 @@ namespace Tl.Unity.Tests
         }
 
         [Test]
+        public void FullImageCountsTheDisabledOwnerUntilItsRouteCleanup()
+        {
+            const int routedOwnerBytes = 28 + 9 + sizeof(int) + 23;
+            Owner(false, true);
+            var route = StartPicked();
+            var writer = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                var enabled = CaptureImageLength(ref writer, ref image, 9);
+                var core = RouteTrailer(in image);
+                Assert.AreEqual(core + routedOwnerBytes, enabled);
+                Assert.IsTrue(Live(_actor, route.Key));
+
+                _entities.AddComponent<Disabled>(_owner);
+                Assert.IsTrue(_entities.HasComponent<Disabled>(_owner));
+                AssertRoute(route);
+                Assert.IsTrue(Live(_actor, route.Key));
+                Assert.AreEqual(enabled, CaptureImageLength(ref writer, ref image, 9));
+                Assert.AreEqual(core, RouteTrailer(in image));
+
+                ForwardPicks();
+                Assert.AreEqual(1, QueuedStop(route.Key));
+                Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(_owner));
+                Assert.IsTrue(_entities.HasComponent<Disabled>(_owner));
+                Assert.IsTrue(_entities.HasBuffer<TlPickedActor>(_owner));
+                Assert.IsTrue(_entities.HasBuffer<TlTimelineSet>(_owner));
+                Assert.IsTrue(_entities.HasBuffer<TimelineRequest>(_owner));
+                Consume();
+                Assert.IsFalse(Live(_actor, route.Key));
+                Assert.AreEqual(0, _entities.GetBuffer<TimelineRequest>(_actor, true).Length);
+                CaptureImageLength(ref writer, ref image, 8);
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                writer.Dispose();
+            }
+        }
+
+        [Test]
         public void FullImageCountsAReservedRouteAfterNaturalCompletionWithoutAnyLivePlaybackKey()
         {
             const int entryBytes = 23;
