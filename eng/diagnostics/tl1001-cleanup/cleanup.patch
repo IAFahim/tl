@@ -1,0 +1,958 @@
+diff --git a/eng/unity/standin/src/Unity/Manager.cs b/eng/unity/standin/src/Unity/Manager.cs
+index 58ebc6c78a586f3c1d59a883c0fe931bb0591fe2..4f9f8ff917e84d555bb4ac418edce28c356f3e22 100644
+--- a/eng/unity/standin/src/Unity/Manager.cs
++++ b/eng/unity/standin/src/Unity/Manager.cs
+@@ -75,7 +75,9 @@
+             {
+                 var types = new List<int>();
+                 for (var i = 0; i < archetype.Data->TypesCount; i++) if (i == 0 || ((TypeIndex)archetype.Data->Types[i]).IsCleanupComponent) types.Add(archetype.Data->Types[i]);
+-                if (types.Count != archetype.Data->TypesCount) Store.MoveEntity(entity, Store.ArchetypeOf(types.ToArray(), types.Count));
++                var cleanup = types.Count != archetype.Data->TypesCount ? Store.ArchetypeOf(types.ToArray(), types.Count) : archetype;
++                Store.MarkCleanupResidue(entity, cleanup == archetype);
++                if (cleanup != archetype) Store.MoveEntity(entity, cleanup);
+                 return;
+             }
+             Store.Destroy(entity);
+diff --git a/eng/unity/standin/src/Unity/Store.cs b/eng/unity/standin/src/Unity/Store.cs
+index ca28986b842b07f6a7e167305e8652faa1f6a354..0334b8aba926c970961c9c353949595c7af6c1b5 100644
+--- a/eng/unity/standin/src/Unity/Store.cs
++++ b/eng/unity/standin/src/Unity/Store.cs
+@@ -242,6 +242,7 @@
+         int _capacity = 1024;
+         int _next = 1;
+         readonly Stack<int> _free = new Stack<int>();
++        HashSet<Entity> _cleanupResidues;
+         public readonly List<QueryData> Queries = new List<QueryData>();
+         readonly Dictionary<int, SharedValues> _shared = new Dictionary<int, SharedValues>();
+         public int EntityCount;
+@@ -306,6 +307,7 @@
+                 TypeIndex type = types[i];
+                 data->Types[i] = type;
+                 ref readonly var info = ref TypeManager.GetTypeInfo(type);
++                archetype.HasCleanup |= type.IsCleanupComponent;
+                 if (type.IsChunkComponent)
+                 {
+                     if (data->FirstChunk == n) data->FirstChunk = i;
+@@ -319,7 +321,6 @@
+                     if (data->FirstShared == n) data->FirstShared = i;
+                     continue;
+                 }
+-                archetype.HasCleanup |= type.IsCleanupComponent;
+                 data->Sizes[i] = info.SizeInChunk;
+                 data->Inline[i] = info.BufferCapacity;
+                 total += info.SizeInChunk;
+@@ -465,12 +466,22 @@
+             return new Entity { Index = index, Version = Versions[index] };
+         }
+ 
+-        void Forget(Entity entity)
++        public void MarkCleanupResidue(Entity entity, bool markOrder = false)
+         {
++            if (!(_cleanupResidues ??= new HashSet<Entity>()).Add(entity) || !markOrder) return;
++            var chunk = ChunkOf(entity);
++            chunk->Versions[0] = GlobalSystemVersion;
++            BumpTypeOrder(chunk->Arch);
++        }
++
++        bool Forget(Entity entity)
++        {
++            var residue = _cleanupResidues != null && _cleanupResidues.Count != 0 && _cleanupResidues.Remove(entity);
+             Versions[entity.Index]++;
+             Chunks[entity.Index] = null;
+             _free.Push(entity.Index);
+             EntityCount--;
++            return residue;
+         }
+ 
+         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+@@ -686,12 +697,29 @@
+         public void MoveEntity(Entity entity, Archetype archetype, TypeIndex changed = default, int value = 0)
+         {
+             var chunk = ChunkOf(entity);
++            if (archetype.Data->TypesCount == 1 && _cleanupResidues != null && _cleanupResidues.Count != 0
++                && _cleanupResidues.Contains(entity))
++            {
++                Destroy(entity);
++                return;
++            }
+             var shared = SharedFor(chunk, archetype, changed, value);
+             fixed (int* at = shared) Move(chunk, Rows[entity.Index], 1, archetype, at);
+         }
+ 
+         public void MoveChunk(Chunk* chunk, Archetype archetype, TypeIndex changed = default, int value = 0)
+         {
++            if (archetype.Data->TypesCount == 1 && _cleanupResidues != null && _cleanupResidues.Count != 0)
++            {
++                for (var row = chunk->Count - 1; row >= 0; row--)
++                {
++                    var entity = chunk->Entities[row];
++                    if (!_cleanupResidues.Contains(entity)) continue;
++                    var last = chunk->Count == 1;
++                    Destroy(entity);
++                    if (last) return;
++                }
++            }
+             var shared = SharedFor(chunk, archetype, changed, value);
+             fixed (int* at = shared)
+             {
+@@ -841,8 +869,9 @@
+             for (var row = 0; row < chunk->Count; row++)
+             {
+                 var old = chunk->Entities[row];
+-                source.Forget(old);
++                var residue = source.Forget(old);
+                 var entity = NewEntity();
++                if (residue) MarkCleanupResidue(entity);
+                 chunk->Entities[row] = entity;
+                 Chunks[entity.Index] = chunk;
+                 Rows[entity.Index] = row;
+@@ -873,6 +902,7 @@
+                 archetype.WithRoom.Clear();
+             }
+             foreach (var query in Queries) query?.Drop();
++            _cleanupResidues = null;
+             new Span<byte>(Chunks, _capacity * sizeof(Chunk*)).Clear();
+         }
+     }
+diff --git a/unity/com.tl.unity/Tl.Unity.Tests/TimelineSnapshotTests.cs b/unity/com.tl.unity/Tl.Unity.Tests/TimelineSnapshotTests.cs
+index 1bf1c73b0f1148b34f23c84b23ad7f2174f8007a..71420cad84236eac360a27329937ae136b241973 100644
+--- a/unity/com.tl.unity/Tl.Unity.Tests/TimelineSnapshotTests.cs
++++ b/unity/com.tl.unity/Tl.Unity.Tests/TimelineSnapshotTests.cs
+@@ -244,6 +244,58 @@
+         }
+ 
+         [Test]
++        public void CompanionOwnerSelectionDoesNotCaptureARouteOnlyOwner()
++        {
++            var owner = _entities.CreateEntity(typeof(TimelineRequest), typeof(TlPickedActor),
++                typeof(TlTimelineSet), typeof(TlPickedRun));
++            _entities.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Loop });
++            _entities.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = _row, Slot = 0, Set = 0 });
++            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
++            _entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(-1, Loop, 0, 17));
++            var pick = _world.CreateSystem<TlPickRequestSystem>();
++            pick.Update(_world.Unmanaged);
++            _entities.CompleteAllTrackedJobs();
++            _entities.GetBuffer<TimelineRequest>(owner).Clear();
++
++            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
++            var routes = _entities.GetBuffer<TlPickedRun>(owner, true);
++            Assert.AreEqual(1, routes.Length);
++            var route = routes[0];
++            Assert.AreEqual(_row, route.Actor);
++            Assert.AreEqual(17u, route.OwnerKey);
++            Assert.AreEqual(Loop, route.Timeline);
++            Assert.AreNotEqual(0u, route.Key);
++            var requests = _entities.GetBuffer<TimelineRequest>(_row, true);
++            Assert.AreEqual(1, requests.Length);
++            Assert.AreEqual(global::Tl.RequestOp.Start, requests[0].Op);
++            Assert.AreEqual(route.Key, requests[0].InstanceKey);
++            Assert.AreEqual(Loop, requests[0].Timeline);
++
++            var selected = new TimelineCompanionOwners(_entities, new[] { owner, _row });
++            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
++            _entities.GetBuffer<TlPickedRun>(owner).Clear();
++            var changedSlots = _entities.GetBuffer<Playback>(_row);
++            changedSlots[0] = new Playback { Timeline = Loop, Tick = 21 };
++            _entities.GetBuffer<TimelineRequest>(_row).Clear();
++            Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot, selected));
++
++            var slots = _entities.GetBuffer<Playback>(_row, true);
++            Assert.AreEqual(1, slots.Length);
++            Assert.AreEqual(Loop, slots[0].Timeline);
++            Assert.AreEqual(13, slots[0].Tick);
++            requests = _entities.GetBuffer<TimelineRequest>(_row, true);
++            Assert.AreEqual(1, requests.Length);
++            Assert.AreEqual(global::Tl.RequestOp.Start, requests[0].Op);
++            Assert.AreEqual(route.Key, requests[0].InstanceKey);
++            Assert.AreEqual(Loop, requests[0].Timeline);
++            Assert.IsTrue(_entities.Exists(owner));
++            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
++            Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(owner));
++            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length,
++                "Owner selection alone is not a route-owner capture schema.");
++        }
++
++        [Test]
+         public void CompanionAuthorityExpiresWithTheWorldAndRejectsOtherManagers()
+         {
+             var owners = new TimelineCompanionOwners(_entities, new[] { _row });
+@@ -261,6 +313,372 @@
+             _snapshotter.Dispose();
+             Assert.IsFalse(_snapshotter.Restore(manager, in _snapshot, owners));
+             Assert.IsTrue(manager.Exists(actor));
++        }
++
++        sealed class RouteOnlyOwnerImage : IDisposable
++        {
++            const EntityQueryOptions Every = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab;
++            readonly World world;
++            readonly Entity owner;
++            readonly bool present;
++            readonly TlPickedActor[] picks;
++            readonly ushort[] sets;
++            readonly TlPickedRun[] runs;
++            readonly Entity[] playbacks;
++            readonly int pickOrder, setOrder, runOrder;
++            TimelineSnapshotter snapshotter;
++            TimelineSnapshot image;
++            bool disposed;
++
++            RouteOnlyOwnerImage(EntityManager manager, Entity owner)
++            {
++                world = manager.World;
++                this.owner = owner;
++                present = manager.HasBuffer<TlPickedRun>(owner);
++                picks = manager.GetBuffer<TlPickedActor>(owner, true).AsNativeArray().ToArray();
++                var rows = manager.GetBuffer<TlTimelineSet>(owner, true);
++                sets = new ushort[rows.Length];
++                for (var i = 0; i < sets.Length; i++) sets[i] = rows[i].Id;
++                runs = present ? manager.GetBuffer<TlPickedRun>(owner, true).AsNativeArray().ToArray()
++                    : Array.Empty<TlPickedRun>();
++                using var query = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(Every).Build(manager);
++                using var entities = query.ToEntityArray(Allocator.Temp);
++                playbacks = entities.ToArray();
++                pickOrder = manager.GetComponentOrderVersion<TlPickedActor>();
++                setOrder = manager.GetComponentOrderVersion<TlTimelineSet>();
++                runOrder = manager.GetComponentOrderVersion<TlPickedRun>();
++            }
++
++            static bool Role(EntityManager manager, Entity entity)
++                => manager.Exists(entity) && !manager.HasComponent<TlDestroyed>(entity)
++                    && !manager.HasBuffer<Playback>(entity)
++                    && !manager.HasComponent<Disabled>(entity) && !manager.HasComponent<Prefab>(entity)
++                    && manager.HasBuffer<TlPickedActor>(entity) && manager.HasBuffer<TlTimelineSet>(entity)
++                    && manager.HasBuffer<TimelineRequest>(entity)
++                    && manager.GetBuffer<TimelineRequest>(entity, true).Length == 0;
++
++            bool Route(EntityManager manager, TlPickedRun run)
++            {
++                if (run.Actor == owner || !manager.Exists(run.Actor) || Array.IndexOf(playbacks, run.Actor) < 0
++                    || !manager.HasBuffer<Playback>(run.Actor) || !manager.HasBuffer<TimelineRequest>(run.Actor)
++                    || manager.HasComponent<Disabled>(run.Actor) || manager.HasComponent<Prefab>(run.Actor)
++                    || (uint)run.Pick >= (uint)picks.Length || run.Key == 0 || run.Timeline == 0)
++                    return false;
++                var pick = picks[run.Pick];
++                return pick.Found == run.Actor && (uint)pick.Set < (uint)sets.Length && sets[pick.Set] == run.Timeline;
++            }
++
++            bool Eligible(EntityManager manager)
++            {
++                if (!Role(manager, owner) || manager.HasBuffer<TlPickedRun>(owner) != present
++                    || manager.GetComponentOrderVersion<TlPickedActor>() != pickOrder
++                    || manager.GetComponentOrderVersion<TlTimelineSet>() != setOrder
++                    || manager.GetComponentOrderVersion<TlPickedRun>() != runOrder)
++                    return false;
++
++                var known = manager.GetBuffer<TlPickedActor>(owner, true);
++                var table = manager.GetBuffer<TlTimelineSet>(owner, true);
++                if (known.Length != picks.Length || table.Length != sets.Length) return false;
++                for (var i = 0; i < table.Length; i++)
++                    if (table[i].Blob.IsCreated || table[i].Id != sets[i]) return false;
++                for (var i = 0; i < known.Length; i++)
++                {
++                    var a = known[i];
++                    var b = picks[i];
++                    if (a.Who != b.Who || a.Found != b.Found || !(a.Original == default) || !(a.Original == b.Original)
++                        || a.Slot != b.Slot || a.Set != b.Set
++                        || (uint)a.Slot >= (uint)sets.Length || (uint)a.Set >= (uint)sets.Length)
++                        return false;
++                }
++
++                using var query = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(Every).Build(manager);
++                using var entities = query.ToEntityArray(Allocator.Temp);
++                if (entities.Length != playbacks.Length) return false;
++                foreach (var entity in entities)
++                    if (manager.HasComponent<TlDestroyed>(entity) || Array.IndexOf(playbacks, entity) < 0) return false;
++
++                using var owners = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
++                    .WithOptions(Every | EntityQueryOptions.IncludeSystems).Build(manager);
++                using var live = owners.ToEntityArray(Allocator.Temp);
++                foreach (var entity in live)
++                    if (entity != owner && manager.GetBuffer<TlPickedRun>(entity, true).Length != 0) return false;
++                using var asking = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedActor, TimelineRequest>()
++                    .WithOptions(Every | EntityQueryOptions.IncludeSystems).Build(manager);
++                using var pending = asking.ToEntityArray(Allocator.Temp);
++                foreach (var entity in pending)
++                    if (entity != owner && manager.GetBuffer<TimelineRequest>(entity, true).Length != 0) return false;
++                foreach (var run in runs)
++                    if (!Route(manager, run)) return false;
++                if (present)
++                {
++                    var current = manager.GetBuffer<TlPickedRun>(owner, true);
++                    if (current.Capacity < runs.Length) return false;
++                    foreach (var run in current)
++                        if (!Route(manager, run)) return false;
++                }
++                return true;
++            }
++
++            public static RouteOnlyOwnerImage Capture(EntityManager manager, Entity owner)
++            {
++                manager.CompleteAllTrackedJobs();
++                if (!Role(manager, owner)) return null;
++                var result = new RouteOnlyOwnerImage(manager, owner);
++                var captured = false;
++                try
++                {
++                    captured = result.Eligible(manager) && result.snapshotter.Capture(manager, ref result.image);
++                    return captured ? result : null;
++                }
++                finally
++                {
++                    if (!captured) result.Dispose();
++                }
++            }
++
++            public bool Restore(EntityManager manager)
++            {
++                if (disposed || !world.IsCreated || !ReferenceEquals(world, manager.World) || !image.IsCreated) return false;
++                manager.CompleteAllTrackedJobs();
++                if (!Eligible(manager) || !snapshotter.Restore(manager, in image)) return false;
++                if (present)
++                {
++                    var buffer = manager.GetBuffer<TlPickedRun>(owner);
++                    buffer.ResizeUninitialized(runs.Length);
++                    for (var i = 0; i < runs.Length; i++) buffer[i] = runs[i];
++                }
++                return true;
++            }
++
++            public void Dispose()
++            {
++                if (disposed) return;
++                disposed = true;
++                snapshotter.Dispose();
++                image.Dispose();
++            }
++        }
++
++        Entity NewRouteOnlyOwner(bool present)
++        {
++            var owner = _entities.CreateEntity(typeof(TimelineRequest), typeof(TlPickedActor), typeof(TlTimelineSet));
++            if (present) _entities.AddBuffer<TlPickedRun>(owner);
++            _entities.GetBuffer<TlTimelineSet>(owner).Add(new TlTimelineSet { Id = Loop });
++            _entities.GetBuffer<TlPickedActor>(owner).Add(new TlPickedActor { Found = _row, Slot = 0, Set = 0 });
++            return owner;
++        }
++
++        void PrepareRouteTarget()
++        {
++            _entities.RemoveComponent<TlKeepHandovers>(_library);
++            _entities.AddBuffer<PlaybackSideState>(_row);
++            _entities.AddComponentData(_row, new TimelinePlaying());
++            _entities.SetComponentEnabled<TimelinePlaying>(_row, false);
++        }
++
++        bool HasRouteImageLiveKey(uint key)
++        {
++            var slots = _entities.GetBuffer<Playback>(_row, true);
++            foreach (var side in _entities.GetBuffer<PlaybackSideState>(_row, true))
++                if (side.InstanceKey == key && side.Slot < slots.Length
++                    && slots[side.Slot].Timeline == Loop
++                    && (slots[side.Slot].Flags & global::Tl.PlaybackFlags.HasSideState) != 0
++                    && (slots[side.Slot].Flags & global::Tl.PlaybackFlags.Stopping) == 0)
++                    return true;
++            return false;
++        }
++
++        void RouteImageAsk(Entity owner, SystemHandle pick, TimelineRequest request, global::Tl.RequestOp op, uint? expectedKey = null)
++        {
++            _entities.GetBuffer<TimelineRequest>(owner).Add(request);
++            pick.Update(_world.Unmanaged);
++            _entities.CompleteAllTrackedJobs();
++            _entities.GetBuffer<TimelineRequest>(owner).Clear();
++            var forwarded = _entities.GetBuffer<TimelineRequest>(_row, true);
++            Assert.AreEqual(1, forwarded.Length);
++            Assert.AreEqual(op, forwarded[0].Op);
++            if (expectedKey.HasValue) Assert.AreEqual(expectedKey.Value, forwarded[0].InstanceKey);
++            StepOnce();
++        }
++
++        TlPickedRun StartRouteImageOwner(Entity owner, SystemHandle pick)
++        {
++            RouteImageAsk(owner, pick, TimelineRequest.Start(-1, Loop, 0, 17), global::Tl.RequestOp.Start);
++            var buffer = _entities.GetBuffer<TlPickedRun>(owner, true);
++            Assert.AreEqual(1, buffer.Length);
++            var run = buffer[0];
++            Assert.AreEqual(_row, run.Actor);
++            Assert.AreEqual(17u, run.OwnerKey);
++            Assert.AreEqual(Loop, run.Timeline);
++            Assert.AreNotEqual(0u, run.Key);
++            Assert.IsTrue(HasRouteImageLiveKey(run.Key));
++            return run;
++        }
++
++        void StopRouteImageOwner(Entity owner, SystemHandle pick, uint key)
++        {
++            RouteImageAsk(owner, pick, TimelineRequest.StopInstance(-1, 17), global::Tl.RequestOp.StopInstance, key);
++            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length);
++            Assert.IsFalse(HasRouteImageLiveKey(key));
++        }
++
++        [TestCase(false)]
++        [TestCase(true)]
++        public void PrivateRouteOnlyImageRestoresLiveRoutesAndKeepsDirectChild(bool empty)
++        {
++            PrepareRouteTarget();
++            var owner = NewRouteOnlyOwner(true);
++            var pick = _world.CreateSystem<TlPickRequestSystem>();
++            var route = StartRouteImageOwner(owner, pick);
++            var direct = route.Key == uint.MaxValue ? 1u : route.Key + 1u;
++            _entities.GetBuffer<TimelineRequest>(_row).Add(TimelineRequest.Start(-1, Loop, 0, direct));
++            StepOnce();
++            Assert.IsTrue(HasRouteImageLiveKey(direct));
++            if (empty) StopRouteImageOwner(owner, pick, route.Key);
++            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
++            Assert.IsNotNull(saved);
++            if (empty) Assert.AreEqual(route.Key, StartRouteImageOwner(owner, pick).Key);
++            else StopRouteImageOwner(owner, pick, route.Key);
++            Assert.IsTrue(HasRouteImageLiveKey(direct));
++            Assert.IsTrue(saved.Restore(_entities));
++            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
++            Assert.IsTrue(_entities.HasBuffer<TlPickedRun>(owner));
++            Assert.IsTrue(HasRouteImageLiveKey(direct));
++            Assert.AreEqual(!empty, HasRouteImageLiveKey(route.Key));
++            var restored = _entities.GetBuffer<TlPickedRun>(owner, true);
++            Assert.AreEqual(empty ? 0 : 1, restored.Length);
++            if (empty) return;
++            var actual = restored[0];
++            Assert.AreEqual(route.Actor, actual.Actor);
++            Assert.AreEqual(route.Pick, actual.Pick);
++            Assert.AreEqual(route.Timeline, actual.Timeline);
++            Assert.AreEqual(route.OwnerKey, actual.OwnerKey);
++            Assert.AreEqual(route.Key, actual.Key);
++            StopRouteImageOwner(owner, pick, route.Key);
++            Assert.IsTrue(HasRouteImageLiveKey(direct));
++        }
++
++        [Test]
++        public void PrivateRouteOnlyImagePreservesAbsentCleanupBuffer()
++        {
++            var owner = NewRouteOnlyOwner(false);
++            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
++            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
++            Assert.IsNotNull(saved);
++            var slots = _entities.GetBuffer<Playback>(_row);
++            slots[0] = new Playback { Timeline = Loop, Tick = 21 };
++            Assert.IsTrue(saved.Restore(_entities));
++            Assert.AreEqual(13, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
++            Assert.IsFalse(_entities.HasBuffer<TlPickedRun>(owner));
++            Assert.IsFalse(_entities.HasBuffer<Playback>(owner));
++        }
++
++        [TestCase("added")]
++        [TestCase("removed")]
++        [TestCase("role-aba")]
++        [TestCase("disabled")]
++        [TestCase("pending-owner")]
++        [TestCase("pending-actor")]
++        [TestCase("rebound")]
++        [TestCase("recycled")]
++        [TestCase("foreign")]
++        [TestCase("other-world")]
++        public void PrivateRouteOnlyImageRefusesBeforePlaybackMutation(string change)
++        {
++            var owner = NewRouteOnlyOwner(change != "added");
++            var foreign = change == "foreign" ? NewRouteOnlyOwner(true) : Entity.Null;
++            _entities.GetBuffer<Playback>(_row).Add(new Playback { Timeline = Loop, Tick = 13 });
++            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
++            Assert.IsNotNull(saved);
++            var slots = _entities.GetBuffer<Playback>(_row);
++            slots[0] = new Playback { Timeline = Loop, Tick = 21 };
++            var replacement = Entity.Null;
++            switch (change)
++            {
++                case "added":
++                    _entities.AddBuffer<TlPickedRun>(owner);
++                    break;
++                case "removed":
++                    _entities.RemoveComponent<TlPickedRun>(owner);
++                    break;
++                case "role-aba":
++                    _entities.RemoveComponent<TlPickedRun>(owner);
++                    _entities.AddBuffer<TlPickedRun>(owner);
++                    Assert.IsTrue(_entities.Exists(owner));
++                    break;
++                case "disabled":
++                    _entities.AddComponent<Disabled>(owner);
++                    break;
++                case "pending-owner":
++                case "pending-actor":
++                {
++                    var retiring = change == "pending-owner" ? owner : _row;
++                    using (var commands = new EntityCommandBuffer(Allocator.Temp))
++                    {
++                        commands.TlDestroy(retiring);
++                        commands.Playback(_entities);
++                    }
++                    Assert.IsTrue(_entities.Exists(retiring));
++                    Assert.IsTrue(_entities.HasComponent<TlDestroyed>(retiring));
++                    Assert.IsFalse(_entities.HasComponent<Disabled>(retiring));
++                    using var denied = RouteOnlyOwnerImage.Capture(_entities, owner);
++                    Assert.IsNull(denied);
++                    break;
++                }
++                case "rebound":
++                    var picks = _entities.GetBuffer<TlPickedActor>(owner);
++                    var picked = picks[0];
++                    picked.Found = Entity.Null;
++                    picks[0] = picked;
++                    break;
++                case "recycled":
++                    _entities.DestroyEntity(owner);
++                    if (_entities.Exists(owner)) _entities.RemoveComponent<TlPickedRun>(owner);
++                    Assert.IsFalse(_entities.Exists(owner));
++                    replacement = NewRouteOnlyOwner(true);
++                    Assert.AreNotEqual(owner, replacement);
++                    _entities.GetBuffer<TlPickedRun>(replacement).Add(new TlPickedRun { Actor = _row, Timeline = Loop, OwnerKey = 17, Key = 999 });
++                    break;
++                case "foreign":
++                    _entities.GetBuffer<TlPickedRun>(foreign).Add(new TlPickedRun { Actor = _row, Timeline = Loop, OwnerKey = 17, Key = 999 });
++                    break;
++                case "other-world":
++                    using (var other = new World("Other route image world"))
++                    {
++                        var manager = other.EntityManager;
++                        var row = manager.CreateEntity(typeof(Playback), typeof(TimelineRequest));
++                        manager.GetBuffer<Playback>(row).Add(new Playback { Timeline = Loop, Tick = 37 });
++                        Assert.IsFalse(saved.Restore(manager));
++                        Assert.AreEqual(37, manager.GetBuffer<Playback>(row, true)[0].Tick);
++                    }
++                    Assert.AreEqual(21, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
++                    return;
++            }
++
++            Assert.IsFalse(saved.Restore(_entities));
++            Assert.AreEqual(21, _entities.GetBuffer<Playback>(_row, true)[0].Tick);
++            if (replacement != Entity.Null)
++                Assert.AreEqual(999u, _entities.GetBuffer<TlPickedRun>(replacement, true)[0].Key);
++            if (foreign != Entity.Null)
++                Assert.AreEqual(999u, _entities.GetBuffer<TlPickedRun>(foreign, true)[0].Key);
++        }
++
++        [Test]
++        public void PrivateRouteOnlyImageRefusesLostBufferCapacityBeforePlaybackMutation()
++        {
++            PrepareRouteTarget();
++            var owner = NewRouteOnlyOwner(true);
++            var pick = _world.CreateSystem<TlPickRequestSystem>();
++            var route = StartRouteImageOwner(owner, pick);
++            using var saved = RouteOnlyOwnerImage.Capture(_entities, owner);
++            Assert.IsNotNull(saved);
++            StopRouteImageOwner(owner, pick, route.Key);
++            var runs = _entities.GetBuffer<TlPickedRun>(owner);
++            runs.TrimExcess();
++            Assert.AreEqual(0, runs.Capacity);
++            Assert.IsFalse(saved.Restore(_entities));
++            Assert.IsFalse(HasRouteImageLiveKey(route.Key));
++            Assert.AreEqual(0, _entities.GetBuffer<TlPickedRun>(owner, true).Length);
+         }
+ 
+         [TearDown]
+@@ -531,4 +949,405 @@
+             Assert.AreEqual(0L, warmAllocated, "Warm Capture, Restore, and step allocate zero managed bytes");
+         }
+     }
++
++    [TestFixture]
++    public class CleanupResidueTests
++    {
++        public struct Live : IComponentData
++        {
++            public int Value;
++        }
++
++        public struct OtherCleanup : ICleanupComponentData
++        {
++            public int Value;
++        }
++
++        public struct CleanupGroup : ICleanupSharedComponentData, IEquatable<CleanupGroup>
++        {
++            public int Value;
++            public bool Equals(CleanupGroup other) => Value == other.Value;
++            public override bool Equals(object obj) => obj is CleanupGroup other && Equals(other);
++            public override int GetHashCode() => Value;
++        }
++
++        public struct Gate : IComponentData, IEnableableComponent
++        {
++            public int Value;
++        }
++
++        static void Fill(EntityManager manager, Entity entity, int seed)
++        {
++            var runs = manager.GetBuffer<TlPickedRun>(entity);
++            for (var i = 0; i < 3; i++)
++                runs.Add(new TlPickedRun { Actor = entity, Pick = seed + i, Timeline = (ushort)(seed + i + 1),
++                    OwnerKey = (uint)(seed * 10 + i), Key = (uint)(seed * 100 + i) });
++        }
++
++        static void HasRuns(EntityManager manager, Entity entity, int seed)
++        {
++            Assert.IsTrue(manager.Exists(entity));
++            Assert.IsTrue(manager.HasBuffer<TlPickedRun>(entity));
++            var runs = manager.GetBuffer<TlPickedRun>(entity, true);
++            Assert.AreEqual(3, runs.Length);
++            for (var i = 0; i < 3; i++)
++            {
++                Assert.AreEqual(entity, runs[i].Actor);
++                Assert.AreEqual(seed + i, runs[i].Pick);
++                Assert.AreEqual((ushort)(seed + i + 1), runs[i].Timeline);
++                Assert.AreEqual((uint)(seed * 10 + i), runs[i].OwnerKey);
++                Assert.AreEqual((uint)(seed * 100 + i), runs[i].Key);
++            }
++        }
++
++        static void AssertReplacement(EntityManager manager, Entity previous, Entity replacement)
++        {
++            Assert.IsFalse(manager.Exists(previous));
++            Assert.IsTrue(manager.Exists(replacement));
++            Assert.AreNotEqual(previous, replacement);
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(replacement));
++            Assert.IsFalse(manager.HasComponent<OtherCleanup>(replacement));
++            Assert.IsFalse(manager.HasComponent<CleanupGroup>(replacement));
++#if TL_STANDIN
++            Assert.AreEqual(previous.Index, replacement.Index);
++            Assert.AreEqual(unchecked(previous.Version + 1), replacement.Version);
++#else
++            if (previous.Index == replacement.Index) Assert.AreNotEqual(previous.Version, replacement.Version);
++#endif
++            manager.AddBuffer<TlPickedRun>(replacement);
++            Fill(manager, replacement, 81);
++            HasRuns(manager, replacement, 81);
++            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(replacement));
++            Assert.IsTrue(manager.Exists(replacement), "the recycled generation must not inherit the previous grave");
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(replacement));
++            Assert.IsFalse(manager.Exists(previous));
++        }
++
++        static void Recycled(EntityManager manager, Entity previous)
++        {
++            Assert.IsFalse(manager.Exists(previous));
++            AssertReplacement(manager, previous, manager.CreateEntity());
++        }
++
++        static void RecycledPair(EntityManager manager, Entity a, Entity b)
++        {
++            Assert.IsFalse(manager.Exists(a));
++            Assert.IsFalse(manager.Exists(b));
++            var one = manager.CreateEntity();
++            var two = manager.CreateEntity();
++            Assert.AreNotEqual(one, two);
++#if TL_STANDIN
++            if (one.Index == a.Index)
++            {
++                AssertReplacement(manager, a, one);
++                AssertReplacement(manager, b, two);
++            }
++            else
++            {
++                AssertReplacement(manager, b, one);
++                AssertReplacement(manager, a, two);
++            }
++#else
++            Assert.IsTrue(manager.Exists(one));
++            Assert.IsTrue(manager.Exists(two));
++            Assert.IsFalse(manager.Exists(a));
++            Assert.IsFalse(manager.Exists(b));
++#endif
++        }
++
++        [Test]
++        public void DestroyedPickedRunOwnerDiesWhenLastCleanupBufferIsRemoved()
++        {
++            using var world = new World("Picked route residue");
++            var manager = world.EntityManager;
++            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun));
++            manager.SetComponentData(owner, new Live { Value = 42 });
++            Fill(manager, owner, 11);
++
++            manager.DestroyEntity(owner);
++            Assert.IsFalse(manager.HasComponent<Live>(owner));
++            HasRuns(manager, owner, 11);
++            manager.DestroyEntity(owner);
++            HasRuns(manager, owner, 11);
++
++            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
++            Assert.IsFalse(manager.Exists(owner), "last cleanup must finalize the previously destroyed owner");
++            Recycled(manager, owner);
++        }
++
++        [TestCase(false)]
++        [TestCase(true)]
++        public void DestroyedEntityWaitsForBothCleanupKinds(bool bufferFirst)
++        {
++            using var world = new World("Two cleanup kinds");
++            var manager = world.EntityManager;
++            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun), typeof(OtherCleanup));
++            Fill(manager, owner, 17);
++            manager.SetComponentData(owner, new OtherCleanup { Value = 23 });
++
++            manager.DestroyEntity(owner);
++            Assert.IsFalse(manager.HasComponent<Live>(owner));
++            HasRuns(manager, owner, 17);
++            Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
++
++            if (bufferFirst)
++            {
++                Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
++                Assert.IsTrue(manager.Exists(owner));
++                Assert.IsFalse(manager.HasBuffer<TlPickedRun>(owner));
++                Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
++                manager.DestroyEntity(owner);
++                Assert.IsTrue(manager.Exists(owner));
++                Assert.AreEqual(23, manager.GetComponentData<OtherCleanup>(owner).Value);
++                Assert.IsTrue(manager.RemoveComponent<OtherCleanup>(owner));
++            }
++            else
++            {
++                Assert.IsTrue(manager.RemoveComponent<OtherCleanup>(owner));
++                Assert.IsFalse(manager.HasComponent<OtherCleanup>(owner));
++                HasRuns(manager, owner, 17);
++                manager.DestroyEntity(owner);
++                HasRuns(manager, owner, 17);
++                Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
++            }
++
++            Assert.IsFalse(manager.Exists(owner), "only the final cleanup removal completes destruction");
++            Recycled(manager, owner);
++        }
++
++        [Test]
++        public void WholeCleanupQueryFinalizesOnlyDestroyedRows()
++        {
++            using var world = new World("Mixed cleanup rows");
++            var manager = world.EntityManager;
++            var a = manager.CreateEntity(typeof(TlPickedRun));
++            var liveA = manager.CreateEntity(typeof(TlPickedRun));
++            var b = manager.CreateEntity(typeof(TlPickedRun));
++            var liveB = manager.CreateEntity(typeof(TlPickedRun));
++            Fill(manager, a, 31);
++            Fill(manager, liveA, 32);
++            Fill(manager, b, 33);
++            Fill(manager, liveB, 34);
++
++            manager.DestroyEntity(a);
++            manager.DestroyEntity(b);
++            HasRuns(manager, a, 31);
++            HasRuns(manager, liveA, 32);
++            HasRuns(manager, b, 33);
++            HasRuns(manager, liveB, 34);
++#if TL_STANDIN
++            var chunk = manager.GetChunk(a);
++            Assert.AreEqual(4, chunk.Count);
++            Assert.AreEqual(chunk, manager.GetChunk(liveA));
++            Assert.AreEqual(chunk, manager.GetChunk(b));
++            Assert.AreEqual(chunk, manager.GetChunk(liveB));
++#endif
++            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlPickedRun>());
++            Assert.AreEqual(4, query.CalculateEntityCount());
++            Assert.AreEqual(4, query.CalculateEntityCountWithoutFiltering());
++            manager.RemoveComponent<TlPickedRun>(query);
++            Assert.AreEqual(0, query.CalculateEntityCount());
++
++            Assert.IsTrue(manager.Exists(liveA));
++            Assert.IsTrue(manager.Exists(liveB));
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(liveA));
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(liveB));
++            Assert.IsFalse(manager.Exists(a), "first destroyed row in whole-chunk removal");
++            Assert.IsFalse(manager.Exists(b), "second destroyed row in whole-chunk removal");
++            RecycledPair(manager, a, b);
++        }
++
++        static Entity Grouped(EntityManager manager, int group, int seed)
++        {
++            var entity = manager.CreateEntity(typeof(CleanupGroup), typeof(TlPickedRun), typeof(Live));
++            manager.SetSharedComponent(entity, new CleanupGroup { Value = group });
++            manager.SetComponentData(entity, new Live { Value = seed });
++            Fill(manager, entity, seed);
++            return entity;
++        }
++
++        [Test]
++        public void SharedFilteredCleanupQueryFinalizesOnlySelectedResidues()
++        {
++            using var world = new World("Filtered cleanup groups");
++            var manager = world.EntityManager;
++            var a = Grouped(manager, 7, 41);
++            var live = Grouped(manager, 7, 42);
++            var b = Grouped(manager, 7, 43);
++            var other = Grouped(manager, 9, 44);
++            Assert.IsTrue(manager.RemoveComponent<Live>(live));
++
++            manager.DestroyEntity(a);
++            manager.DestroyEntity(b);
++            manager.DestroyEntity(other);
++            HasRuns(manager, a, 41);
++            HasRuns(manager, live, 42);
++            HasRuns(manager, b, 43);
++            HasRuns(manager, other, 44);
++            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(a).Value);
++            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(live).Value);
++            Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(b).Value);
++            Assert.AreEqual(9, manager.GetSharedComponent<CleanupGroup>(other).Value);
++#if TL_STANDIN
++            Assert.AreEqual(3, manager.GetChunk(a).Count);
++            Assert.AreEqual(manager.GetChunk(a), manager.GetChunk(live));
++            Assert.AreEqual(manager.GetChunk(a), manager.GetChunk(b));
++            Assert.AreNotEqual(manager.GetChunk(a), manager.GetChunk(other));
++#endif
++
++            using (var bufferQuery = manager.CreateEntityQuery(ComponentType.ReadOnly<CleanupGroup>(), ComponentType.ReadOnly<TlPickedRun>()))
++            {
++                bufferQuery.SetSharedComponentFilter(new CleanupGroup { Value = 7 });
++                Assert.IsTrue(bufferQuery.HasFilter());
++                Assert.AreEqual(4, bufferQuery.CalculateEntityCountWithoutFiltering());
++                Assert.AreEqual(3, bufferQuery.CalculateEntityCount());
++                manager.RemoveComponent<TlPickedRun>(bufferQuery);
++                Assert.AreEqual(0, bufferQuery.CalculateEntityCount());
++                Assert.AreEqual(1, bufferQuery.CalculateEntityCountWithoutFiltering());
++            }
++
++            foreach (var entity in new[] { a, live, b })
++            {
++                Assert.IsTrue(manager.Exists(entity));
++                Assert.IsFalse(manager.HasBuffer<TlPickedRun>(entity));
++                Assert.AreEqual(7, manager.GetSharedComponent<CleanupGroup>(entity).Value);
++            }
++            HasRuns(manager, other, 44);
++
++            using (var lastQuery = manager.CreateEntityQuery(ComponentType.ReadOnly<CleanupGroup>()))
++            {
++                lastQuery.SetSharedComponentFilter(new CleanupGroup { Value = 7 });
++                Assert.IsTrue(lastQuery.HasFilter());
++                Assert.AreEqual(4, lastQuery.CalculateEntityCountWithoutFiltering());
++                Assert.AreEqual(3, lastQuery.CalculateEntityCount());
++                manager.RemoveComponent<CleanupGroup>(lastQuery);
++                Assert.AreEqual(0, lastQuery.CalculateEntityCount());
++                Assert.AreEqual(1, lastQuery.CalculateEntityCountWithoutFiltering());
++            }
++
++            Assert.IsTrue(manager.Exists(live));
++            Assert.IsFalse(manager.HasComponent<CleanupGroup>(live));
++            HasRuns(manager, other, 44);
++            Assert.AreEqual(9, manager.GetSharedComponent<CleanupGroup>(other).Value);
++            Assert.IsFalse(manager.Exists(a), "selected destroyed row");
++            Assert.IsFalse(manager.Exists(b), "second selected destroyed row");
++            RecycledPair(manager, a, b);
++
++            Assert.IsTrue(manager.RemoveComponent<CleanupGroup>(other));
++            HasRuns(manager, other, 44);
++            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(other));
++            Recycled(manager, other);
++        }
++
++        [Test]
++        public void CleanupSharedOnlyResidueSurvivesDestroyUntilRemoval()
++        {
++            using var world = new World("Shared-only cleanup");
++            var manager = world.EntityManager;
++            var entity = manager.CreateEntity(typeof(Live), typeof(CleanupGroup));
++            manager.SetSharedComponent(entity, new CleanupGroup { Value = 51 });
++            manager.SetComponentData(entity, new Live { Value = 52 });
++
++            manager.DestroyEntity(entity);
++            Assert.IsTrue(manager.Exists(entity), "cleanup shared data must retain the destroyed entity");
++            Assert.IsFalse(manager.HasComponent<Live>(entity));
++            Assert.AreEqual(51, manager.GetSharedComponent<CleanupGroup>(entity).Value);
++            manager.DestroyEntity(entity);
++            Assert.IsTrue(manager.Exists(entity));
++            Assert.AreEqual(51, manager.GetSharedComponent<CleanupGroup>(entity).Value);
++            Assert.IsTrue(manager.RemoveComponent<CleanupGroup>(entity));
++            Recycled(manager, entity);
++        }
++
++        [Test]
++        public void EnabledFilteredCleanupRemovalLeavesLiveRowsAndUnselectedBuffer()
++        {
++            using var world = new World("Partial live cleanup query");
++            var manager = world.EntityManager;
++            var selected = manager.CreateEntity(typeof(TlPickedRun), typeof(Gate));
++            var excluded = manager.CreateEntity(typeof(TlPickedRun), typeof(Gate));
++            Fill(manager, selected, 61);
++            Fill(manager, excluded, 62);
++            manager.SetComponentData(selected, new Gate { Value = 63 });
++            manager.SetComponentData(excluded, new Gate { Value = 64 });
++            manager.SetComponentEnabled<Gate>(excluded, false);
++#if TL_STANDIN
++            Assert.AreEqual(2, manager.GetChunk(selected).Count);
++            Assert.AreEqual(manager.GetChunk(selected), manager.GetChunk(excluded));
++#endif
++            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlPickedRun>(), ComponentType.ReadOnly<Gate>());
++            Assert.AreEqual(2, query.CalculateEntityCountWithoutFiltering());
++            Assert.AreEqual(1, query.CalculateEntityCount());
++            manager.RemoveComponent<TlPickedRun>(query);
++            Assert.AreEqual(0, query.CalculateEntityCount());
++            Assert.AreEqual(1, query.CalculateEntityCountWithoutFiltering());
++
++            Assert.IsTrue(manager.Exists(selected));
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(selected));
++            Assert.IsTrue(manager.IsComponentEnabled<Gate>(selected));
++            Assert.AreEqual(63, manager.GetComponentData<Gate>(selected).Value);
++            HasRuns(manager, excluded, 62);
++            Assert.IsFalse(manager.IsComponentEnabled<Gate>(excluded));
++            Assert.AreEqual(64, manager.GetComponentData<Gate>(excluded).Value);
++            manager.DestroyEntity(selected);
++            Recycled(manager, selected);
++        }
++
++        [Test]
++        public void RemovingLastCleanupBeforeDestroyLeavesLiveEntityAndOrdinaryDestroyRecycles()
++        {
++            using var world = new World("Live cleanup is not a grave");
++            var manager = world.EntityManager;
++            var entity = manager.CreateEntity(typeof(TlPickedRun));
++            Fill(manager, entity, 71);
++            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(entity));
++            Assert.IsTrue(manager.Exists(entity));
++            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(entity));
++            manager.DestroyEntity(entity);
++            Recycled(manager, entity);
++
++            var ordinary = manager.CreateEntity(typeof(Live));
++            manager.SetComponentData(ordinary, new Live { Value = 72 });
++            manager.DestroyEntity(ordinary);
++            Recycled(manager, ordinary);
++        }
++
++        [TestCase(false)]
++        [TestCase(true)]
++        public void ReattachedComponentDelaysFinalCleanupUntilRemoved(bool bulk)
++        {
++            using var world = new World("Reattached component on cleanup residue");
++            var manager = world.EntityManager;
++            var owner = manager.CreateEntity(typeof(Live), typeof(TlPickedRun));
++            Fill(manager, owner, 12);
++            manager.DestroyEntity(owner);
++            Assert.IsFalse(manager.HasComponent<Live>(owner));
++            HasRuns(manager, owner, 12);
++
++            Assert.IsTrue(manager.AddComponentData(owner, new Live { Value = 43 }));
++            Assert.IsTrue(manager.RemoveComponent<TlPickedRun>(owner));
++            Assert.IsTrue(manager.Exists(owner), "An explicit component still remains on the destroyed row");
++            Assert.AreEqual(43, manager.GetComponentData<Live>(owner).Value);
++            var ordinary = manager.CreateEntity(typeof(Live));
++            manager.SetComponentData(ordinary, new Live { Value = 44 });
++
++            if (bulk)
++            {
++                using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Live>());
++                Assert.AreEqual(2, query.CalculateEntityCount());
++                manager.RemoveComponent<Live>(query);
++                Assert.AreEqual(0, query.CalculateEntityCount());
++            }
++            else
++            {
++                Assert.IsTrue(manager.RemoveComponent<Live>(owner));
++                Assert.IsTrue(manager.RemoveComponent<Live>(ordinary));
++            }
++
++            Assert.IsFalse(manager.Exists(owner), "The last explicit type left the destroyed row");
++            Assert.IsTrue(manager.Exists(ordinary), "An ordinary row must survive the same removal");
++            Assert.IsFalse(manager.HasComponent<Live>(ordinary));
++            Recycled(manager, owner);
++        }
++    }
+ }
