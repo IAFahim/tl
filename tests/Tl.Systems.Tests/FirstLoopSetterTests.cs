@@ -93,6 +93,9 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
             _evaluate(forward);
         }
 
+        public void Detach() => _kinds.Dispose();
+        public void Advance(bool forward) => _world.Advance(Players, forward);
+
         public int PackedRows(int first)
         {
             var packed = 0;
@@ -258,6 +261,72 @@ public sealed unsafe class FirstLoopSetterTests(ITestOutputHelper output)
             }
         }
         Assert.True(dense > 1500 * Cohort / 4, $"only {dense} packed rows were compared");
+    }
+
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, true)]
+    [InlineData(9, true)]
+    [InlineData(13, true)]
+    [InlineData(9, false)]
+    [InlineData(13, false)]
+    public void ATableThatLosesItsKindStoreKeepsCountingTheSameLaps(int before, bool forward)
+    {
+        using var packed = new Game(true);
+        using var loose = new Game(false);
+        foreach (var game in new[] { packed, loose })
+        {
+            game.Start(0);
+            for (var step = 0; step <= before; step++) game.Step(true);
+        }
+        Assert.Equal(Cohort, packed.PackedRows(0));
+        packed.Detach();
+        loose.Detach();
+        for (var step = 0; step < 3 * Duration; step++)
+        {
+            Assert.Equal(Laps(loose, 0), Laps(packed, 0));
+            packed.Advance(forward);
+            loose.Advance(forward);
+            Assert.Equal(loose.Players.TickOf(0, loose.Timeline), packed.Players.TickOf(0, packed.Timeline));
+        }
+        Assert.Equal(Laps(loose, 0), Laps(packed, 0));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void ALoopThatNeverStopsCountsItsLapsAfterTheClockHasGoneRound(int way)
+    {
+        const int Hop = 1 << 30, Play = 60;
+        using var packed = new Game(true);
+        using var loose = new Game(false);
+        var half = way * ((1 << 29) - Play / 2);
+        foreach (var game in new[] { packed, loose })
+        {
+            game.Players.Time = half;
+            game.Start(0);
+            for (var row = 0; way < 0 && row < Cohort; row++) game.Players.Reverse(row, game.Timeline, true);
+        }
+        var skipped = 0L;
+        for (var hop = 0; hop < 6; hop++)
+        {
+            for (var step = 0; step < Play; step++)
+            {
+                packed.Step(way > 0);
+                loose.Step(way > 0);
+            }
+            Assert.Equal(Cohort, packed.PackedRows(0));
+            Assert.Equal(TotalLaps(loose, 0) + skipped / Duration, TotalLaps(packed, 0));
+            var jump = (Hop - Play) / Duration * Duration;
+            packed.Players.Time += way * jump;
+            skipped += jump;
+        }
+    }
+
+    static long TotalLaps(Game game, int row)
+    {
+        var history = game.Players.HistoryOf(row, 0);
+        return *(long*)((byte*)&history + 8);
     }
 
     static string Laps(Game game, int row)
