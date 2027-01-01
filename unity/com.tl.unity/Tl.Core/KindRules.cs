@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using static System.ComponentModel.EditorBrowsableState;
 using static Tl.PlaybackFlags;
 using static Tl.PlaybackMotion;
 using static Tl.KindEntryFlags;
@@ -135,7 +136,7 @@ public static unsafe class KindRules
     [Unity.Burst.BurstDiscard]
     internal static void CountManagedRun(ref int count) => Interlocked.Increment(ref count);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static int SetterPredecessor(KindCrossing* copies, int samples, int sample, out int laps)
     {
         for (laps = 0; sample + 1 < samples && copies[sample + 1].Slot == copies[sample].Slot; sample++)
@@ -148,7 +149,7 @@ public static unsafe class KindRules
         return -1;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static bool SetPredecessor(ref Playback sample, LibraryTimeline* timelines, int count, int predecessor)
     {
         if ((uint)(predecessor - 1) >= (uint)count) return false;
@@ -160,7 +161,7 @@ public static unsafe class KindRules
         return true;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     [MethodImpl(Inline)]
     public static Playback SetterDirection(Playback sample, bool sets)
     {
@@ -168,7 +169,7 @@ public static unsafe class KindRules
         return sample;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     [MethodImpl(Inline)]
     public static bool SetterBoundary(in Playback sample, LibraryTimeline* timelines)
         => sample.Tick == 0 && (sample.Flags & Reverse) != 0 && ((sample.Flags & HasSideState) != 0 || timelines[sample.Timeline - 1].Loop > 1);
@@ -176,7 +177,7 @@ public static unsafe class KindRules
     internal static int Predecessor(bool keeps, LibraryTimeline* timelines, ushort timeline, in MotionHistory history, int laps = 0)
         => keeps ? history.Before(timeline, laps) : timelines[timeline - 1].Loop != 0 ? timeline : 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     [MethodImpl(NoInlining)]
     public static bool SetPredecessor<TRows>(ref Playback sample, in KindTables tables, KindCrossing* copies, int samples, int q, TRows rows, int row)
         where TRows : struct, IKindRows
@@ -211,7 +212,7 @@ public static unsafe class KindRules
 
     public const int MaxSampleSlots = PlaybackTable.MaxSlots * 16;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static int Depth(KindCrossing* copies, int samples)
     {
         var depth = 1;
@@ -265,35 +266,59 @@ public static unsafe class KindRules
                 live = true;
                 continue;
             }
-            else if (s->Rate != 0 && !PlaybackRules.Once(in *s))
+        slow:
+            var paced = Paced(in *s);
+            for (var next = i + 1; !paced && next < count && Leaves(in t, s, stepDir); next++) paced = Paced(in slots[next]);
+            if (paced)
             {
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 return TickRatedFrom(in t, slots, count, ref rows, row, i, stepDir, live);
             }
-        slow:
             live |= TickSlotCore(in t, i, ref rows, row, s, stepDir, ref fastMask, ref hits, ref pulse);
         }
         return live;
     }
 
+    [MethodImpl(Inline)]
+    internal static bool Paced(in Playback s) => s.Rate != 0 && !PlaybackRules.Once(in s);
+
+    internal static Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
+    {
+        ref var s = ref slots[slot];
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
+        if (next == samples || copies[next].Slot != slot) return s;
+        at = next;
+        while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
+        still = copies[at].Substep != step;
+        return copies[at].AsPlayback();
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && s.Rate > (s.Phase & 15);
+
+    static bool Leaves(in KindTables t, Playback* s, int stepDir)
+        => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
+            : (s->Flags & (StartPending | Ended | Paused)) == 0 && (s->Flags & (Began | ReenterPending)) != ReenterPending && (uint)(s->Tick + Direction(s->Flags, stepDir)) >= t.Timelines[s->Timeline - 1].Duration);
+
     [MethodImpl(NoInlining)]
     static bool TickRatedFrom<TRows>(in KindTables t, Playback* slots, int count, ref TRows rows, int row, int from, int stepDir, bool live) where TRows : struct, IKindRows
     {
+        const byte Plain = byte.MaxValue, Last = Plain - 1;
         var limits = stackalloc byte[PlaybackTable.MaxSlots];
         var used = stackalloc byte[PlaybackTable.MaxSlots];
         var starts = stackalloc ushort[PlaybackTable.MaxSlots];
         ushort capacity = 0;
         var depth = 1;
+        var paced = false;
         for (var i = from; i < count; i++)
         {
             var s = slots + i;
             used[i] = 0;
             starts[i] = capacity;
-            var rated = s->Timeline != 0 && s->Rate != 0 && !PlaybackRules.Once(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
-            var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
-            capacity += (ushort)crossings;
-            limits[i] = rated ? (byte)crossings : byte.MaxValue;
-            depth = Math.Max(depth, crossings);
+            var rated = s->Timeline != 0 && Paced(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
+            limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : Leaves(in t, s, stepDir) ? Last : Plain;
+            capacity += (ushort)(rated ? limits[i] : Plain - limits[i]);
+            if (rated) (depth, paced) = (Math.Max(depth, limits[i]), true);
         }
         var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
         for (byte j = 0; j < depth; j++)
@@ -302,15 +327,17 @@ public static unsafe class KindRules
                 var s = slots + i;
                 if (s->Timeline == 0) continue;
                 var limit = limits[i];
-                if (limit == byte.MaxValue)
+                if (limit >= Last)
                 {
-                    if (j == 0) live |= TickSlot(in t, ref rows, row, i, s, stepDir);
+                    if (j != 0) continue;
+                    live |= TickSlot(in t, ref rows, row, i, s, stepDir);
+                    if (limit == Last && paced && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
                     continue;
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
                 var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
+                copies[starts[i] + used[i]++] = CrossingOf(s, i, j);
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -321,6 +348,8 @@ public static unsafe class KindRules
         rows.Sampled(row, samples);
         return live || samples != 0;
     }
+
+    static KindCrossing CrossingOf(Playback* s, int slot, byte substep) => new() { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)slot, Substep = substep };
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
         => TickSlot(in t, ref rows, row, i, s, stepDir, 0);
@@ -527,7 +556,7 @@ public static unsafe class KindRules
     }
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindCrossing
 {

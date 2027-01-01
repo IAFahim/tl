@@ -811,7 +811,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             if (!plain) ties |= m & (0ul - m);
         }
         p->Ties = ties;
-        p->Sets = sets != 0;
+        p->Setters = sets;
         var fires = new PackBag<uint>();
         for (var t = 0; t < tables.TimelineCount; t++)
         {

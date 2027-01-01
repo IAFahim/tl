@@ -841,7 +841,7 @@ public sealed class PlainGeneratorTests
         Assert.Contains("EntityHandle = _EntityHandle", feed, StringComparison.Ordinal);
         Assert.Contains("if (__play.Tick == 0 && (uint)(__play.Timeline - 1) < (uint)Index.TimelineCount && ((__play.Flags & global::Tl.PlaybackFlags.HasSideState) != 0 || Index.Timelines[__play.Timeline - 1].Loop > 1))", feed, StringComparison.Ordinal);
         Assert.Contains("global::Tl.KindRules.SetterPredecessor(__cross, __smp, __q, out var __laps);", feed, StringComparison.Ordinal);
-        Assert.Contains("Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __sample ? __cross[__q].Slot : __i, __play.Timeline, __laps);", feed, StringComparison.Ordinal);
+        Assert.Contains("Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __i, __play.Timeline, __laps);", feed, StringComparison.Ordinal);
         Assert.Contains("global::Tl.KindRules.SetPredecessor(ref __play, Index.Timelines, Index.TimelineCount, __before)", feed, StringComparison.Ordinal);
     }
 
