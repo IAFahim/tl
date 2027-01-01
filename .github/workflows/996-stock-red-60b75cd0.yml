@@ -1,0 +1,460 @@
+name: TL 996 current stock seven-case red verification
+
+on:
+  push:
+    branches: ['ci/996-stock-red-60b75cd0']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: 1
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 1
+  MSBUILDDISABLENODEREUSE: 1
+  GIT_NO_LAZY_FETCH: 1
+  GIT_OPTIONAL_LOCKS: 0
+  GIT_TERMINAL_PROMPT: 0
+
+jobs:
+  stock-seven-red:
+    if: >-
+      ${{ github.repository == 'IAFahim/tl' &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/ci/996-stock-red-60b75cd0' &&
+          github.event.created == true &&
+          github.event.deleted == false &&
+          github.event.before == '0000000000000000000000000000000000000000' &&
+          github.run_attempt == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read first-push helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          submodules: false
+
+      - name: Require exact parent and stage the one test-only overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json, os
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+              e = json.load(f)
+          assert os.environ["GITHUB_REPOSITORY"] == "IAFahim/tl"
+          assert os.environ["GITHUB_EVENT_NAME"] == "push"
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          assert e["ref"] == os.environ["GITHUB_REF"] == "refs/heads/ci/996-stock-red-60b75cd0"
+          assert e["created"] is True and e["deleted"] is False
+          assert e["before"] == "0" * 40
+          assert e["after"] == os.environ["GITHUB_SHA"]
+          PY
+          a=60b75cd0a83d6e25302e01eef9f157c8e9bb1edd
+          b=45f82d1972cabe41931c8b32ddc4b2fe2cda725a
+          d=tests/Tl.Systems.Tests/Pack/ClockHistoryPackExitTests.cs
+          j=eng/restore-cost-996/stock-judge.py
+          w=.github/workflows/996-stock-red-60b75cd0.yml
+          stage="$RUNNER_TEMP/tl996-stock-red-60b75cd0"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $a"
+          test "$(git rev-parse "$a^{tree}")" = fa1060b08a1fe662baf705f075be2fff4b422095
+          test "$(git diff --name-status "$a" HEAD --)" = "$(printf 'A\t%s\nA\t%s' "$w" "$j")"
+          git diff --check "$a" HEAD
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git hash-object "$j")" = 1177a653bea174150aaa7df00c90f64c16f74a66
+          test "$(sha256sum "$j" | cut -d' ' -f1)" = 4375788708b31300dc91e519c71988e8e734fad50c4b9eb709c62156d36daed2
+          test ! -e "$stage" && test ! -L "$stage"
+          mkdir -m700 "$stage"
+          install -m600 "$j" "$stage/judge.py"
+          python3 -I -B "$stage/judge.py" --self-test > "$stage/self-test.json"
+          python3 -I -B - "$stage/self-test.json" <<'PY'
+          import json,sys
+          assert json.load(open(sys.argv[1],encoding="utf-8")) == {
+              "status":"SYNTHETIC_ONLY","positives":2,"rejections":34}
+          PY
+          git fetch --no-tags --depth=1 https://github.com/IAFahim/tl.git "$b"
+          test "$(git rev-parse "$b^{tree}")" = 1132360b0d6afbc4938fc00c89d5e2485b0f9130
+          git show "$b:$d" > "$stage/fixture.cs"
+          test "$(git hash-object "$stage/fixture.cs")" = 0aabbce6d24e1e1f122d2fcce3fb617ab673cac0
+          test "$(sha256sum "$stage/fixture.cs" | cut -d' ' -f1)" = 64f5f591a7a62288fa970fe90080d255eaed2b21375cd426afd253bf0155eb9d
+          git switch --detach "$a"
+          test "$(git rev-parse HEAD)" = "$a"
+          test "$(git rev-parse 'HEAD^{tree}')" = fa1060b08a1fe662baf705f075be2fff4b422095
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test ! -e "$d" && test ! -L "$d"
+          install -m644 "$stage/fixture.cs" "$d"
+          git add -- "$d"
+          test "$(git write-tree)" = 0bfeaebb01313c4ef930f7ff0d9ed77cfc3b98ad
+          test "$(git status --porcelain=v1 --untracked-files=all)" = "A  $d"
+          git diff --cached --check
+          {
+            printf 'NUGET_PACKAGES=%s/packages\n' "$stage"
+            printf 'NUGET_HTTP_CACHE_PATH=%s/http-cache\n' "$stage"
+            printf 'DOTNET_CLI_HOME=%s/dotnet-home\n' "$stage"
+          } >> "$GITHUB_ENV"
+          printf 'Exact current stock plus seven test rows staged: 0bfeaebb01313c4ef930f7ff0d9ed77cfc3b98ad\n'
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+
+      - name: Build ordinary stock and judge exactly seven rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,shlex,shutil,signal,subprocess,sys,time,xml.etree.ElementTree as ET
+          P=pathlib.Path
+          root=P.cwd().resolve()
+          stage=P(os.environ["RUNNER_TEMP"])/"tl996-stock-red-60b75cd0"
+          pkg=P(os.environ["NUGET_PACKAGES"]).resolve()
+          project="tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj"
+          rel="tests/Tl.Systems.Tests/Pack/ClockHistoryPackExitTests.cs"
+          fixture=root/rel
+          out=root/"tests/Tl.Systems.Tests/bin/Release/net10.0"
+          result=stage/"results"
+          result.mkdir(mode=0o700)
+          report={"status":"HOLD","base":"60b75cd0a83d6e25302e01eef9f157c8e9bb1edd",
+              "tree":"0bfeaebb01313c4ef930f7ff0d9ed77cfc3b98ad","phases":{},
+              "fixture":"0aabbce6d24e1e1f122d2fcce3fb617ab673cac0",
+              "stockProduct":"2b4a12f285397cf94f8733fc554c7f60242e6bc3",
+              "stockStress":"b4032214b6e27a5ebb8d59af56643adc1a463555"}
+          class Hold(Exception): pass
+          def need(ok,reason):
+              if not ok: raise Hold(reason)
+          def sha(p):
+              with open(p,"rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+          def publish(reason=None):
+              exact_names={"Tl.Systems.Tests.Edges.ClockHistoryPackExitTests.AViewEditAfterLeavingThePackDoesNotCountAnUncrossedLap(exit: %d, poke: %s)"%(n,p)
+                  for n,p in ((0,True),(1,False),(1,True),(2,False),(2,True),(3,False),(3,True))}
+              outcomes={"Passed","Failed","NotExecuted","Skipped","Error","Timeout","Aborted","Inconclusive","NotRunnable"}
+              counters_allowed={"total","executed","passed","failed","error","timeout","aborted","inconclusive","passedButRunAborted","notRunnable","notExecuted","disconnected","warning","completed","inProgress","pending"}
+              compact={k:report[k] for k in ("status","base","tree","fixture","stockProduct","stockStress","phases","sdk","runtime","sdkHashes","runtimeHashes","assemblies","activePhase","activeMinMemAvailableKiB") if k in report}
+              if reason is not None:
+                  if "resource" in reason or "admission" in reason or "sample gap" in reason:code="RESOURCE_HOLD"
+                  elif "session" in reason or "leader" in reason or "interrupted" in reason:code="SESSION_HOLD"
+                  elif reason.endswith("unexpected exit"):code="PROCESS_EXIT_HOLD"
+                  elif "judge" in reason:code="JUDGE_HOLD"
+                  elif "graph" in reason or "package" in reason:code="GRAPH_HOLD"
+                  elif "compiler" in reason or "Csc" in reason or "PDB" in reason:code="COMPILER_HOLD"
+                  else:code="VERIFICATION_HOLD"
+                  compact["error"]=code
+              compact["rawSHA256"]={}
+              for p in (stage/"restore.log",stage/"build.log",stage/"test.log",result/"hosttrace.log",result/"clock-stock.trx",result/"exit.txt"):
+                  if p.is_file():compact["rawSHA256"][p.name]=sha(p)
+              trx=result/"clock-stock.trx"
+              if trx.is_file() and trx.stat().st_size<=4194304:
+                  try:
+                      r=ET.parse(trx).getroot();ns={"t":"http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+                      counters=r.find("t:ResultSummary/t:Counters",ns)
+                      if counters is not None:compact["observedCounters"]={k:int(v) for k,v in counters.attrib.items() if k in counters_allowed and v.isdigit()}
+                      rows=r.findall("t:Results/t:UnitTestResult",ns)
+                      compact["observedRows"]=[{"name":n,"outcome":o if o in outcomes else "Other"}
+                          for x in rows if (n:=x.get("testName","")) in exact_names for o in (x.get("outcome",""),)]
+                      compact["foreignObservedRows"]=len(rows)-len(compact["observedRows"])
+                  except ET.ParseError:compact["observedTRX"]="unparseable"
+              if "graph" in report:
+                  compact["graph"]={"packageCount":report["graph"]["packageCount"],
+                      **{k:{P(n).name:h for n,h in report["graph"][k].items()} for k in ("raw","logical")}}
+              if "compiler" in report:
+                  compact["compiler"]={"argvSHA256":{"/".join(n.split("/")[-2:]):h for n,h in report["compiler"]["argvSHA256"].items()},"mappedPdbVerified":True}
+              if "judge" in report:
+                  v=report["judge"]
+                  compact["verdict"]={k:v[k] for k in ("status","passed","failed","total","red","runtime","adapter","trxSHA256","fixtureSHA256","assemblySHA256","actualExit")}
+                  compact["verdict"]["cases"]=[{k:c[k] for k in ("exit","poke","testName","testId","executionId","outcome","loose","packed")} for c in v["cases"]]
+              dest=stage/"receipt.json"
+              tmp=stage/"receipt.new"
+              line=json.dumps(compact,sort_keys=True,separators=(",",":"))
+              with open(tmp,"w",encoding="utf-8") as f:
+                  f.write(line+"\n");f.flush();os.fsync(f.fileno())
+              os.replace(tmp,dest)
+              print("TL996_SANITIZED_RECEIPT "+line,flush=True)
+          def git(*a):
+              return subprocess.check_output(["git",*a],cwd=root,text=True).strip()
+          def stock_source():
+              need(git("rev-parse","HEAD")==report["base"],"wrong HEAD")
+              need(git("write-tree")==report["tree"],"wrong index tree")
+              need(git("status","--porcelain=v1","--untracked-files=all")=="A  "+rel,"unexpected working path")
+              need(git("hash-object",rel)==report["fixture"],"fixture identity")
+              need(sha(fixture)=="64f5f591a7a62288fa970fe90080d255eaed2b21375cd426afd253bf0155eb9d","fixture bytes")
+              for p in ("src/Tl.Core/KindStore.Pack.cs","unity/com.tl.unity/Tl.Core/KindStore.Pack.cs"):
+                  need(git("hash-object",p)==report["stockProduct"],"stock product altered")
+              need(git("hash-object","tests/Tl.Systems.Tests/Pack/PackStressTests.cs")==report["stockStress"],"stock seed file altered")
+          def mem():
+              return int(re.search(r"^MemAvailable:\s+(\d+) kB$",P("/proc/meminfo").read_text(),re.M)[1])
+          def disk(p):
+              s=os.statvfs(p);return s.f_bavail*s.f_frsize//1024
+          def admission(fresh):
+              m=mem()
+              need(m>=(5450000 if fresh else 4718592),"memory admission")
+              need(disk(root)>=8388608 and disk(P("/tmp"))>=1048576,"disk admission")
+              return m
+          interrupted=False
+          def mark(*_):
+              global interrupted
+              interrupted=True
+          signal.signal(signal.SIGINT,mark);signal.signal(signal.SIGTERM,mark)
+          need(signal.getsignal(signal.SIGCHLD)==signal.SIG_DFL,"unexpected SIGCHLD")
+          def proc(pid):
+              try:s=P(f"/proc/{pid}/stat").read_text()
+              except (FileNotFoundError,ProcessLookupError):return None
+              a=s[s.rfind(")")+2:].split()
+              return (a[0],int(a[1]),int(a[2]),int(a[3]),int(a[19]))
+          def members(sid):
+              rows=[]
+              for p in P("/proc").iterdir():
+                  if not p.name.isdigit():continue
+                  try:v=proc(int(p.name))
+                  except PermissionError:continue
+                  if v is not None and v[3]==sid and v[0] not in ("Z","X"):rows.append((int(p.name),v[2]))
+              return rows
+          def unresolved(reason):
+              try:publish(reason);print("HOLD: "+reason,flush=True)
+              finally:os._exit(79)
+          def leader_of(p,ident):
+              q=proc(p.pid)
+              if q is None or q[1:]!=ident[1:]:unresolved("lost unreaped leader identity")
+              return q
+          def send_owned(p,ident,sig):
+              leader_of(p,ident)
+              try:os.killpg(p.pid,sig)
+              except ProcessLookupError:pass
+          def finish(p,ident):
+              q=leader_of(p,ident)
+              if q[0] not in ("Z","X") or members(p.pid):return None
+              q=leader_of(p,ident)
+              if q[0] not in ("Z","X") or members(p.pid):return None
+              return p.wait()
+          def emergency(p,ident):
+              try:
+                  send_owned(p,ident,signal.SIGTERM)
+                  for _ in range(20):
+                      if finish(p,ident) is not None:return
+                      time.sleep(0.25)
+                  send_owned(p,ident,signal.SIGKILL)
+                  for _ in range(40):
+                      if finish(p,ident) is not None:return
+                      time.sleep(0.25)
+              except BaseException:pass
+              unresolved("owned phase cleanup unresolved")
+          def run_phase(label,args,expected,seconds,extra=None):
+              stock_source()
+              minimum=admission(True)
+              need(not interrupted,"interrupted before launch")
+              path=stage/(label+".log")
+              e=dict(os.environ);e.update(extra or {})
+              report["activePhase"]=label
+              with open(path,"xb") as f:
+                  p=subprocess.Popen(args,cwd=root,env=e,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
+                  try:ident=proc(p.pid)
+                  except (OSError,ValueError):unresolved("unproved own session")
+                  if ident is None or ident[1:4]!=(os.getpid(),p.pid,p.pid):unresolved("unproved own session")
+                  last=time.monotonic();deadline=last+seconds;stop=None;kill_at=None;samples=0
+                  try:
+                      while True:
+                          leader_of(p,ident)
+                          rows=members(p.pid)
+                          foreign=any(g!=p.pid for _,g in rows)
+                          now=time.monotonic()
+                          try:
+                              observed=mem();minimum=min(minimum,observed);samples+=1
+                              report["activeMinMemAvailableKiB"]=minimum
+                              need(observed>=4718592 and disk(root)>=8388608 and disk(P("/tmp"))>=1048576,"active resource floor")
+                          except (Hold,OSError):stop=stop or ("active resource floor",now)
+                          if now-last>2:stop=stop or ("sample gap",now)
+                          last=now
+                          if interrupted:stop=stop or ("interrupted",now)
+                          if now>=deadline:stop=stop or ("phase timeout",now)
+                          if foreign:stop=stop or ("unexpected own session subgroup",now)
+                          rc=finish(p,ident)
+                          if rc is not None:break
+                          if stop is not None and kill_at is None:
+                              send_owned(p,ident,signal.SIGTERM);kill_at=now+5
+                          elif kill_at is not None and now>=kill_at:
+                              send_owned(p,ident,signal.SIGKILL);kill_at=float("inf")
+                          if stop is not None and now-stop[1]>=15:unresolved("owned session did not terminate")
+                          time.sleep(0.25)
+                  except BaseException:
+                      emergency(p,ident)
+                      raise Hold(label+" monitor failure")
+              report["phases"][label]={"exit":rc,"minMemAvailableKiB":minimum,"samples":samples,"terminalSessionEmpty":True,"logSHA256":sha(path)}
+              report.pop("activePhase",None);report.pop("activeMinMemAvailableKiB",None)
+              if label=="test":
+                  (result/"exit.txt").write_text(str(rc)+"\n",encoding="ascii")
+              need(stop is None,label+" held by resource/session guard")
+              admission(True)
+              stock_source()
+              need(rc==expected,label+" unexpected exit")
+          graph_pin=json.loads('{"src/Tl.Core":"acb397fe35912f2e33252e6a3670c424cd638079b8c45dab500975c78cb60bb5","src/Tl.Gen.CSharp":"f1ce905c9240a3b750554bd56df23e8fd2e8d1a70fc1f8eede5a5c15b3a04a74","tests/Tl.Systems.Tests":"fe0eac5e3e40fa3bd8d5dfe73fec6639a6a6c724eb0d8238814ea5d952fa2823","tools/Tl.Gen.Tlb":"6ba67d115e5c514b614a155e1e7090670ab3552abc75bfb3f3c775e4a379049a"}')
+          archive_pin=json.loads('{"Microsoft.CodeAnalysis.Analyzers/3.3.3":"a64662820c0bc3c93e095497293cec546b13f8ae3d2f15d44b7547e4f365a426","Microsoft.CodeAnalysis.Analyzers/5.9.0":"3a1ff7ec1de65781d47c9c60742f7163a4e9ce9c09c701cd8202ded9a20d4995","Microsoft.CodeAnalysis.CSharp/4.3.1":"cf2daf86b504f2b9974814b4b4b1219f250f57d76112e32c5c34a8308503fc55","Microsoft.CodeAnalysis.CSharp/5.12.0":"1f684db4fda171da3b471be3413dbd1bb8ce2bf9525cf9826aa37a5acd171ae0","Microsoft.CodeAnalysis.Common/4.3.1":"2295d7f84867f0fd6446001ae05c2bbf0dadb793812090a9a4dbdd323b37f965","Microsoft.CodeAnalysis.Common/5.12.0":"0fa5be1bb5c69ab384c98204098b513fe6fca8fe830c96c131842a761809a3df","Microsoft.CodeCoverage/18.13.0":"121b8e86f2ac1ae4543269b2fc1390edf02916b84264fed73f17682395492c0d","Microsoft.NET.Test.Sdk/18.13.0":"7d20ec3d66c50928280f29a51e589ee36efb88ad14e6cea820931f344516d7b8","Microsoft.NETCore.Platforms/1.1.0":"15e338d24b5c39b4099389cc612841eb51ff13c07bb4829f97d39b27420e7023","Microsoft.TestPlatform.ObjectModel/18.13.0":"cbc1d4d7defc54e492369cab5b94c562b9feb90f888e4d1459960497a23bbc15","Microsoft.TestPlatform.TestHost/18.13.0":"9e81088dcc651860281d3f013d19ba3fcb35124f1345f5b1a5f2a71294d46ace","NETStandard.Library/2.0.3":"3eb87644f79bcffb3c0331dbdac3c7837265f2cdf58a7bfd93e431776f77c9ba","System.Buffers/4.5.1":"c30b3dd2c7e2f4cee4b823d692fd42118309b42ab1f5007f923d329a5b0d6b12","System.Collections.Immutable/6.0.0":"0ca11ba45a9708811faa9f69ddecea69d9f96ff4b5613937dbf1102beb4449cb","System.Memory/4.5.4":"dec0847f33b8823e4260672d97d657411461c00ada3107ec7bbcb32a845eeb91","System.Numerics.Vectors/4.4.0":"6ae5d02b67e52ff2699c1feb11c01c526e2f60c09830432258e0809486aabb65","System.Reflection.Metadata/5.0.0":"5a8f8c8aa85c3fd750e8db851ab413c3a8696c9391170a7e4c1353ab6ca11a9f","System.Runtime.CompilerServices.Unsafe/6.0.0":"6c41b53e70e9eee298cff3a02ce5acdd15b04125589be0273f0566026720a762","System.Text.Encoding.CodePages/6.0.0":"9c673603a5d89f0a8672af2b7e04d18c6afebe8212c4d7bfefa9362b7e9ca23e","System.Threading.Tasks.Extensions/4.5.4":"a304a963cc0796c5179f9c6b7d8022bbce3b2fa7c029eb6196f631f7b462d678","xunit.abstractions/2.0.3":"d03d72fc2df8880448f7a81bddb00e1bcb5c18f323c7e7cc69b4cfa727469403","xunit.analyzers/1.18.0":"0ce81a98b9df8bd51ae480e6dc9566f4c68e15b4926e6ab997c8f634f3b7a9dd","xunit.assert/2.9.3":"bc760e75ef1b775d293a6afb89301836d3e5a87cec265e31dedd430ee61d0c20","xunit.core/2.9.3":"aa4550f09c3f2d95a6c62ae43cec22af2edbbd99f722e691ceefeca761fc6a7c","xunit.extensibility.core/2.9.3":"99ca555fe9b447b1747aff426819db6a2f60b6ee0655caa28c4b91a9ef3d0f48","xunit.extensibility.execution/2.9.3":"dabc4cb360ede1c01c98e14cc0fe587774693f40679a22fc71794acac5d8d23c","xunit.runner.visualstudio/4.0.2":"fe2a79176f8aea7f098dabf75efaf69d9ff19ecf173673fe88908de729f7846b","xunit/2.9.3":"04fae949b8e5201ecfa07fa8702baca8c0eb3198114194b3793789cc72bf23d7"}')
+          projects={
+              "src/Tl.Core":("Tl.Runtime",{"net10.0","netstandard2.1"},set()),
+              "src/Tl.Gen.CSharp":("Tl.Gen.CSharp",{"net10.0","netstandard2.0"},set()),
+              "tools/Tl.Gen.Tlb":("Tl.Gen.Tlb",{"net10.0"},{"src/Tl.Core/Tl.Core.csproj"}),
+              "tests/Tl.Systems.Tests":("Tl.Systems.Tests",{"net10.0"},{"src/Tl.Core/Tl.Core.csproj","src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj","tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj"})}
+          def graph_receipt():
+              raw={};logical={};seen=set()
+              for key,(name,tfms,refs) in projects.items():
+                  path=root/key/"obj/project.assets.json"
+                  x=json.loads(path.read_text());r=x["project"]["restore"]
+                  need(r["projectName"]==name and set(r["originalTargetFrameworks"])==tfms and set(x["targets"])==tfms,"project graph identity")
+                  need(set(r["frameworks"])==tfms,"project restore frameworks")
+                  for f,v in r["frameworks"].items():
+                      actual={str(P(k).resolve().relative_to(root)) for k in v["projectReferences"]}
+                      need(actual==refs,"project reference graph")
+                  digest=hashlib.sha256(json.dumps({k:x[k] for k in ("targets","libraries")},sort_keys=True,separators=(",",":")).encode()).hexdigest()
+                  need(digest==graph_pin[key],"target/library graph drift")
+                  logical[key]=digest;raw[key]=sha(path)
+                  for k,v in x["libraries"].items():
+                      if v["type"]!="package":continue
+                      seen.add(k)
+                      ident,version=k.lower().split("/")
+                      archive=pkg/ident/version/(ident+"."+version+".nupkg")
+                      need(k in archive_pin and sha(archive)==archive_pin[k],"package archive drift")
+                      with open(archive,"rb") as f:raw512=base64.b64encode(hashlib.file_digest(f,"sha512").digest()).decode()
+                      need((pkg/ident/version/(ident+"."+version+".nupkg.sha512")).read_text().strip()==raw512,"package raw archive hash drift")
+                      meta=json.loads((pkg/ident/version/".nupkg.metadata").read_text())
+                      need(meta["contentHash"]==v["sha512"] and meta["source"]=="https://api.nuget.org/v3/index.json","package normalized content hash/source drift")
+              need(seen==set(archive_pin),"package census")
+              return {"raw":raw,"logical":logical,"packageCount":len(seen)}
+          def compiler_receipt(dotnet,sdk):
+              native=(sdk/"Roslyn/bincore/csc").resolve()
+              managed=(sdk/"Roslyn/bincore/csc.dll").resolve()
+              expected={
+                  "obj/Release/net10.0/Tl.Core.dll",
+                  "obj/Release/net10.0/Tl.Gen.CSharp.dll",
+                  "obj/Release/netstandard2.0/Tl.Gen.CSharp.dll",
+                  "obj/Release/net10.0/Tl.Gen.Tlb.dll",
+                  "obj/Release/net10.0/Tl.Systems.Tests.dll"}
+              calls={}
+              for line in (stage/"build.log").read_text().splitlines():
+                  if "/Roslyn/bincore/csc" not in line:continue
+                  try:a=shlex.split(line.strip())
+                  except ValueError:continue
+                  if not a:continue
+                  if P(a[0]).resolve()==native:args=a[1:]
+                  elif len(a)>=3 and P(a[0]).resolve()==dotnet and a[1]=="exec" and P(a[2]).resolve()==managed:args=a[3:]
+                  else:continue
+                  outs=[q[5:].replace("\\","/") for q in args if q.startswith("/out:")]
+                  defs=[q[8:].split(";") for q in args if q.startswith("/define:")]
+                  need(len(outs)==len(defs)==1 and outs[0] in expected and outs[0] not in calls,"unexpected Csc target")
+                  need("/optimize+" in args and "RELEASE" in defs[0] and "DEBUG" not in defs[0] and "TL_CHECKED" not in defs[0],"not normal Release")
+                  need(("NET10_0" in defs[0])==("/net10.0/" in outs[0]),"compiler target framework")
+                  calls[outs[0]]=args
+              need(set(calls)==expected,"five actual Csc invocations")
+              testargs=calls["obj/Release/net10.0/Tl.Systems.Tests.dll"]
+              srcroot=root/"tests/Tl.Systems.Tests"
+              need(sum((srcroot/q).resolve()==fixture for q in testargs if q.endswith(".cs"))==1,"fixture not compiled once")
+              need("/analyzer:"+str(root/"src/Tl.Gen.CSharp/bin/Release/netstandard2.0/Tl.Gen.CSharp.dll") in testargs,"wrong source analyzer")
+              for r in ("src/Tl.Core/obj/Release/net10.0/ref/Tl.Core.dll","src/Tl.Gen.CSharp/obj/Release/net10.0/ref/Tl.Gen.CSharp.dll","tools/Tl.Gen.Tlb/obj/Release/net10.0/ref/Tl.Gen.Tlb.dll"):
+                  need("/reference:"+str(root/r) in testargs,"wrong compiler project reference")
+              need("/reference:"+str(root/"src/Tl.Core/obj/Release/net10.0/ref/Tl.Core.dll") in calls["obj/Release/net10.0/Tl.Gen.Tlb.dll"],"wrong Tlb Core reference")
+              maps=[q[len("/pathmap:"):] for q in testargs if q.startswith("/pathmap:")]
+              need(len(maps)==1,"missing CI PDB path map")
+              options=[]
+              for m in maps[0].split(","):
+                  a,sep,b=m.partition("=")
+                  need(sep and a and b,"invalid Csc path map")
+                  if str(fixture).startswith(a):options.append((len(a),b+str(fixture)[len(a):]))
+              need(options,"fixture not mapped")
+              longest=max(n for n,_ in options)
+              mapped={v for n,v in options if n==longest}
+              need(mapped=={"/_/"+rel},"unexpected exact fixture PDB mapping")
+              log=(stage/"build.log").read_text()
+              for k in ("Warning","Error"):
+                  need(re.findall(r"^\s*(\d+) "+k+r"\(s\)\s*$",log,re.M)==["0"],"build diagnostic summary")
+              return {"targets":sorted(calls),"pdbFixture":"/_/"+rel,
+                  "argvSHA256":{k:hashlib.sha256(json.dumps(v,separators=(",",":")).encode()).hexdigest() for k,v in calls.items()}}
+          def bin_receipt():
+              names={"Tl.Core":"src/Tl.Core","Tl.Gen.CSharp":"src/Tl.Gen.CSharp",
+                  "Tl.Gen.Tlb":"tools/Tl.Gen.Tlb","Tl.Systems.Tests":"tests/Tl.Systems.Tests"}
+              copied={}
+              for name,p in names.items():
+                  a=root/p/"bin/Release/net10.0"/(name+".dll")
+                  b=out/(name+".dll")
+                  need(sha(a)==sha(b),"copied assembly mismatch")
+                  copied[name]=sha(b)
+              for f in ("Tl.Systems.Tests.pdb","Tl.Systems.Tests.deps.json","Tl.Systems.Tests.runtimeconfig.json","xunit.runner.visualstudio.testadapter.dll"):
+                  need((out/f).is_file(),"missing test host artifact")
+              need(sha(out/"xunit.runner.visualstudio.testadapter.dll")=="4e41490badc869be0c10c151a1607b1f08ec90086a201b462dcfbedfeccd9f15","wrong copied adapter")
+              return {"copied":copied,"files":{str(p.relative_to(out)):sha(p) for p in sorted(out.rglob("*")) if p.is_file()}}
+          def host_receipt(dotnet_root):
+              trace=(result/"hosttrace.log").read_text()
+              chosen=set(re.findall(r"^Chose FX version \[([^\r\n]+)\]$",trace,re.M))
+              need(len(chosen)==1,"ambiguous runtime trace")
+              runtime=next(iter(chosen))
+              ver=P(runtime).name
+              need(re.fullmatch(r"10\.0\.\d+",ver) and P(runtime).resolve()==(dotnet_root/"shared/Microsoft.NETCore.App"/ver).resolve(),"wrong runtime path")
+              tpa=re.findall(r"^Adding tpa entry: (.+?), AssemblyVersion: [^\r\n]*?, FileVersion: [^\r\n]*$",trace,re.M)
+              for name in ("Tl.Core","Tl.Gen.CSharp","Tl.Gen.Tlb","Tl.Systems.Tests"):
+                  need({p for p in tpa if P(p).name==name+".dll"}=={str(out/(name+".dll"))},"wrong TPA assembly")
+              return ver
+          try:
+              need(os.environ.get("CI")=="true" and os.environ.get("GITHUB_ACTIONS")=="true","not ordinary hosted CI")
+              need(not any(k.upper().replace("_","").startswith(("COMPLUS","DOTNETTIERED","DOTNETJIT","DOTNETENABLE","DOTNETPROCESSORCOUNT","DOTNETROLLFORWARD","TLSTRESS","TL996RESTORECOST")) for k in os.environ),"unexpected runtime or seed override")
+              need(sha(stage/"judge.py")=="4375788708b31300dc91e519c71988e8e734fad50c4b9eb709c62156d36daed2","judge changed")
+              stock_source();admission(True)
+              executable=P(shutil.which("dotnet")).resolve()
+              sdkver=subprocess.check_output(["dotnet","--version"],text=True).strip()
+              need(re.fullmatch(r"10\.0\.4\d\d",sdkver) and int(sdkver.split(".")[-1])>=401,"SDK selection")
+              sdk=executable.parent/"sdk"/sdkver
+              need((sdk/"Roslyn/bincore/csc.dll").is_file(),"SDK compiler missing")
+              report["sdk"]=sdkver
+              report["sdkHashes"]={"dotnet":sha(executable),"csc.dll":sha(sdk/"Roslyn/bincore/csc.dll")}
+              if (sdk/"Roslyn/bincore/csc").is_file():report["sdkHashes"]["csc"]=sha(sdk/"Roslyn/bincore/csc")
+              for label,arg in (("sdk-info","--info"),("runtimes","--list-runtimes")):
+                  b=subprocess.check_output(["dotnet",arg],timeout=20)
+                  (stage/(label+".log")).write_bytes(b)
+                  report[label+"SHA256"]=sha(stage/(label+".log"))
+              admission(True)
+              run_phase("restore",["dotnet","restore",project,"--disable-build-servers","--disable-parallel","-m:1","-nr:false"],0,360)
+              graph=graph_receipt()
+              run_phase("build",["dotnet","build",project,"-c","Release","--no-restore","--disable-build-servers","-m:1","-nr:false","-p:TlChecked=false","-p:UseSharedCompilation=false","-v:normal"],0,480)
+              need(graph_receipt()==graph,"restore graph changed during build")
+              report["graph"]=graph
+              report["compiler"]=compiler_receipt(executable,sdk)
+              before=bin_receipt()
+              report["assemblies"]=before["copied"]
+              run_phase("test",["dotnet","test",project,"-c","Release","--no-build","--no-restore",
+                  "--filter","FullyQualifiedName=Tl.Systems.Tests.Edges.ClockHistoryPackExitTests.AViewEditAfterLeavingThePackDoesNotCountAnUncrossedLap",
+                  "--logger","trx;LogFileName=clock-stock.trx","--logger","console;verbosity=detailed","--results-directory",str(result)],
+                  1,240,{"COREHOST_TRACE":"1","COREHOST_TRACEFILE":str(result/"hosttrace.log")})
+              need(graph_receipt()==graph and bin_receipt()==before,"compiled artifacts or graph changed during test")
+              version=host_receipt(executable.parent);report["runtime"]=version
+              runtime_dir=executable.parent/"shared/Microsoft.NETCore.App"/version
+              report["runtimeHashes"]={n:sha(runtime_dir/n) for n in ("libcoreclr.so","libclrjit.so","System.Private.CoreLib.dll")}
+              need(any(l.startswith("Microsoft.NETCore.App "+version+" [") for l in (stage/"runtimes.log").read_text().splitlines()),"runtime not in actual installed inventory")
+              need(not interrupted,"interrupted before judge")
+              judge=subprocess.run([sys.executable,"-I","-B",str(stage/"judge.py"),"--trx",str(result/"clock-stock.trx"),
+                  "--exit-file",str(result/"exit.txt"),"--assembly",str(out/"Tl.Systems.Tests.dll"),
+                  "--assembly-sha256",before["copied"]["Tl.Systems.Tests"],"--runtime",version,
+                  "--fixture",str(fixture),"--pdb-fixture",report["compiler"]["pdbFixture"]],
+                  capture_output=True,text=True,timeout=30)
+              need(judge.returncode==0,"seven-case judge HOLD")
+              verdict=json.loads(judge.stdout)
+              need(verdict.get("status")=="STOCK_RED_MATCHED" and verdict.get("trxSHA256")==sha(result/"clock-stock.trx"),"judge result identity")
+              report["judge"]=verdict
+              stock_source();admission(True)
+              need(not interrupted,"interrupted before verdict")
+              report["status"]="STOCK_RED_MATCHED";publish()
+              print("STOCK_RED_MATCHED: six controls passed; one intended exit=3 poke=True assertion failed.")
+              print("Raw TRX SHA256 "+verdict["trxSHA256"])
+          except (Hold,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as e:
+              reason=str(e) if isinstance(e,Hold) else type(e).__name__
+              publish(reason)
+              print("HOLD: "+reason,file=sys.stderr)
+              sys.exit(1)
+          PY
+
+      - name: Retain sanitized evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl996-current60b-stock-seven-red
+          path: ${{ runner.temp }}/tl996-stock-red-60b75cd0/receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
