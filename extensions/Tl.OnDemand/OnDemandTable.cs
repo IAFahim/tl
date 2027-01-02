@@ -396,22 +396,19 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) DroppedStarts++;
         }
-        Step(head, ref sink, _view.RowOf<TRow>(head));
+        var slots = SlotsOf(head);
+        var before = stackalloc int[head->Count];
+        sink.Before = before;
+        if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
+        fixed (Tape* tape = &_tape)
+        {
+            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = _view.RowOf<TRow>(head) };
+            default(TRow).Kinds(ref live);
+        }
         head->Anchor = Now + 1;
         head->Written = false;
         Trim(head);
         Expect(entity, head);
-    }
-
-    void Step(Head* head, ref Sink sink, TRow* row)
-    {
-        var slots = SlotsOf(head);
-        if (_plan.Motion.Timelines != 0) KindRules.TickEntity(in _plan.Rules, slots, head->Count, ref sink, sink.Entity, 1);
-        fixed (Tape* tape = &_tape)
-        {
-            var live = new Live<TRow> { Plan = _plan, Tape = tape, Slots = slots, Count = head->Count, Side = sink, Row = row };
-            default(TRow).Kinds(ref live);
-        }
     }
 
     int DueOf(Head* head)
@@ -636,6 +633,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         public OnDemandTable<TRow> Table;
         public Head* Head;
+        public int* Before;
         public int Entity;
 
         public readonly int Length => Head->Count;
@@ -698,6 +696,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
         public readonly KindCrossing* ReserveCrossings(int row, ushort length)
         {
+            for (var i = 0; i < Length; i++) Before[i] = Table._plan.Motion.RowOf(in this[i]);
             KindStore.Reserve(ref Table._tape.Crossings, ref Table._tape.CrossingRoom, length, 0, 16);
             return Table._tape.Crossings;
         }
