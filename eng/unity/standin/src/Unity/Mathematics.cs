@@ -90,7 +90,9 @@ namespace Unity.Mathematics
         public static long select(long a, long b, bool c) => c ? b : a;
         public static ulong select(ulong a, ulong b, bool c) => c ? b : a;
         public static float select(float a, float b, bool c) => c ? b : a;
-        public static uint hash(uint4 v) => (v.x * 0xAD8E9F05u + v.y * 0x5B9D9C8Fu + v.z * 0xCA1D1A3Du + v.w * 0x9F4E1C6Bu) + 0x9C9A0E3Bu;
+        // Unity.Mathematics uint4 hash: sum the lane products modulo 2^32.
+        // Reference: Unity-Technologies/Unity.Mathematics, src/Unity.Mathematics/uint4.gen.cs (tag 1.2.5).
+        public static uint hash(uint4 v) => unchecked(v.x * 0xB492BF15u + v.y * 0xD37220E3u + v.z * 0x7AA2C2BDu + v.w * 0xE16BC89Du + 0x7AA07CD3u);
         public static float dot(float2 a, float2 b) => a.x * b.x + a.y * b.y;
         public static float dot(float3 a, float3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
         public static float dot(float4 a, float4 b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
