@@ -107,6 +107,14 @@ public sealed partial class PackStressTests
     });
 
     [Fact]
+    public void AFastStepThatFiresAPulseRunsNoIdleForItsOtherTick() => Same(new PackScript
+    {
+        Flavor = "alone", Library = 38, Rows = 3, Slots = 1, Steps = 8, Reach = 3,
+        Without = [(0, 0), (0, -1), (1, 0), (1, -1), (2, 0), (2, -1), (3, 2), (3, 1), (3, -1), (4, 1), (4, 0), (4, -1), (5, 0), (5, -1), (6, 1), (6, 0), (6, -1), (7, 1), (7, 0), (7, -1)],
+        Acts = [new(PackOp.Start) { Step = 0, Entity = 2, A = 4, B = 53917 }, new(PackOp.Speed) { Step = 6, Entity = 2, A = 4, B = 32 }],
+    });
+
+    [Fact]
     public void APausedPlaybackMovedOntoAClipThroughTheViewStopsIdle() => Same(new PackScript
     {
         Seed = 9100003, Flavor = "wild", Library = 40, Rows = 63, Steps = 4, Soil = 1,

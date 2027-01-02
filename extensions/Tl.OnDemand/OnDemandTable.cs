@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using static Tl.KindStore;
 using static Tl.PlaybackFlags;
+using static Tl.PlaybackRules;
 using static Tl.SparseRows;
 using static Tl.View;
 
@@ -224,8 +225,10 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             _plan.Motion.Settle(ref slot, Now - head->Anchor, &history);
             if (history.Empty && _side.Get(Key(entity, i)).Key == 0) slot.Flags &= ~HasSideState;
         }
-        return PlaybackRules.IsLive(in slot);
+        return IsLive(in slot);
     }
+
+    static bool Sided(in Playback slot) => (slot.Flags & HasSideState) != 0;
 
     static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(Key(entity, slot)).History;
 
@@ -239,7 +242,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         *_view.RowOf<TRow>(head) = row;
         for (var i = 0; i < head->Count; i++)
         {
-            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && PlaybackRules.Remembers(_plan.Motion.Rules + slots[i].Timeline - 1);
+            var side = Sided(in slots[i]) || KeepHandovers && slots[i].Timeline != 0 && Remembers(_plan.Motion.Rules + slots[i].Timeline - 1);
             var history = side ? HistoryOf(ref _side, entity, i) : default;
             _plan.Motion.Settle(ref slots[i], ticks, &history);
             if (side) SetHistory(entity, i, ref slots[i], in history);
@@ -390,7 +393,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         {
             var record = _requests->Item(i);
             if (record.Op == RequestOp.Start && record.Timeline == 0) continue;
-            PlaybackRules.Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
+            Apply(ref sink, _plan.Rules.Timelines, _plan.Motion.Timelines, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) DroppedStarts++;
         }
         Step(head, ref sink, _view.RowOf<TRow>(head));
@@ -417,7 +420,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            var at = PlaybackRules.SideDue(in slots[i], KeepHandovers ? _plan.Motion.Rules : null);
+            var at = SideDue(in slots[i], KeepHandovers ? _plan.Motion.Rules : null);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
         return due;
@@ -451,7 +454,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         ref var frame = ref _frames[Now % (_depth + 1)];
         var slots = SlotsOf(head);
         var sides = 0;
-        for (var i = 0; i < head->Count; i++) if ((slots[i].Flags & HasSideState) != 0) sides++;
+        for (var i = 0; i < head->Count; i++) if (Sided(in slots[i])) sides++;
         var spill = head->Spill == 0 ? 0 : head->Count * Playback.Bytes;
         var bytes = _view.Stride + spill + sides * ((sizeof(Side) + 7) & ~7);
         frame.Reserve(bytes + sizeof(Saved));
@@ -462,7 +465,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         at += spill;
         for (var i = 0; sides != 0 && i < head->Count; i++)
         {
-            if ((slots[i].Flags & HasSideState) == 0) continue;
+            if (!Sided(in slots[i])) continue;
             *(Side*)at = _side.Get(Key(entity, i));
             at += (sizeof(Side) + 7) & ~7;
         }
@@ -500,7 +503,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var head = At(entity);
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
-            if ((slots[i].Flags & HasSideState) != 0) _side.Remove(Key(entity, i));
+            if (Sided(in slots[i])) _side.Remove(Key(entity, i));
         if (head->Spill != 0) Release(slots, head->Spill);
         Copy(from, (byte*)head, _view.Stride);
         from += _view.Stride;
@@ -512,7 +515,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            if ((slots[i].Flags & HasSideState) == 0) continue;
+            if (!Sided(in slots[i])) continue;
             _side.Set(Key(entity, i), *(Side*)from);
             from += (sizeof(Side) + 7) & ~7;
         }
@@ -548,7 +551,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             var slots = SlotsOf(head);
             for (var i = 0; i < head->Count; i++)
             {
-                PlaybackRules.Rebind(ref slots[i], plan.Rules.Timelines, plan.Motion.Timelines);
+                Rebind(ref slots[i], plan.Rules.Timelines, plan.Motion.Timelines);
                 SetHistory(entity, i, ref slots[i], default);
             }
             Trim(head);
@@ -603,7 +606,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         Copy((byte*)source, (byte*)head, _view.Stride);
         if (head->Spill != 0) Spill(head, head->Spill, SlotsOf(source));
         for (var i = 0; i < head->Count; i++)
-            if ((SlotsOf(head)[i].Flags & HasSideState) != 0) _side.Set(Key(0, i), from._side.Get(Key(entity, i)));
+            if (Sided(in SlotsOf(head)[i])) _side.Set(Key(0, i), from._side.Get(Key(entity, i)));
     }
 
     void Free()
@@ -666,7 +669,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         public readonly MotionHistory HistoryOf(int slot) => OnDemandTable<TRow>.HistoryOf(ref Table._side, Entity, slot);
         public readonly void SetHistory(int slot, in MotionHistory history)
         {
-            if (!history.Empty || (this[slot].Flags & HasSideState) != 0) Table.SetHistory(Entity, slot, ref this[slot], in history);
+            if (!history.Empty || Sided(in this[slot])) Table.SetHistory(Entity, slot, ref this[slot], in history);
         }
 
         public readonly uint InstanceKeyOf(int slot) => Table._side.Get(Key(Entity, slot)).Key;
@@ -675,7 +678,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         {
             var at = Key(Entity, slot);
             if (key != 0) Table._side.GetOrAdd(at).Key = key;
-            else if ((this[slot].Flags & HasSideState) != 0) Table._side.Remove(at);
+            else if (Sided(in this[slot])) Table._side.Remove(at);
         }
 
         public readonly KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance)

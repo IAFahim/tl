@@ -28,7 +28,7 @@ One request vocabulary in Core (`RequestOp`), written by plain code (`PlaybackTa
 
 ## Speed
 
-`SetSpeed(timeline, sixteenths)` and `SetChannelSpeed(channel, sixteenths)` set how many ticks a playback crosses per step: `n / 16` ticks (16 and 0 mean 1x; 4 is 0.25x, 64 is 4x, at most 255). The step crosses `(Phase + n) >> 4` ticks and keeps `Phase = (Phase + n) & 15`, so 1.5x crosses 1, 2, 1, 2 ticks. Seek clears `Phase`. A playback that crosses no tick in a step contributes nothing that step.
+`SetSpeed(timeline, sixteenths)` and `SetChannelSpeed(channel, sixteenths)` set how many ticks a playback crosses per step: `n / 16` ticks (16 and 0 mean 1x; 4 is 0.25x, 64 is 4x, at most 255). The step crosses `(Phase + n) >> 4` ticks and keeps `Phase = (Phase + n) & 15`, so 1.5x crosses 1, 2, 1, 2 ticks. Seek clears `Phase`. A playback that crosses no tick in a step raises nothing and adds nothing that step. A value set with `While<T>`, or by a kind with `Sets = true`, still counts it: when another playback of the entity runs that kind, the clip the first one stands on takes part, so the value holds at any mix of speeds.
 
 Over any number of steps, a playback at any speed applies exactly what 1x applies over the same crossed ticks, in order: spans, pulses (`[Pulse]` on clip start, clip end and markers), `Each`-mode kinds, handover to the next timeline, loops and holds, forward and backward. Mixed speeds on one entity meet in substep 0, where game pulses (`KindPulses.To`) also land. Scenes can set speed (`"op": "SetSpeed"`, `"speed": 2`, a multiple of 1/16; `docs/json-format.md`).
 
@@ -150,7 +150,7 @@ Deferred pulses preserve their original dispatch batches, including separate cro
 
 Use route-bearing images in the same live world. Keep the owner set, component layout and route-buffer presence stable, and retain enough buffer capacity for the saved routes. Changes to the world's pick, set or route component order can invalidate a saved image, even when they happened on another owner. A request on an entity without playback isn't part of the playback image: drain it before saving or restoring a route involving that entity. Check the return value of both calls. For recorded births and deferred deletion use the [incremental rewind buffer](rewind.md).
 
-Older readers cannot read format 9. Formats 4 to 8 never saved routes. If a current route points to an actor in such an image, restore refuses it before changing playback. Recapture from a consistent live state rather than trying to recreate missing routes from the old bytes.
+Older readers cannot read format 9. Formats 4 to 8 never saved routes. If either the owner or the target of a current route appears in such an image, restore refuses it before changing playback. Before restoring an older image, drain relevant requests on owners outside its saved playback set, including disabled owners. A picked start that has not been forwarded has no route record yet. Restore does not cancel that request, so it can start a child later. If draining creates a route involving a saved player, recapture from a consistent live state instead of recreating missing routes from old bytes.
 
 With the Unity Motion adapter, a snapshot saves `LocalTransform` and `SpinOnTopOfRest` on playback entities with `Pose` when those components are present. Capture after presentation to save the position shown on screen. Restore brings back the transform and Step anchor together. The snapshot requires a matching column schema. Recapture Motion saves made before these two columns were registered.
 
@@ -205,9 +205,9 @@ For a writable Unity snapshot, call `TimelineSnapshot.Create()` or pass a defaul
 
 To import saved bytes, put them in a separate `NativeList<byte>` and assign it to a default snapshot's `Data`. Use the two-argument `Restore` to replay it with all companions. A snapshot initialized only with `Data` is an import. `Capture` returns false for that target because the list may belong to another image. Use `Create` for the next capture. Direct edits to `Data` leave existing world metadata in place. Use the ordinary restore for edited bytes and capture again from the live world before restoring with owners.
 
-For selected presentation writes, construct `TimelineCompanionOwners` once from the world's `EntityManager` and the entities you own. Pass it as the third argument to `Restore`. It copies full entity identities including versions. The owners and the successful capture must belong to the same live world. A fresh snapshotter can read that capture. The world identity stays outside the saved bytes.
+For selected presentation writes, construct `TimelineCompanionOwners` once from the world's `EntityManager` and the entities you own. Pass it as the third argument to `Restore`. It copies full entity identities including versions. The owners and the successful capture must belong to the same live world. A fresh snapshotter can read that capture. The companion ownership check uses the capture’s live world, not a value read from saved bytes. The separate format 9 route trailer also checks a process-local world sequence number; that number is not a persistent world ID.
 
-The set filters writes to registered rewind companions such as Motion's `LocalTransform` and `SpinOnTopOfRest`. An empty set leaves every companion untouched. Restore still validates every saved player and restores playback, clocks, generated kinds, authored columns and queues across the world. Replaying the simulation group also advances other players in that world.
+The set filters writes to registered rewind companions such as Motion's `LocalTransform` and `SpinOnTopOfRest`. An empty set leaves every companion untouched. Restore still validates every saved player and restores playback, clocks, generated kinds, authored columns and the queues of saved playback entities. Replaying the simulation group also advances other players in that world.
 
 ## Migration: `4.0.0-preview.3` to `5.0.0`
 

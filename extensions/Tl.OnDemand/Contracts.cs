@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using static System.ComponentModel.EditorBrowsableState;
 
 namespace Tl;
 
@@ -9,7 +10,7 @@ public sealed class OnDemandAttribute(params string[] unrelatedKinds) : Attribut
 }
 
 [Flags]
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public enum OnDemandTraits : byte
 {
     None = 0,
@@ -22,7 +23,7 @@ public enum OnDemandTraits : byte
     Sets = 64,
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public unsafe interface IOnDemandRow
 {
     int KindCount { get; }
@@ -32,7 +33,7 @@ public unsafe interface IOnDemandRow
     ulong Column<T>(out int offset) where T : unmanaged;
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public interface IOnDemandVisitor
 {
     void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
@@ -40,7 +41,7 @@ public interface IOnDemandVisitor
         where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged;
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public unsafe interface IOnDemandKind<TValue, TDelta, TSum>
     where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
 {
