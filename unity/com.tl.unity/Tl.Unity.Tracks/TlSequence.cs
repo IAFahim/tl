@@ -159,6 +159,7 @@ namespace Tl.Unity
         readonly bool previewMarkerMuted;
         readonly (TrackAsset Track, int Count)[] markerSources;
         readonly (TlMarker Marker, double Time)[] markerTimes;
+        readonly (TlTimelineSettings Marker, TlEnd End, int Channel, TimelineAsset Next)[] settingsValues;
 
         internal bool GraphChanged(TimelineAsset timeline) =>
             durationMode != timeline.durationMode || fixedDuration != timeline.fixedDuration ||
@@ -177,6 +178,11 @@ namespace Tl.Unity
             foreach (var item in markerTimes)
                 if (item.Marker == null || item.Marker.time != item.Time)
                     return true;
+            if (settingsValues != null)
+                foreach (var item in settingsValues)
+                    if (item.Marker == null || item.Marker.End != item.End ||
+                        item.Marker.Channel != item.Channel || item.Marker.Next != item.Next)
+                        return true;
             return false;
         }
 #endif
@@ -208,6 +214,7 @@ namespace Tl.Unity
             Rate = Preview ? TlPreviewHook.AuthoringRate : StoredRate(timeline);
             var sources = new List<(TrackAsset, int)>();
             var times = new List<(TlMarker, double)>();
+            List<(TlTimelineSettings, TlEnd, int, TimelineAsset)> settingsSnapshots = null;
             durationMode = timeline.durationMode;
             fixedDuration = timeline.fixedDuration;
             displayRate = timeline.editorSettings.frameRate;
@@ -278,6 +285,7 @@ namespace Tl.Unity
 #if UNITY_EDITOR
             markerSources = sources.ToArray();
             markerTimes = times.ToArray();
+            settingsValues = settingsSnapshots?.ToArray();
 #endif
             starts.Sort();
             active = new List<int>(tracks.Count);
@@ -310,6 +318,11 @@ namespace Tl.Unity
                 {
                     if (item is TlTimelineSettings settings)
                     {
+#if UNITY_EDITOR
+                        if (Preview)
+                            (settingsSnapshots ??= new List<(TlTimelineSettings, TlEnd, int, TimelineAsset)>())
+                                .Add((settings, settings.End, settings.Channel, settings.Next));
+#endif
                         if (settings.Channel != 0 || settings.End != TlEnd.Stop || settings.Next != null)
                             throw new InvalidOperationException($"Tl: End={settings.End}, Channel={settings.Channel}. Use Stop and channel 0, clear Next and set Playable Director wrap mode. Tl transitions and channels require Entities.");
                     }

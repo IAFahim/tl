@@ -987,6 +987,109 @@ namespace DirectorExample
             }
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        public void ExistingDirectorPreviewRevalidatesEditedSettingsAtSameTick(bool ordinaryTrack, bool nextReference)
+        {
+            var rate = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 60;
+                using var scene = new LiftScene();
+                var trace = new TickTrace();
+                scene.Bell.Clock = trace;
+                TrackAsset track = ordinaryTrack ? scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single() : scene.Timeline.markerTrack;
+                var settings = track.CreateMarker<TlTimelineSettings>(0);
+                settings.End = TlEnd.Stop;
+                scene.Player.extrapolationMode = DirectorWrapMode.Hold;
+                scene.Host.Bind(scene.Lift, scene.Bell);
+                Assert.IsNull(scene.Host.BindingError);
+                scene.Host.Seek(1);
+                Assert.IsNull(scene.Host.BindingError);
+                Assert.AreEqual((int)TlPreviewHook.AuthoringRate, scene.Host.Tick);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                Assert.AreEqual(100f, scene.Root.transform.localPosition.y);
+                Assert.AreSame(scene.Host, trace.Owner);
+                Assert.AreEqual(DirectorWrapMode.Hold, scene.Player.extrapolationMode);
+
+                var graph = scene.Player.playableGraph;
+                var source = graph.GetRootPlayable(0);
+                var starts = trace.Starts;
+                var releases = trace.Releases;
+                var delivered = scene.Bell.Delivered;
+                var ends = trace.Ends;
+                var resets = trace.Resets;
+                var next = nextReference ? ScriptableObject.CreateInstance<TimelineAsset>() : null;
+                try
+                {
+                    if (nextReference)
+                        settings.Next = next;
+                    else
+                        settings.Channel = 2;
+                    Assert.IsTrue(scene.Player.playableGraph.IsValid());
+                    Assert.AreEqual(source, scene.Player.playableGraph.GetRootPlayable(0));
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                        $"End=Stop, Channel={(nextReference ? 0 : 2)}.*clear Next"));
+                    scene.Host.Seek(1);
+                    Assert.IsTrue(scene.Player.playableGraph.IsValid());
+                    Assert.AreEqual(source, scene.Player.playableGraph.GetRootPlayable(0));
+                    Assert.AreEqual(-1, scene.Host.Tick);
+                    Assert.That(scene.Host.BindingError, Does.Contain($"End=Stop, Channel={(nextReference ? 0 : 2)}"));
+                    Assert.AreEqual(0, scene.Bell.Rings);
+                    Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+                    Assert.AreEqual(delivered, scene.Bell.Delivered);
+                    Assert.IsNull(trace.Owner);
+                    Assert.AreEqual(starts, trace.Starts);
+                    Assert.AreEqual(releases + 1, trace.Releases);
+                    Assert.AreEqual(ends, trace.Ends);
+                    Assert.AreEqual(resets, trace.Resets);
+                    Assert.AreEqual(DirectorWrapMode.Hold, scene.Player.extrapolationMode);
+
+                    settings.Channel = 0;
+                    settings.Next = null;
+                    var failure = scene.Host.BindingError;
+                    scene.Host.Seek(1);
+                    Assert.IsTrue(scene.Player.playableGraph.IsValid());
+                    Assert.AreEqual(source, scene.Player.playableGraph.GetRootPlayable(0));
+                    Assert.AreEqual(failure, scene.Host.BindingError);
+                    Assert.AreEqual(-1, scene.Host.Tick);
+                    Assert.AreEqual(0, scene.Bell.Rings);
+                    Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+                    Assert.AreEqual(delivered, scene.Bell.Delivered);
+                    Assert.AreEqual(starts, trace.Starts);
+                    Assert.AreEqual(releases + 1, trace.Releases);
+                    Assert.AreEqual(ends, trace.Ends);
+                    Assert.AreEqual(resets, trace.Resets);
+                    Assert.IsNull(trace.Owner);
+
+                    scene.Host.Bind(scene.Lift, scene.Bell);
+                    scene.Host.Seek(1);
+                    Assert.IsNull(scene.Host.BindingError);
+                    Assert.AreEqual((int)TlPreviewHook.AuthoringRate, scene.Host.Tick);
+                    Assert.AreEqual(10, scene.Bell.Rings);
+                    Assert.AreEqual(100f, scene.Root.transform.localPosition.y);
+                    Assert.AreSame(scene.Host, trace.Owner);
+                    Assert.AreEqual(starts + 1, trace.Starts);
+                    Assert.AreEqual(releases + 1, trace.Releases);
+                    Assert.AreEqual(ends + 61, trace.Ends);
+                    Assert.AreEqual(resets, trace.Resets);
+                    Assert.AreEqual(delivered + 10, scene.Bell.Delivered);
+                    Assert.AreEqual(0, trace.Errors);
+                }
+                finally
+                {
+                    scene.Host.Stop();
+                    settings.Next = null;
+                    if (next != null) Object.DestroyImmediate(next);
+                }
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = rate;
+            }
+        }
+
         [TestCase(TlEnd.Loop, 0)]
         [TestCase(TlEnd.Hold, 0)]
         [TestCase(TlEnd.Next, 0)]
