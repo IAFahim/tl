@@ -35,10 +35,12 @@ public sealed class PausedSettersTests
         stance.Loops = true;
         var empty = Line("empty", 40);
         empty.Loops = true;
-        TypedTimeline[] lines = [Line("blue", 8), chained, empty, Line("inside", 12, (2, 6, 1)), other, Line("red", 4), stance, Line("whole", 4, (0, 4, 1))];
+        TypedTimeline[] lines = [Line("blue", 8), chained, empty, Line("inside", 12, (2, 6, 1)), other, Line("rash", 2), Line("red", 4), Line("rush", 1), stance, Line("whole", 4, (0, 4, 1))];
         Paint(lines[0], 6, 2);
         lines[0].Loops = true;
-        Paint(lines[5], 3, 1);
+        lines[5].Next = "rush";
+        Paint(lines[6], 3, 1);
+        Paint(lines[7], 1, 1);
         var manifest = LibraryBake.Manifest([.. lines.Select(static line => line.Name!)], [], 60);
         var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
         return LibraryAssembler.Assemble([.. lines.Select(line =>
@@ -166,6 +168,11 @@ public sealed class PausedSettersTests
         game.Start("red");
         game.Play(6);
         Assert.Equal("1 1 1 2 2 2", game.Colors);
+        game.Start("rash");
+        game.Play(1);
+        game.SetSpeed("rash", 64);
+        game.Play(3);
+        Assert.Equal("2 2 2", game.Colors);
     }
 
     [Theory]

@@ -527,7 +527,7 @@ internal unsafe struct KindBlocks
             hot[count] = *s;
             at[count++] = (byte)i;
             var paced = KindRules.Paced(in *s);
-            if (paced || KindRules.Halted(s->Flags))
+            if (paced || KindRules.Halted(s->Flags) && (Still.Sec.Timelines[t].KindMask & Pack->Setters) != 0)
             {
                 if (!(rated || rests) && SharesSetter(slots, n))
                 {
@@ -552,7 +552,7 @@ internal unsafe struct KindBlocks
             return false;
         }
         for (var h = 0; h < count; h++) slots[at[h]] = hot[h];
-        if ((rated || rests) && SharesSetter(slots, n))
+        if (rests && rows.Samples != 0 || (rated || rests) && SharesSetter(slots, n))
         {
             Copy(saved, slots, n);
             return false;
