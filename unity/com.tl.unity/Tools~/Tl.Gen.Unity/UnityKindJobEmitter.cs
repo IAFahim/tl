@@ -1121,9 +1121,9 @@ namespace Tl.Gen.Unity
             W(writer, "if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;");
         }
 
-        static void EmitSpanHead(StringBuilder writer)
+        static void EmitSpanHead(StringBuilder writer, KindDecl kind)
         {
-            W(writer, "if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;");
+            if (!HoldsMixedRates(kind)) W(writer, "if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;");
             W(writer, "var __tl = Index.Timelines + (__pb->Timeline - 1);");
             W(writer, "var __backward = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;");
             W(writer, "for (var __f = Index.Score.Start[__cell]; __f < Index.Score.Start[__cell + 1]; __f++)");
@@ -1214,7 +1214,7 @@ namespace Tl.Gen.Unity
             W(writer, "{");
             EmitSlotWalk(writer, kind, "__kid", true);
             EmitStepFilter(writer, kind);
-            EmitSpanHead(writer);
+            EmitSpanHead(writer, kind);
             W(writer, "if ((__r >> 8) != 0) continue;");
             EmitSpanFrame(writer);
             W(writer, kind.ValueTypeName + " __v = default;");
@@ -1239,7 +1239,7 @@ namespace Tl.Gen.Unity
             W(writer, "if (__vh == null || (uint)(__kv->Row[__pb->Timeline - 1] + __tick) >= (uint)__kv->Rows || (*__vh >> __kv->Shift & 1) == 0) continue;");
             W(writer, "var __vr = (byte*)__vh;");
             EmitStepFilter(writer, kind);
-            W(writer, "if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;");
+            if (!HoldsMixedRates(kind)) W(writer, "if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;");
             W(writer, "var __bk = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;");
             W(writer, "if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
             W(writer, "ref readonly var __sv = ref *(" + kind.ValueTypeName + "*)(__vr + (__bk ? __kv->Back : __kv->Front));");
@@ -1672,7 +1672,7 @@ namespace Tl.Gen.Unity
             }
             if (!spanless) EmitSpans(writer, shape, assignment, assignmentIndex, kind, feeders, tail);
             if (useValues) W(writer, "}");
-            if (HoldsMixedRates(kind)) W(writer, "__has &= __moved;");
+            if (HoldsMixedRates(kind)) W(writer, SetterEnd("__cross", "Index.Score"));
             if (!spanless) W(writer, "}");
             EmitEntryWalk(writer, shape, assignment, assignmentIndex, kind, feeders, "__stride", tail, frameArchive);
             if (!kind.Each)

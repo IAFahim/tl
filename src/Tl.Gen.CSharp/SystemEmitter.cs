@@ -430,7 +430,7 @@ internal sealed partial class SystemEmitter
         W("var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);");
         W("if (__vr == null) continue;");
         EmitStepFilter(kind);
-        W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
+        if (!HoldsMixedRates(kind)) W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         W("var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;");
         W("if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
         W($"ref readonly var __sv = ref *({kind.ValueTypeName}*)(__vr + (__bk ? __kv->Back : __kv->Front));");
@@ -652,7 +652,7 @@ internal sealed partial class SystemEmitter
     void EmitPlaybackWalkClose(KindDecl kind, bool feed = false)
     {
         Close();
-        if (!feed && HoldsMixedRates(kind)) W("if (sizeof(TCrossing) > 1) __has &= __moved;");
+        if (!feed && HoldsMixedRates(kind)) W(SetterEnd("__copies", "__score", Rated));
     }
 
     void EmitStepFilter(KindDecl kind)
@@ -665,7 +665,7 @@ internal sealed partial class SystemEmitter
         W("if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;");
         if (feed) W("if (!__sample && __pb.Rate != 0) continue;");
         else EmitStepFilter(kind);
-        W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
+        if (!HoldsMixedRates(kind)) W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         EmitSlotHead();
         Open("for (; __f < __end; __f++)");
         EmitSpan(assignment, shape, kind, feeders, "Tl.KindScore.Synthetic(__pb.Flags, __tick, __def, __backward)", bound);

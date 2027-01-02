@@ -36,7 +36,7 @@ internal unsafe struct View
         var room = head->Count > Rooms ? 512 : Rooms;
         var items = stackalloc Piece[room];
         var history = new Elapsed { Plans = Kinds, Motion = Motion, Slots = SlotsOf(head), Count = head->Count, Ticks = ticks, Memos = MemoOf(entity), Keep = keep, Side = Side, Entity = entity };
-        for (var i = 0; i < history.Count; i++) history.Rated |= history.Slots[i].Rate != 0;
+        for (var i = 0; i < history.Count; i++) history.Rated |= history.Slots[i].Rate != 0 || KindRules.Halted(history.Slots[i].Flags);
         history.Open(items, room, ticks, out history.Pieces);
         var straight = new Straight { History = &history, Columns = columns, Row = row };
         default(TRow).Kinds(ref straight);

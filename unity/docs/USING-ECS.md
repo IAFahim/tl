@@ -257,7 +257,7 @@ public partial struct StartDashWhenFar : IJobEntity
 
 - `requests.Start(timeline, atTick)`, `Stop(timeline)`, `Pause(timeline)`, `Resume(timeline)`, `Seek(timeline, tick)`,
   `Reverse(timeline, on)`, `SetSpeed(timeline, sixteenths)`, the channel verbs, `StopAll()` and `Reset()`. A paused timeline holds its
-  tick; its clips do not end, but its kinds get nothing until `Resume`. `timeline` is a `TlTimeline` or a library id (`ushort`); `TlLibrary.Find(name)` gives the id of a
+  tick; its clips do not end, but its kinds get nothing until `Resume`. Only a value set with `While<T>` still counts it when another timeline sets the same value. `timeline` is a `TlTimeline` or a library id (`ushort`); `TlLibrary.Find(name)` gives the id of a
   timeline by its own name on the main thread, and `TlLibraryIndex.IdOf(name)` (the singleton, Burst-safe) or
   `requests.Start(in index, "Hurt")` does the same inside a job (it returns false when no loaded timeline has that name).
   The verbs and their argument order are the ones of tl's .NET `PlaybackTable`, which takes the entity first: the README's chapter 8.4

@@ -243,7 +243,7 @@ health 98
 
 ### Switch something on while a clip plays
 
-`While<T>` writes the value on every tick a clip gives one, and zero again when none does. It goes back exactly when the game [plays backward](rewind.md#backward-play). `Set<T>` keeps the last value and `Sum<T>` adds. They are ready-made kinds, so you only write the clip, the track and the column.
+`While<T>` writes the value on every tick a clip gives one, and zero again when none does. A [paused](playback-control.md) timeline still counts when another one sets the same value, so the value is right again when that one is over. It goes back exactly when the game [plays backward](rewind.md#backward-play). `Set<T>` keeps the last value and `Sum<T>` adds. They are ready-made kinds, so you only write the clip, the track and the column.
 
 `Combat.cs`:
 

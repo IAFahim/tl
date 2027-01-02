@@ -228,7 +228,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
             EmitSlotWalk(writer, info.Decl, "__kid", packs: false, feed: true);
             W(writer, "if (!__sample && __pb->Rate != 0) continue;");
-            EmitSpanHead(writer);
+            EmitSpanHead(writer, info.Decl);
             W(writer, "if ((__r >> 8) != __owner) continue;");
             EmitSpanFrame(writer);
             W(writer, value + " __v = default;");

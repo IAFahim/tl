@@ -88,6 +88,9 @@ public static unsafe class PlaybackRules
     internal static long CrossingTick(in Playback slot, long crossing)
         => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
 
+    internal static long CrossingTick(in Playback slot, long crossing, long until)
+        => CrossingTick(in slot, crossing) is var tick && tick <= until ? tick : CrossingTick(in slot, crossing - 1);
+
     internal static int SideDue(in Playback slot, LibraryTimeline* timelines)
     {
         if (slot.Timeline == 0) return 0;

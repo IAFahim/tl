@@ -531,6 +531,85 @@ namespace PackedRows
             return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
         }
 
+        static byte[] PausedSetterLibrary()
+        {
+            var names = new List<string> { "chained", "empty", "inside", "stance", "whole" };
+            var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
+            var lines = new[]
+            {
+                new TypedTimeline { Duration = 4, Next = "empty", Tracks = { SetterTrack(0, 4, 1) } },
+                new TypedTimeline { Duration = 40, Loops = true },
+                new TypedTimeline { Duration = 12, Tracks = { SetterTrack(2, 6, 1) } },
+                new TypedTimeline { Duration = 8, Loops = true, Tracks = { SetterTrack(0, 6, 2) } },
+                new TypedTimeline { Duration = 4, Tracks = { SetterTrack(0, 4, 1) } },
+            };
+            var parts = new List<global::Tl.LibraryPart>();
+            for (var i = 0; i < lines.Length; i++)
+            {
+                lines[i].Name = names[i];
+                var tlb = LibraryBake.BakeTyped(lines[i], manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = names[i], Tlb = tlb, Next = (ushort)global::Tl.LibraryAssembler.NextOf(tlb), Kinds = LibraryBake.KindPayload(names[i], tlb, kinds) });
+            }
+            return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
+        }
+
+        static string Shown(Game game, int steps, bool forward = true)
+        {
+            var seen = new List<int>();
+            for (var i = 0; i < steps; i++)
+            {
+                game.Step(forward);
+                for (var row = 1; row < game.Rows.Length; row++) Assert.AreEqual(game.Shown(0).Item1, game.Shown(row).Item1);
+                seen.Add(game.Shown(0).Item1);
+            }
+            return string.Join(" ", seen);
+        }
+
+        static void AskAll(Game game, TimelineRequest request)
+        {
+            for (var row = 0; row < game.Rows.Length; row++) game.Ask(row, request);
+        }
+
+        [TestCase(3, 16, "2 2 3 3 3 3 2 2 2 2 2 2 2 2")]
+        [TestCase(5, 16, "3 3 3 3 2 2 2 2")]
+        [TestCase(1, 16, "3 3 3 3 2 2 2 2")]
+        [TestCase(5, 32, "3 3 2 2 2 2")]
+        [TestCase(1, 32, "3 3 2 2 2 2")]
+        [TestCase(5, 8, "2 3 3 3 3 3 3 3 3 2 2 2")]
+        public void AnotherPlaybackComesAndGoesOverAPausedOrSlowSetter(int visitor, int speed, string expected)
+        {
+            foreach (var dense in new[] { false, true })
+                foreach (var stands in new[] { TimelineRequest.Pause(-1, 4), TimelineRequest.SetSpeed(-1, 4, 1) })
+                {
+                    using var game = new Game(PausedSetterLibrary(), 130, dense);
+                    AskAll(game, TimelineRequest.Start(-1, 4));
+                    Assert.AreEqual("2 2 2", Shown(game, 3));
+                    AskAll(game, stands);
+                    Assert.AreEqual("2 2", Shown(game, 2));
+                    AskAll(game, TimelineRequest.Start(-1, (ushort)visitor));
+                    AskAll(game, TimelineRequest.SetSpeed(-1, (ushort)visitor, (ushort)speed));
+                    Assert.AreEqual(expected, Shown(game, expected.Split(' ').Length));
+                }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void APausedSetterGoesBackExactlyAndKeepsAWrittenValue(bool dense)
+        {
+            using var game = new Game(PausedSetterLibrary(), 130, dense);
+            AskAll(game, TimelineRequest.Start(-1, 4));
+            Shown(game, 3);
+            AskAll(game, TimelineRequest.Pause(-1, 4));
+            AskAll(game, TimelineRequest.Start(-1, 3));
+            Assert.AreEqual("2 2 3 3 3 3 2 2", Shown(game, 8));
+            Assert.AreEqual("2 3 3 3 3 2 2", Shown(game, 7, false));
+            AskAll(game, TimelineRequest.Stop(-1, 3));
+            Shown(game, 3);
+            for (var row = 0; row < game.Rows.Length; row++) game.Entities.SetComponentData(game.Rows[row], new Shine { Level = 99, On = true });
+            Assert.AreEqual("99 99 99", Shown(game, 3));
+        }
+
         static void StartMixedRate(Game game)
         {
             for (var row = 0; row < game.Rows.Length; row++)

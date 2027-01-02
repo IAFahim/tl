@@ -210,7 +210,7 @@ public static unsafe class KindRules
 
     static int Direction(PlaybackFlags flags, int step) => (flags & Reverse) == 0 ? step : -step;
 
-    public const int MaxSampleSlots = PlaybackTable.MaxSlots * 16;
+    public const int MaxSampleSlots = PlaybackTable.MaxSlots * 17;
 
     [EditorBrowsable(Never)]
     public static int Depth(KindCrossing* copies, int samples)
@@ -268,7 +268,7 @@ public static unsafe class KindRules
             }
         slow:
             var paced = Paced(in *s);
-            for (var next = i + 1; !paced && next < count && Leaves(in t, s, stepDir); next++) paced = Paced(in slots[next]);
+            for (var next = 0; !paced && next < count && ((s->Flags & Paused) != 0 || Leaves(in t, s, stepDir)); next++) paced = Paced(in slots[next]) || Rests(in t, s, slots + next);
             if (paced)
             {
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
@@ -285,16 +285,45 @@ public static unsafe class KindRules
     internal static Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
     {
         ref var s = ref slots[slot];
-        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0 || (s.Flags & Paused) != 0);
         if (next == samples || copies[next].Slot != slot) return s;
         at = next;
         while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
+        if (copies[at].Timeline == 0 && s.Timeline != 0)
+        {
+            at = samples + slot;
+            return s;
+        }
         still = copies[at].Substep != step;
         return copies[at].AsPlayback();
     }
 
+    [EditorBrowsable(Never)]
+    public static bool Left(KindCrossing* copies, int samples, int step, LibraryKindTimeline* timelines, int count, int kind)
+    {
+        for (var i = 0; i < samples; i++)
+        {
+            ref readonly var to = ref copies[i];
+            if (to.Substep != step) continue;
+            int from = to.Timeline == 0 ? to.Tick : i != 0 && copies[i - 1].Slot == to.Slot ? copies[i - 1].Timeline : 0;
+            if (from != to.Timeline && (uint)(from - 1) < (uint)count && (timelines[from - 1].KindMask >> kind & 1) != 0) return true;
+        }
+        return false;
+    }
+
     [MethodImpl(Inline)]
-    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && s.Rate > (s.Phase & 15);
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 ? !still : still && s.Rate > (s.Phase & 15);
+
+    static bool Rests(in KindTables t, Playback* s, Playback* beside)
+    {
+        if (s == beside || beside->Timeline == 0 || !Halted(s->Flags) && !Halted(beside->Flags) || t.KindCount == 0) return false;
+        var shared = t.Sec.Timelines[s->Timeline - 1].KindMask & t.Sec.Timelines[beside->Timeline - 1].KindMask;
+        while (shared != 0 && (t.Sec.Kinds[Tz(shared)].Flags & LibraryKind.Sets) == 0) shared &= shared - 1;
+        return shared != 0;
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool Halted(PlaybackFlags flags) => (flags & (Paused | StartPending | Ended | Stopping)) == Paused;
 
     static bool Leaves(in KindTables t, Playback* s, int stepDir)
         => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
@@ -316,9 +345,11 @@ public static unsafe class KindRules
             used[i] = 0;
             starts[i] = capacity;
             var rated = s->Timeline != 0 && Paced(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
-            limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : Leaves(in t, s, stepDir) ? Last : Plain;
-            capacity += (ushort)(rated ? limits[i] : Plain - limits[i]);
+            var leaves = Leaves(in t, s, stepDir);
+            limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : leaves ? Last : Plain;
+            capacity += (ushort)(rated ? limits[i] + (leaves ? 1 : 0) : Plain - limits[i]);
             if (rated) (depth, paced) = (Math.Max(depth, limits[i]), true);
+            for (var next = 0; !paced && limits[i] == Last && next < count; next++) paced = Rests(in t, s, slots + next);
         }
         var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
         for (byte j = 0; j < depth; j++)
@@ -326,18 +357,20 @@ public static unsafe class KindRules
             {
                 var s = slots + i;
                 if (s->Timeline == 0) continue;
-                var limit = limits[i];
+                var (limit, was) = (limits[i], s->Timeline);
                 if (limit >= Last)
                 {
                     if (j != 0) continue;
                     live |= TickSlot(in t, ref rows, row, i, s, stepDir);
-                    if (limit == Last && paced && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
+                    if (limit == Last && paced && (s->Timeline != was || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s->Timeline == was ? *s : default, i, 0, was);
                     continue;
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
+                var leaves = j == 0 && Leaves(in t, s, stepDir);
                 var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[starts[i] + used[i]++] = CrossingOf(s, i, j);
+                if (leaves && s->Timeline != 0 && s->Timeline != was) copies[starts[i] + used[i]++] = CrossingOf(default, i, 0, was);
+                copies[starts[i] + used[i]++] = CrossingOf(*s, i, j, was);
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -349,7 +382,7 @@ public static unsafe class KindRules
         return live || samples != 0;
     }
 
-    static KindCrossing CrossingOf(Playback* s, int slot, byte substep) => new() { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)slot, Substep = substep };
+    static KindCrossing CrossingOf(Playback s, int slot, byte substep, ushort was) => new() { Timeline = s.Timeline, Tick = s.Timeline == 0 ? was : s.Tick, Flags = s.Flags, Slot = (byte)slot, Substep = substep };
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
         => TickSlot(in t, ref rows, row, i, s, stepDir, 0);
@@ -564,7 +597,7 @@ public struct KindCrossing
     public PlaybackFlags Flags;
     public byte Slot, Substep;
 
-    public Playback AsPlayback() => new() { Timeline = Timeline, Tick = Tick, Flags = Flags };
+    public Playback AsPlayback() => Timeline == 0 ? default : new() { Timeline = Timeline, Tick = Tick, Flags = Flags };
 }
 
 internal unsafe struct KindCrossingRow

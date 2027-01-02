@@ -49,21 +49,21 @@ internal unsafe struct Elapsed
         => ++p != pieces.End ? p : pieces.First + pieces.Room >= pieces.Count ? null : Turn(pieces.First + pieces.Room, ref pieces);
 
     [MethodImpl(AggressiveInlining)]
-    public readonly long LastIn(KindPlan* plan, ref Pieces pieces)
+    public readonly long LastIn(KindPlan* plan, ref Pieces pieces, bool all = false)
     {
         long best = 0;
         for (var p = Begin(ref pieces); p != null; p = Next(p, ref pieces))
         {
             if (!plan->Has(p->Row)) continue;
             var duration = Motion.FactsOf(p->Row).Duration;
-            var quiet = plan->QuietAt(p->Row, p->To);
+            var quiet = all ? p->To + 1 : plan->QuietAt(p->Row, p->To);
             var back = p->To - quiet;
             if (quiet < 0)
             {
                 if (p->Laps == 0 || (quiet = plan->QuietAt(p->Row, duration - 1)) < 0) continue;
                 back = p->To + duration - quiet;
             }
-            best = Math.Max(best, CrossingTick(in Slots[p->Slot], p->Crossed - back));
+            best = Math.Max(best, CrossingTick(in Slots[p->Slot], p->Crossed - back, Ticks));
         }
         return best;
     }
@@ -96,7 +96,7 @@ internal unsafe struct Elapsed
     {
         (place, still) = (default, true);
         ref readonly var s = ref Slots[slot];
-        if (!Runs(in s)) return false;
+        if (!Runs(in s)) return holds != null && Halted(s.Flags) && Stands(slot, true, out place);
         long crossing = CrossingsIn(in s, tick - 1) + 1 + step, until = CrossingsIn(in s, tick);
         still = crossing > until;
         if (!still) return Motion.Locate(in s, crossing, out place);
@@ -104,11 +104,7 @@ internal unsafe struct Elapsed
     }
 
     public readonly bool Ends(int slot, long tick, long step, KindPlan* plan)
-    {
-        ref readonly var s = ref Slots[slot];
-        return Motion.Locate(in s, CrossingsIn(in s, tick - 1) + step, out var place)
-            && plan->Has(place.Row);
-    }
+        => Motion.Locate(in Slots[slot], CrossingsIn(in Slots[slot], tick - 1) + step, out var place) && plan->Has(place.Row);
 
     readonly bool Stands(int slot, bool sets, out Piece place)
     {
@@ -201,8 +197,9 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     public long Last()
     {
         var last = In->LastIn(Plan, ref In->Pieces);
+        if (Holds && In->LastIn(Plan, ref In->Pieces, true) is var at && at > last && Fold(at, out _)) last = at;
         _stands = Holds;
-        for (var tick = last + 1; _stands && tick <= In->Ticks; tick++)
+        for (var tick = last + 1; _stands && tick <= Math.Min(In->Ticks, last + 16); tick++)
             if (Fold(tick, out _)) last = tick;
         return last;
     }
@@ -250,7 +247,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
             {
                 if (!holds && In->Slots[i].Rate != 0 != (pass == 0)) continue;
                 var on = In->At(i, tick, step, holds ? Plan : null, out var place, out var still);
-                moved |= !still && (on ? Plan->Has(place.Row) : In->Ends(i, tick, step, Plan));
+                moved |= !still && (on && Plan->Has(place.Row) || In->Ends(i, tick, step, Plan));
                 if (on) Take(in place, true, ref total, ref has);
             }
         _stands = has;
