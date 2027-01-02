@@ -1672,7 +1672,7 @@ namespace Tl.Gen.Unity
             }
             if (!spanless) EmitSpans(writer, shape, assignment, assignmentIndex, kind, feeders, tail);
             if (useValues) W(writer, "}");
-            if (HoldsMixedRates(kind)) W(writer, SetterEnd("__cross", "Index.Timelines", "Index.Score"));
+            if (HoldsMixedRates(kind)) W(writer, SetterEnd("__cross", "Index.Score"));
             if (!spanless) W(writer, "}");
             EmitEntryWalk(writer, shape, assignment, assignmentIndex, kind, feeders, "__stride", tail, frameArchive);
             if (!kind.Each)

@@ -462,7 +462,7 @@ internal unsafe struct KindBlocks
         for (var i = 0; Pack->Setters != 0 && i < count; i++)
         {
             ref var s = ref slots[i];
-            var rests = KindRules.Rests(s.Flags);
+            var rests = KindRules.Halted(s.Flags);
             if (s.Timeline == 0 || (s.Flags & (Paused | Ended)) != 0 && !rests) continue;
             var kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask & Pack->Setters;
             twice |= once & kinds;
@@ -527,7 +527,7 @@ internal unsafe struct KindBlocks
             hot[count] = *s;
             at[count++] = (byte)i;
             var paced = KindRules.Paced(in *s);
-            if (paced || KindRules.Rests(s->Flags))
+            if (paced || KindRules.Halted(s->Flags))
             {
                 if (!(rated || rests) && SharesSetter(slots, n))
                 {

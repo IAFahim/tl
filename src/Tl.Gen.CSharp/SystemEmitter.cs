@@ -652,7 +652,7 @@ internal sealed partial class SystemEmitter
     void EmitPlaybackWalkClose(KindDecl kind, bool feed = false)
     {
         Close();
-        if (!feed && HoldsMixedRates(kind)) W(SetterEnd("__copies", "__view.Timelines", "__score", Rated));
+        if (!feed && HoldsMixedRates(kind)) W(SetterEnd("__copies", "__score", Rated));
     }
 
     void EmitStepFilter(KindDecl kind)

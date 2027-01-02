@@ -214,7 +214,8 @@ public sealed class PausedSettersTests
         game.Write(99);
         Assert.Equal("99 99 99", game.Play(3));
         game.Start("other");
-        Assert.Equal("99 99 99 99 99", game.Play(5));
+        game.Start("red");
+        Assert.Equal("99 99 99 99 99 99", game.Play(6));
     }
 
     [Theory]
