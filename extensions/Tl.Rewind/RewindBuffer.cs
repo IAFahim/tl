@@ -32,6 +32,7 @@ public sealed unsafe class RewindBuffer : IDisposable
         _players = players ?? throw new ArgumentNullException(nameof(players));
         if (rewindTicks < 1) throw new ArgumentOutOfRangeException(nameof(rewindTicks), "Keep at least one tick.");
         if (maxBytes < 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+        _ = players.Alive;
         if (players.Stirred != null) throw new InvalidOperationException("This PlaybackTable already has a rewind buffer.");
         players.Stirred = KindStore.Zeroed<ulong>(players.PlayingWords);
         _handovers = players.KeepHandovers;

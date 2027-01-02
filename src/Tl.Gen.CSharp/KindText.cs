@@ -41,16 +41,21 @@ internal static class KindText
     internal static string SetterAny(string rated = "")
         => $"var __any = __smp != 0; for (var __i = 0; {rated}!__any && __i < __cnt; __i++) __any = __run[__i].Rate == 0;";
 
+    // At tick zero, a built score has a cell exactly when its timeline mask includes the kind.
+    // Keep the reverse scan of a removed slot out of the live sample path.
     internal static string SetterState(string slot, string copies, string score, string rated = "")
         => $"var {slot} = __run[__i]; var __q = __smp + __i; var __still = {rated}({slot}.Rate != 0 || __sj != 0);\n"
             + $"if ({rated}__p < __smp && {copies}[__p].Slot == __i)\n{{\n__q = __p;\n"
             + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
             + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
             + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || {slot}.Rate > ({slot}.Phase & 15)));\n"
-            + $"if ({rated}!__moved && !__still && !__out)\n{{\n"
-            + $"if ({slot}.Timeline != 0) __moved = (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;\n"
-            + $"else if (__q < __smp)\n{{\nvar __origin = {copies}[__q].Tick; __moved = __origin != 0 && {score}.CellOf(__origin, 0, __kid) >= 0;\n"
-            + $"for (var __prior = __q - 1; !__moved && __prior >= 0 && {copies}[__prior].Slot == __i; __prior--) __moved = {score}.CellOf({copies}[__prior].Timeline, 0, __kid) >= 0;\n}}\n}}";
+            + $"if ({rated}!__moved && !__still && !__out) __moved = {slot}.Timeline == 0\n"
+            + $"? __q < __smp && __Departed({copies}, __q, __i, {score}.Masks, {score}.TimelineCount, __kid)\n"
+            + $": (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {slot}.Timeline <= {score}.TimelineCount && ({score}.Masks[{slot}.Timeline - 1].KindMask >> __kid & 1) != 0;\n"
+            + "static bool __Departed(global::Tl.KindCrossing* samples, int at, int slot, global::Tl.LibraryKindTimeline* masks, int count, int kind)\n{\n"
+            + "var id = samples[at].Tick;\nwhile (true)\n{\n"
+            + "if (id != 0 && id <= count && (masks[id - 1].KindMask >> kind & 1) != 0) return true;\n"
+            + "if (--at < 0 || samples[at].Slot != slot) return false;\nid = samples[at].Timeline;\n}\n}";
 
     internal static string SetterFilter(string slot, string rated = "")
         => $"__listed |= __sj == __sk - 1; if (__out) continue; if ({rated}!__still) __moved = true; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
