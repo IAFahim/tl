@@ -60,6 +60,15 @@ public sealed class StandaloneKindTests
     }
 
     [Fact]
+    public void AKindCalledOnlyByAnUnplayedSettingsTypeGetsNoProof()
+    {
+        static void Heal(Stage stage) => stage.Play(new RelayClip(), new SummonClip { Heals = 5 });
+        Assert.Contains("the sample never plays Healing, so nothing was proven", Check(typeof(Healing), Heal));
+        Assert.Empty(Check(typeof(Summoning), Heal));
+        Assert.Empty(Check(typeof(Healing), Relays));
+    }
+
+    [Fact]
     public void AKindThatThePlayedClipFeedsHasAProof() => Assert.Empty(Check(typeof(Summoning), static stage => stage.Play(new SummonClip { Heals = 5 })));
 
     [Fact]
@@ -366,9 +375,16 @@ public struct HealingOnlyAnArgument : IHeal
 }
 
 [TlClip("Sample/Relay")]
-public struct RelayClip
+public struct RelayClip : IBlend<SummonClip>
 {
     public int Heals;
+    public void Blend(in SummonClip a, in SummonClip b, float factor, out SummonClip result) => result = a;
+}
+
+public struct RelaySummonTrack : ITrack<RelayClip, SummonClip>
+{
+    [Feeds(typeof(Summoning))]
+    public static Summoned Heal(in Frame<RelayClip, SummonClip> frame) => new() { Health = frame.Direction * frame.Clip.Heals };
 }
 
 public struct RelayTrack : ITlTrack<RelayClip>

@@ -64,6 +64,9 @@ namespace Tl.Testing
 
         internal bool Plays(Type clip) => Types.Contains(clip);
 
+        internal bool HasClip(Type type) => Tracks.Any(t => t.Clips.Any(c => c.Type == type && c.Start < c.End))
+            || Markers.Any(m => m.Type == type);
+
         internal void Repeat(int copies)
         {
             var once = Tracks.ToArray();
