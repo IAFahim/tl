@@ -182,10 +182,8 @@ The buffer brings back every value it keeps. Backward play brings back what your
 This is for `While<T>` and for kinds with `Sets = true`. In these cases going back shows another value than going forward did:
 
 - **The first lap of a loop, when the game doesn't remember handovers.** Going backward at tick zero then shows the loop's last tick even when the loop has just started. With a [rewind buffer or `KeepHandovers`](#going-back-through-a-handover) it is exact: the value there is the default.
-- **Two playbacks of one entity that don't play the same number of ticks in each step,** such as 0.5x next to 1x, or 1x next to 2x. The value shows only the playbacks that took part in the last tick of the step. So when both set the same value, it can change while both clips are on, forward too, and going back it changes on other steps. It is exact when both have the same whole-number speed, such as 1x, or the same speed and started on the same step. One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
+- **A playback that has ended and been removed.** One playback alone goes back exactly at any speed that stays the same, until it has ended and is removed.
 - **A method that reads other values of the entity.** The result is exact when those values change earlier in the same step, for example through a kind with a lower `Order`. A value that changes later in the step isn't undone yet when the method reads it.
-
-The mixed-speed behavior is tracked in [issue 908](https://github.com/IAFahim/tl/issues/908).
 
 ### Going back through a handover
 

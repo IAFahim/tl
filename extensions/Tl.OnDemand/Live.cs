@@ -1,5 +1,6 @@
 using static Tl.OnDemandTraits;
 using static Tl.PlaybackFlags;
+using static Tl.KindRules;
 
 namespace Tl;
 
@@ -55,34 +56,12 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
     public void Combine()
     {
         var samples = (int)In.Tape->Samples;
-        var depth = KindRules.Depth(In.Tape->Crossings, samples);
+        var depth = Depth(In.Tape->Crossings, samples);
         var listed = false;
         for (var step = 0; step < depth; step++)
         {
             (_total, _has) = (default, false);
-            for (var q = 0; q < samples + In.Count; q++)
-            {
-                var sampled = q < samples;
-                var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
-                if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var seen = KindRules.SetterDirection(s, Mine->Sets);
-                var before = Mine->Sets && KindRules.SetterBoundary(in seen, In.Plan.Motion.Rules);
-                if (before && !KindRules.SetPredecessor(ref seen, in In.Plan.Rules, In.Tape->Crossings, samples, q, In.Side, In.Side.Entity)) continue;
-                var row = before ? seen.Timeline - 1 : In.Plan.Motion.RowOf(in seen);
-                if (!Mine->Has(row)) continue;
-                ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];
-                if (run.Spans == 0) continue;
-                if (!sampled) listed = true;
-                if ((sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) || (s.Flags & Paused) != 0) continue;
-                if (!before && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
-                {
-                    for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
-                    continue;
-                }
-                if (before) s = seen;
-                for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
-                    if (Span(in s, k, out var value)) Take(in value);
-            }
+            Spans(samples, step, step == depth - 1, ref listed);
             for (var i = 0; i < In.Tape->Count; i++)
             {
                 if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) != step || !Pulse(in In.Tape->Entries[i], out var value)) continue;
@@ -92,6 +71,41 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             if (_has) Code.Apply(in _total, In.Row);
         }
         if (!listed && (Code.Traits & Idle) != 0) Code.Idle(In.Row);
+    }
+
+    void Spans(int samples, int step, bool last, ref bool listed)
+    {
+        var copies = In.Tape->Crossings;
+        bool holds = Mine->Sets && (Code.Traits & Each) == 0, moved = false;
+        for (int n = holds ? samples : 0, p = samples - n; n < samples + In.Count; n++)
+        {
+            var q = n;
+            var still = n < samples && copies[n].Substep != step;
+            var s = n < samples ? copies[n].AsPlayback() : StateAt(In.Slots, n - samples, copies, samples, step, ref p, out q, out still);
+            var hidden = !holds && still || Hides(in s, still);
+            moved |= !still && !hidden && (s.Timeline == 0 ? q < samples : (q < samples || KindScore.Listed(s.Flags)) && Mine->Has(In.Plan.Motion.RowOf(in s)));
+            if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
+            if (still) s.Flags &= ~Began;
+            var seen = SetterDirection(s, Mine->Sets);
+            var before = Mine->Sets && SetterBoundary(in seen, In.Plan.Motion.Rules);
+            if (before && !SetPredecessor(ref seen, in In.Plan.Rules, copies, samples, q, In.Side, In.Side.Entity)) continue;
+            var row = before ? seen.Timeline - 1 : In.Plan.Motion.RowOf(in seen);
+            if (!Mine->Has(row)) continue;
+            ref readonly var run = ref Mine->Lasts[Mine->Find(row, before ? seen.Tick : In.Plan.Motion.PlaceOf(in seen))];
+            if (run.Spans == 0) continue;
+            listed |= last && n >= samples;
+            if (hidden) continue;
+            moved |= !still;
+            if (!before && ((s.Flags & Began) == 0 || Mine->Sets && (s.Flags & Reverse) != 0))
+            {
+                for (var k = 0; k < run.Spans; k++) Take(in ((TValue*)Mine->Values)[run.Values + k]);
+                continue;
+            }
+            if (before) s = seen;
+            for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
+                if (Span(in s, k, out var value)) Take(in value);
+        }
+        _has &= moved || !holds;
     }
 
     void Take(in TValue value)

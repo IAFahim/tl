@@ -1081,22 +1081,39 @@ namespace Tl.Gen.Unity
 
         static void EmitSlotTick(StringBuilder writer, KindDecl kind, bool packs)
         {
-            W(writer, "ushort __tick = __i >= __cnt ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);");
+            W(writer, "ushort __tick = __sample ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);");
             if (!kind.Sets) return;
             W(writer, "__play.Tick = __tick;");
             W(writer, StepBack("Index.Timelines", "Index.TimelineCount", "Forward", "__cross",
-                "Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __sample ? __cross[__q].Slot : __i, __play.Timeline, __laps)", "__play"));
+                "Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __i, __play.Timeline, __laps)", "__play"));
             W(writer, "__tick = __play.Tick;");
         }
 
-        static void EmitSlotWalk(StringBuilder writer, KindDecl kind, string kindIdVar, bool packs)
+        static void EmitSlots(StringBuilder writer, KindDecl kind, string when, bool feed = false)
+        {
+            if (!feed && HoldsMixedRates(kind))
+            {
+                W(writer, SetterAny());
+                W(writer, "for (int __i = 0, __p = 0; " + when + "__i < __cnt; __i++)");
+                W(writer, "{");
+                W(writer, SetterState("__play", "__cross", "Index.Score"));
+                W(writer, "var __pb = &__play; var __sample = __q < __smp;");
+            }
+            else
+            {
+                W(writer, "for (var __q = 0; " + when + "__q < __cnt + " + (feed ? "__smp" : "__smp && (__q < __smp || __sj == 0)") + "; __q++)");
+                W(writer, "{");
+                W(writer, "var __sample = __q < __smp;");
+                if (!feed) W(writer, "if (__sample && __cross[__q].Substep != __sj) continue;");
+                W(writer, "var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
+            }
+            W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
+        }
+
+        static void EmitSlotWalk(StringBuilder writer, KindDecl kind, string kindIdVar, bool packs, bool feed = false)
         {
             W(writer, "var __spans = (Index.SpanKinds >> " + kindIdVar + " & 1) != 0;");
-            W(writer, "for (var __q = 0; __spans && __q < __cnt + __smp; __q++)");
-            W(writer, "{");
-            W(writer, "var __i = __q < __smp ? __cnt + __q : __q - __smp;");
-            W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
-            W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
+            EmitSlots(writer, kind, "__spans && ", feed);
             var side = kind.Sets ? " && (__pb->Flags & global::Tl.PlaybackFlags.HasSideState) == 0" : "";
             W(writer, "if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> " + kindIdVar + " & 1) == 0" + side + ") continue;");
             EmitSlotTick(writer, kind, packs);
@@ -1189,19 +1206,39 @@ namespace Tl.Gen.Unity
         static void EmitPulseValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
             => W(writer, Values(assignment, Checked(info.Decl), "KindPulses_" + ordinal, false, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
+        static void EmitStepFilter(StringBuilder writer, KindDecl kind)
+            => W(writer, HoldsMixedRates(kind) ? SetterFilter("__play") : "if (!__sample) { __listed = true; if (__pb->Rate != 0) continue; }");
+
+        static void EmitSpans(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string tail)
+        {
+            W(writer, "{");
+            EmitSlotWalk(writer, kind, "__kid", true);
+            EmitStepFilter(writer, kind);
+            EmitSpanHead(writer);
+            W(writer, "if ((__r >> 8) != 0) continue;");
+            EmitSpanFrame(writer);
+            W(writer, kind.ValueTypeName + " __v = default;");
+            W(writer, "var __ok = false;");
+            EmitCases(writer, shape, assignment, assignmentIndex, feeders, "__r & 0xff", true);
+            if (kind.Each) W(writer, kind.TypeName + ".Apply(in __v" + tail + ");");
+            else
+            {
+                W(writer, "if (__has) " + kind.TypeName + ".Combine(ref __total, in __v);");
+                W(writer, "else { __total = __v; __has = true; }");
+            }
+            W(writer, "}");
+            W(writer, "}");
+            W(writer, "}");
+        }
+
         static void EmitValueWalk(StringBuilder writer, KindDecl kind, bool packs)
         {
-            W(writer, "for (var __q = 0; __q < __cnt + __smp; __q++)");
-            W(writer, "{");
-            W(writer, "var __i = __q < __smp ? __cnt + __q : __q - __smp;");
-            W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
-            W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
+            EmitSlots(writer, kind, "");
             EmitSlotTick(writer, kind, packs);
             W(writer, "var __vh = __kv->HeadOf(__pb->Timeline, __tick);");
             W(writer, "if (__vh == null || (uint)(__kv->Row[__pb->Timeline - 1] + __tick) >= (uint)__kv->Rows || (*__vh >> __kv->Shift & 1) == 0) continue;");
             W(writer, "var __vr = (byte*)__vh;");
-            W(writer, "if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }");
-            W(writer, "else if (__cross[__q].Substep != __sj) continue;");
+            EmitStepFilter(writer, kind);
             W(writer, "if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;");
             W(writer, "var __bk = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;");
             W(writer, "if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
@@ -1622,6 +1659,7 @@ namespace Tl.Gen.Unity
                 W(writer, "var __sj = __batch.Substep;");
                 W(writer, "if (__sj >= 0)");
                 W(writer, "{");
+                if (HoldsMixedRates(kind)) W(writer, "var __moved = false;");
             }
             if (useValues)
             {
@@ -1632,30 +1670,10 @@ namespace Tl.Gen.Unity
                 W(writer, "else");
                 W(writer, "{");
             }
-            if (!spanless)
-            {
-                EmitSlotWalk(writer, kind, "__kid", true);
-                W(writer, "if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }");
-                W(writer, "else if (__cross[__q].Substep != __sj) continue;");
-                EmitSpanHead(writer);
-                W(writer, "if ((__r >> 8) != 0) continue;");
-                EmitSpanFrame(writer);
-                W(writer, value + " __v = default;");
-                W(writer, "var __ok = false;");
-                EmitCases(writer, shape, assignment, assignmentIndex, feeders, "__r & 0xff", true);
-                if (kind.Each) W(writer, kind.TypeName + ".Apply(in __v" + tail + ");");
-                else
-                {
-                    W(writer, "if (__has) " + kind.TypeName + ".Combine(ref __total, in __v);");
-                    W(writer, "else { __total = __v; __has = true; }");
-                }
-                W(writer, "}");
-                W(writer, "}");
-            }
-            if (useValues)
-                W(writer, "}");
-            if (!spanless)
-                W(writer, "}");
+            if (!spanless) EmitSpans(writer, shape, assignment, assignmentIndex, kind, feeders, tail);
+            if (useValues) W(writer, "}");
+            if (HoldsMixedRates(kind)) W(writer, "__has &= __moved;");
+            if (!spanless) W(writer, "}");
             EmitEntryWalk(writer, shape, assignment, assignmentIndex, kind, feeders, "__stride", tail, frameArchive);
             if (!kind.Each)
                 W(writer, "if (__has) " + kind.TypeName + ".Apply(in __total" + tail + ");");
