@@ -89,8 +89,7 @@ namespace Tl.Testing
 
         public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && GoesBack.Runs(clip, stage, used, systems);
 
-        public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
-            || stage.Markers.Any(marker => marker.Type == type);
+        public bool PlaysClip(Type type) => stage.HasClip(type);
 
         public void Step(bool isForward = true)
         {

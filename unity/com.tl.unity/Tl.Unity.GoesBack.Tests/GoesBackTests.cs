@@ -350,6 +350,20 @@ namespace GoesBackTests
             StringAssert.Contains($"the sample never plays {kind.Name}, so nothing was proven", string.Join("\n", found));
         }
 
+        [Test]
+        public void AKindFedOnlyByAnUnplayedSettingsTypeGetsNoProof()
+        {
+            static void Heal(Stage stage)
+            {
+                stage.Entities.AddBuffer<Follower>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<Follower>().Keep<Wolf>());
+                stage.Play(new WardClip(), new SummonClip { Heals = 5 });
+            }
+            var found = GoesBack.Check(Heal, new GoesBackAttribute(typeof(Shielding), typeof(Health)));
+            StringAssert.Contains("the sample never plays Shielding, so nothing was proven", string.Join("\n", found));
+            Assert.IsEmpty(GoesBack.Check(Heal, new GoesBackAttribute(typeof(SummonClip), typeof(Health))));
+        }
+
         [TestCase(nameof(Glows))]
         [TestCase(nameof(WardsThroughAKindOfAnotherAssembly))]
         public void AKindThatThePlayedClipFeedsHasAProof(string name)

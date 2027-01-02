@@ -84,7 +84,7 @@ namespace Tl.Testing
             var seen = new HashSet<string>();
             var next = new Stack<MethodBase>();
             var isFound = false;
-            foreach (var track in used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.Plays(one.GenericTypeArguments[^1]))))
+            foreach (var track in used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.HasClip(one.GenericTypeArguments[^1]))))
                 Add(Methods(track).Where(method => method.Name is "ExecuteActive" or "OnClipStart" or "OnClipEnd" || Fed(method).Any()));
             Add(systems.Where(IsNear).SelectMany(Methods));
             while (!isFound && next.Count > 0)
