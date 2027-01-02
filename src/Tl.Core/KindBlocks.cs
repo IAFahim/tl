@@ -462,11 +462,12 @@ internal unsafe struct KindBlocks
         for (var i = 0; Pack->Setters != 0 && i < count; i++)
         {
             ref var s = ref slots[i];
-            if (s.Timeline == 0 || (s.Flags & (Paused | Ended)) != 0) continue;
+            var rests = KindRules.Rests(s.Flags);
+            if (s.Timeline == 0 || (s.Flags & (Paused | Ended)) != 0 && !rests) continue;
             var kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask & Pack->Setters;
             twice |= once & kinds;
             once |= kinds;
-            if (KindRules.Paced(in s)) paced |= kinds;
+            if (rests || KindRules.Paced(in s)) paced |= kinds;
         }
         return (paced & twice) != 0;
     }
@@ -500,7 +501,7 @@ internal unsafe struct KindBlocks
         var cells = stackalloc int[n];
         int count = 0, due = Never;
         var lazy = packed && !Settled && (Sides[w].Fixed & bit) == 0;
-        bool rated = false, edge = false, live = false, back = step < 0;
+        bool rated = false, rests = false, edge = false, live = false, back = step < 0;
         for (var i = 0; i < n; i++)
         {
             var s = slots + i;
@@ -525,14 +526,16 @@ internal unsafe struct KindBlocks
             }
             hot[count] = *s;
             at[count++] = (byte)i;
-            if (KindRules.Paced(in *s))
+            var paced = KindRules.Paced(in *s);
+            if (paced || KindRules.Rests(s->Flags))
             {
-                if (!rated && SharesSetter(slots, n))
+                if (!(rated || rests) && SharesSetter(slots, n))
                 {
                     Copy(saved, slots, i + 1);
                     return false;
                 }
-                rated = true;
+                rated |= paced;
+                rests |= !paced;
             }
             if ((s->Flags & HasSideState) == 0 && Tls[t].Next == 0 && !Counts(s)) continue;
             edge |= s->Tick + 1 >= Tls[t].Duration || s->Tick == 0;
@@ -549,7 +552,7 @@ internal unsafe struct KindBlocks
             return false;
         }
         for (var h = 0; h < count; h++) slots[at[h]] = hot[h];
-        if (rated && SharesSetter(slots, n))
+        if ((rated || rests) && SharesSetter(slots, n))
         {
             Copy(saved, slots, n);
             return false;

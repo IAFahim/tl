@@ -268,7 +268,7 @@ public static unsafe class KindRules
             }
         slow:
             var paced = Paced(in *s);
-            for (var next = i + 1; !paced && next < count && Leaves(in t, s, stepDir); next++) paced = Paced(in slots[next]);
+            for (var next = 0; !paced && next < count && ((s->Flags & Paused) != 0 || Leaves(in t, s, stepDir)); next++) paced = Paced(in slots[next]) || Rests(in t, s, slots + next);
             if (paced)
             {
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
@@ -285,7 +285,7 @@ public static unsafe class KindRules
     internal static Playback StateAt(Playback* slots, int slot, KindCrossing* copies, int samples, int step, ref int next, out int at, out bool still)
     {
         ref var s = ref slots[slot];
-        (at, still) = (samples + slot, step != 0 || s.Rate != 0);
+        (at, still) = (samples + slot, step != 0 || s.Rate != 0 || (s.Flags & Paused) != 0);
         if (next == samples || copies[next].Slot != slot) return s;
         at = next;
         while (++next < samples && copies[next].Slot == slot) if (copies[next].Substep <= step) at = next;
@@ -293,8 +293,35 @@ public static unsafe class KindRules
         return copies[at].AsPlayback();
     }
 
+    [EditorBrowsable(Never)]
+    [MethodImpl(NoInlining)]
+    public static bool HandedOver(Playback* slots, int count, KindCrossing* copies, int samples, int step, LibraryTimeline* timelines, in KindScore score, int kind)
+        => HandedOver(slots, count, copies, samples, step, timelines, score.Masks, score.TimelineCount, kind);
+
+    internal static bool HandedOver(Playback* slots, int count, KindCrossing* copies, int samples, int step, LibraryTimeline* timelines, LibraryKindTimeline* kinds, int timelineCount, int kind)
+    {
+        for (int i = 0, next = 0; i < count; i++)
+        {
+            var s = StateAt(slots, i, copies, samples, step, ref next, out _, out var still);
+            for (var from = 0; !still && (s.Flags & (Began | Stopping)) == Began && from < timelineCount; from++)
+                if (timelines[from].Next == s.Timeline && (kinds[from].KindMask >> kind & 1) != 0) return true;
+        }
+        return false;
+    }
+
     [MethodImpl(Inline)]
-    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 || still && s.Rate > (s.Phase & 15);
+    internal static bool Hides(in Playback s, bool still) => (s.Flags & Paused) != 0 ? !still : still && s.Rate > (s.Phase & 15);
+
+    static bool Rests(in KindTables t, Playback* s, Playback* beside)
+    {
+        if (s == beside || beside->Timeline == 0 || !Rests(s->Flags) && !Rests(beside->Flags) || t.KindCount == 0) return false;
+        var shared = t.Sec.Timelines[s->Timeline - 1].KindMask & t.Sec.Timelines[beside->Timeline - 1].KindMask;
+        while (shared != 0 && (t.Sec.Kinds[Tz(shared)].Flags & LibraryKind.Sets) == 0) shared &= shared - 1;
+        return shared != 0;
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool Rests(PlaybackFlags flags) => (flags & (Paused | StartPending | Ended | Stopping)) == Paused;
 
     static bool Leaves(in KindTables t, Playback* s, int stepDir)
         => s->Timeline != 0 && ((s->Flags & Stopping) != 0 ? (s->Flags & Began) == 0
@@ -319,6 +346,7 @@ public static unsafe class KindRules
             limits[i] = rated ? (byte)PlaybackRules.Cross(ref *s) : Leaves(in t, s, stepDir) ? Last : Plain;
             capacity += (ushort)(rated ? limits[i] : Plain - limits[i]);
             if (rated) (depth, paced) = (Math.Max(depth, limits[i]), true);
+            for (var next = 0; !paced && limits[i] == Last && next < count; next++) paced = Rests(in t, s, slots + next);
         }
         var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
         for (byte j = 0; j < depth; j++)

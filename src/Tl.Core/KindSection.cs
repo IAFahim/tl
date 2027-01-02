@@ -6,6 +6,7 @@ public enum KindEventOp : byte { Remove, Insert, PulseStart, PulseEnd, PulseMark
 
 public struct LibraryKind
 {
+    internal const ushort Sets = 2;
     public uint NameOffset, NameLength, ValueBytes, EntryBytes, Capacity;
     public byte Accepts, Mode;
     public ushort Flags;

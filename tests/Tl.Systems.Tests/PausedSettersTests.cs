@@ -19,15 +19,26 @@ public sealed class PausedSettersTests
         return line;
     }
 
+    static void Paint(TypedTimeline line, uint end, int color)
+    {
+        var track = new TypedTrack { Type = typeof(TlNoSettings<PaintClip>), Data = new byte[1] };
+        track.Clips.Add(new TypedClip { Type = typeof(PaintClip), Start = 0, End = end, Data = BitConverter.GetBytes(color) });
+        line.Tracks.Add(track);
+    }
+
     static byte[] Bake()
     {
         var chained = Line("chained", 4, (0, 4, 1));
         chained.Next = "empty";
+        var other = Line("other", 3);
         var stance = Line("stance", 8, (0, 6, 2));
         stance.Loops = true;
         var empty = Line("empty", 40);
         empty.Loops = true;
-        TypedTimeline[] lines = [chained, empty, Line("inside", 12, (2, 6, 1)), stance, Line("whole", 4, (0, 4, 1))];
+        TypedTimeline[] lines = [Line("blue", 8), chained, empty, Line("inside", 12, (2, 6, 1)), other, Line("red", 4), stance, Line("whole", 4, (0, 4, 1))];
+        Paint(lines[0], 6, 2);
+        lines[0].Loops = true;
+        Paint(lines[5], 3, 1);
         var manifest = LibraryBake.Manifest([.. lines.Select(static line => line.Name!)], [], 60);
         var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
         return LibraryAssembler.Assemble([.. lines.Select(line =>
@@ -42,10 +53,13 @@ public sealed class PausedSettersTests
         readonly TimelineWorld world = new(Bake());
         readonly KindStore kinds;
         readonly Glare[] glares = new Glare[Rows];
+        readonly Paint[] paints = new Paint[Rows];
         public readonly PlaybackTable Players = new(Rows, 3);
         public readonly Lit[] Lights = new Lit[Rows];
 
         public Game(bool dense) => kinds = new KindStore(world, Players) { DenseEnabled = dense };
+
+        public void SetSpeed(string line, ushort speed) => All(row => Players.SetSpeed(row, world.Find(line), speed));
 
         public void Start(string line, ushort speed = 16, ushort at = 0) => All(row =>
         {
@@ -66,15 +80,22 @@ public sealed class PausedSettersTests
         public string Play(int steps, bool forward = true)
         {
             var seen = new List<int>();
+            var colors = new List<int>();
             for (var i = 0; i < steps; i++)
             {
                 world.Tick(Players, forward);
                 new LitSystem { Lits = Lights, Glares = glares }.Run(world, Players, forward);
+                new PaintSystem { Paints = paints }.Run(world, Players, forward);
                 Assert.All(Lights, lit => Assert.Equal(Lights[0].Amount, lit.Amount));
+                Assert.All(paints, paint => Assert.Equal(paints[0].Color, paint.Color));
                 seen.Add(Lights[0].Amount);
+                colors.Add(paints[0].Color);
             }
+            Colors = string.Join(" ", colors);
             return string.Join(" ", seen);
         }
+
+        public string Colors { get; private set; } = "";
 
         public void Dispose()
         {
@@ -96,10 +117,23 @@ public sealed class PausedSettersTests
                 visits.Add(dense, "chained", 16, "3 3 3 3 2 2 2 2");
                 visits.Add(dense, "whole", 32, "3 3 2 2 2 2");
                 visits.Add(dense, "chained", 32, "3 3 2 2 2 2");
-                visits.Add(dense, "whole", 8, "2 3 3 3 3 3 3 3 2 2 2 2");
+                visits.Add(dense, "whole", 8, "2 3 3 3 3 3 3 3 3 2 2 2");
             }
             return visits;
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Visits))]
+    public void AnotherPlaybackComesAndGoesOverASlowSetter(bool dense, string visitor, ushort speed, string expected)
+    {
+        using var game = new Game(dense);
+        game.Start("stance");
+        game.Play(3);
+        game.SetSpeed("stance", 1);
+        Assert.Equal("2 2", game.Play(2));
+        game.Start(visitor, speed);
+        Assert.Equal(expected, game.Play(expected.Split(' ').Length));
     }
 
     [Theory]
@@ -115,6 +149,23 @@ public sealed class PausedSettersTests
         Assert.Equal(expected, game.Play(expected.Split(' ').Length));
         game.Resume("stance");
         Assert.Equal("2 2 2 0 0 2", game.Play(6));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKindWithoutAnIdleShowsThePausedSetterAgain(bool dense)
+    {
+        using var game = new Game(dense);
+        game.Start("blue");
+        game.Play(3);
+        Assert.Equal("2 2 2", game.Colors);
+        game.Pause("blue");
+        game.Play(2);
+        Assert.Equal("2 2", game.Colors);
+        game.Start("red");
+        game.Play(6);
+        Assert.Equal("1 1 1 2 2 2", game.Colors);
     }
 
     [Theory]
@@ -162,8 +213,8 @@ public sealed class PausedSettersTests
         game.Play(1);
         game.Write(99);
         Assert.Equal("99 99 99", game.Play(3));
-        game.Start("empty");
-        Assert.Equal("99 99 99", game.Play(3));
+        game.Start("other");
+        Assert.Equal("99 99 99 99 99", game.Play(5));
     }
 
     [Theory]
