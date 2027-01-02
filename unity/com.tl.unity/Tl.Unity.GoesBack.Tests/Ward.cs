@@ -16,6 +16,24 @@ namespace GoesBackTests
         public static Summoned Heal(in Frame<WardClip, SummonClip> frame) => new Summoned { Health = frame.Direction * frame.Clip.Heals };
     }
 
+    public struct OtherWard : IBlend<WardClip>
+    {
+        public int Value;
+        public void Blend(in WardClip a, in WardClip b, float factor, out WardClip result) => result = a;
+    }
+
+    public struct OtherWardTrack : ITrack<OtherWard, WardClip>
+    {
+        [Feeds(typeof(Summoning))]
+        public static Summoned Heal(in Frame<OtherWard, WardClip> frame) => new Summoned { Health = frame.Direction * (int)frame.Clip.Strength };
+    }
+
+    public struct WardMarker : IMarker<WardClip>
+    {
+        [Pulse(typeof(Summoning), On = ClipEvent.Marker)]
+        public static Summoned Heal(in MarkerFrame<WardClip> frame) => new Summoned { Health = frame.Direction * (int)frame.Marker.Strength };
+    }
+
     public struct WardTrack : ITlTrack<WardClip>
     {
         [Feeds(typeof(Shielding))]

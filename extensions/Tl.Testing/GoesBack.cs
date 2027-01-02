@@ -84,8 +84,8 @@ namespace Tl.Testing
             var seen = new HashSet<string>();
             var next = new Stack<MethodBase>();
             var isFound = false;
-            foreach (var track in used.SelectMany(one => one.GetTypes()).Where(type => type.GetInterfaces().Any(one => IsPlayed(one) && stage.HasClip(one.GenericTypeArguments[^1]))))
-                Add(Methods(track).Where(method => method.Name is "ExecuteActive" or "OnClipStart" or "OnClipEnd" || Fed(method).Any()));
+            foreach (var t in used.SelectMany(a => a.GetTypes()).Where(x => x.GetInterfaces().Any(i => IsPlayed(i) && i.GenericTypeArguments is var p && stage.HasClip(p[^1], p))))
+                Add(Methods(t).Where(m => m.Name is "ExecuteActive" or "OnClipStart" or "OnClipEnd" || Fed(m).Any()));
             Add(systems.Where(IsNear).SelectMany(Methods));
             while (!isFound && next.Count > 0)
             {
@@ -150,7 +150,7 @@ namespace Tl.Testing
         static IEnumerable<Type> Fed(MethodBase method)
             => method.GetCustomAttributes<FeedsAttribute>().Select(one => one.Kind).Concat(method.GetCustomAttributes<PulseAttribute>().Select(one => one.Kind));
 
-        static bool IsPlayed(Type one) => one.IsGenericType && (one.GetGenericTypeDefinition() == typeof(ITrack<,>) || one.GetGenericTypeDefinition() == typeof(IMarker<>));
+        static bool IsPlayed(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() is var d && (d == typeof(ITrack<,>) || d == typeof(IMarker<>));
 
         internal static void Fill(TypedTimeline timeline, Stage stage, Func<Type, bool>? keep)
         {
