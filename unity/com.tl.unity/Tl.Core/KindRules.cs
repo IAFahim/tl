@@ -572,6 +572,7 @@ public struct KindCrossing
     public PlaybackFlags Flags;
     public byte Slot, Substep;
 
+    [MethodImpl(Inline)]
     public Playback AsPlayback() => Timeline == 0 ? default : new() { Timeline = Timeline, Tick = Tick, Flags = Flags };
 }
 
