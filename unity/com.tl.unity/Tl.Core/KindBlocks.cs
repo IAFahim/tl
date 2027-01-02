@@ -456,17 +456,29 @@ internal unsafe struct KindBlocks
         return true;
     }
 
-    bool SharesSetter(Playback* slots, int count)
+    bool SharesSetter(Playback* slots, int count, KindCrossing* copies = null, int samples = 0)
     {
         ulong paced = 0, once = 0, twice = 0;
+        int cursor = 0;
         for (var i = 0; Pack->Setters != 0 && i < count; i++)
         {
             ref var s = ref slots[i];
-            if (s.Timeline == 0 || (s.Flags & (Paused | Ended)) != 0) continue;
-            var kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask & Pack->Setters;
+            ulong kinds = 0;
+            if (s.Timeline != 0 && (s.Flags & (Paused | Ended)) == 0)
+            {
+                kinds = Still.Sec.Timelines[s.Timeline - 1].KindMask & Pack->Setters;
+                if (KindRules.Paced(in s)) paced |= kinds;
+            }
+            while (cursor < samples && copies[cursor].Slot == i)
+            {
+                ref var cross = ref copies[cursor++];
+                if (cross.Timeline == 0 || !KindScore.Listed(cross.Flags)) continue;
+                var crossed = Still.Sec.Timelines[cross.Timeline - 1].KindMask & Pack->Setters;
+                kinds |= crossed;
+                paced |= crossed;
+            }
             twice |= once & kinds;
             once |= kinds;
-            if (KindRules.Paced(in s)) paced |= kinds;
         }
         return (paced & twice) != 0;
     }
@@ -549,7 +561,7 @@ internal unsafe struct KindBlocks
             return false;
         }
         for (var h = 0; h < count; h++) slots[at[h]] = hot[h];
-        if (rated && SharesSetter(slots, n))
+        if (rated && SharesSetter(slots, n, rows.Copies, rows.Samples))
         {
             Copy(saved, slots, n);
             return false;

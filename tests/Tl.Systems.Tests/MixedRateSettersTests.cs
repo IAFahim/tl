@@ -410,6 +410,130 @@ public sealed class MixedRateSettersTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void PackedTerminalSampleRestoresStandingPaint(bool dense) => CheckPackedTerminalPaint(dense, true);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MultiplePaintSamplesFromOneSlotRemainPackable(bool dense) => CheckPackedTerminalPaint(dense, false);
+
+    static unsafe void CheckPackedTerminalPaint(bool dense, bool sharedSetter)
+    {
+        static TypedTimeline Line<T>(string name, uint duration, byte[] data, string? next = null, bool loops = false)
+            where T : unmanaged
+        {
+            var track = new TypedTrack { Type = typeof(TlNoSettings<T>), Data = new byte[1] };
+            track.Clips.Add(new TypedClip { Type = typeof(T), Start = 0, End = duration, Data = data });
+            return new TypedTimeline { Name = name, Duration = duration, Next = next, Loops = loops, Tracks = { track } };
+        }
+
+        var lines = new[]
+        {
+            sharedSetter
+                ? Line<PaintClip>("aStanding", 64, BitConverter.GetBytes(2), loops: true)
+                : Line<Edges.RiseClip>("aStanding", 64, BitConverter.GetBytes(2f), loops: true),
+            Line<Edges.RiseClip>("bFirst", 12, BitConverter.GetBytes(3f), "cPaint"),
+            Line<PaintClip>("cPaint", 1, BitConverter.GetBytes(9), "dLast"),
+            sharedSetter
+                ? Line<Edges.RiseClip>("dLast", 1, BitConverter.GetBytes(5f))
+                : Line<PaintClip>("dLast", 1, BitConverter.GetBytes(5)),
+        };
+        var manifest = LibraryBake.Manifest(lines.Select(line => line.Name!).ToList(), [], 60);
+        var kinds = LibraryBake.Kinds([typeof(PaintTrack).Assembly]);
+        var parts = lines.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) };
+        }).ToArray();
+        using var world = new TimelineWorld(LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default));
+        using var players = new PlaybackTable(Rows, 2) { KeepHandovers = false };
+        using var store = new KindStore(world, players) { DenseEnabled = dense };
+        (store.Blocks.FewRows, store.Blocks.CrowdRows) = (16, 64);
+        var paints = new Paint[Rows];
+        var rises = new Edges.Rises[Rows];
+        var standing = world.Find("aStanding");
+        var first = world.Find("bFirst");
+        var paint = world.Find("cPaint");
+        var last = world.Find("dLast");
+        var paintKind = store.IndexOf("Tl.Systems.Tests.Painting");
+        Assert.InRange(paintKind, 0, 63);
+
+        void Run()
+        {
+            new PaintSystem { Paints = paints }.Run(world, players);
+            new Edges.RiseSystem { Rises = rises }.Run(world, players);
+        }
+
+        void CheckPacking(bool sampled)
+        {
+            if (sampled && sharedSetter && dense && store.PackedEntities == 0)
+            {
+                Assert.False(store.IsPacking(paintKind));
+                return;
+            }
+            Assert.Equal(dense ? 128 : 0, store.PackedEntities);
+            Assert.Equal(dense, store.IsPacking(paintKind));
+            if (!dense) return;
+            var packed = store.PackedOf(paintKind);
+            Assert.Equal(ulong.MaxValue, packed[0]);
+            Assert.Equal(ulong.MaxValue, packed[1]);
+            Assert.Equal(0ul, packed[2]);
+            if (!sampled) return;
+            Assert.True(store.Deepens);
+            Assert.Equal(ulong.MaxValue, store.DeepRows(0));
+            Assert.Equal(ulong.MaxValue, store.DeepRows(1));
+            Assert.Equal(0ul, store.DeepRows(2));
+        }
+
+        for (var row = 0; row < Rows; row++)
+        {
+            players.Start(row, standing);
+            players.Start(row, first);
+        }
+        for (var step = 0; step < 11; step++)
+        {
+            world.Tick(players);
+            Run();
+        }
+        CheckPacking(false);
+        Assert.All(paints, p => Assert.Equal(sharedSetter ? 2 : 0, p.Color));
+        Assert.All(rises, r => Assert.Equal(sharedSetter ? 3f : 5f, r.Total));
+        for (var row = 0; row < Rows; row++)
+        {
+            players.SetSpeed(row, standing, 4);
+            players.SetSpeed(row, first, 64);
+        }
+        world.Tick(players);
+        CheckPacking(true);
+        Assert.True(store.HasSamples);
+        var view = players.SystemView;
+        for (var row = 0; row < Rows; row++)
+        {
+            Assert.Equal(2, view.SlotCountOf(row));
+            var slots = view.RunOf(row);
+            Assert.Equal((standing, (ushort)10, (byte)4, (byte)4), (slots[0].Timeline, slots[0].Tick, slots[0].Rate, slots[0].Phase));
+            Assert.Equal((ushort)0, slots[1].Timeline);
+            Assert.Equal(4, store.SamplesOf(row));
+            var samples = store.CrossingsOf(row);
+            var expected = new (ushort Timeline, ushort Tick)[] { (first, 11), (paint, 0), (last, 0), (0, 0) };
+            for (var substep = 0; substep < expected.Length; substep++)
+            {
+                Assert.Equal((1, substep), ((int)samples[substep].Slot, (int)samples[substep].Substep));
+                var playback = samples[substep].AsPlayback();
+                Assert.Equal(expected[substep], (playback.Timeline, playback.Tick));
+            }
+        }
+        Run();
+        CheckPacking(true);
+        Assert.All(rises, r => Assert.Equal(sharedSetter ? 5f : 3f, r.Total));
+        var color = sharedSetter ? 2 : 5;
+        for (var row = 0; row < Rows; row++)
+            Assert.True(paints[row].Color == color, $"row {row}: paint {color}, actual {paints[row].Color}");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void AHeldSetterDoesNotOverwriteARowWhereNothingMoved(bool dense)
     {
         using var game = new Game(dense, changing: false);
