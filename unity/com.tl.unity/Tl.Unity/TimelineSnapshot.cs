@@ -1148,7 +1148,7 @@ namespace Tl.Unity
                 _routes = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
                     .WithOptions(every | EntityQueryOptions.IncludeSystems)
                     .AddAdditionalQuery().WithAll<TlPickedActor, TlTimelineSet, TimelineRequest>()
-                    .WithOptions(every | EntityQueryOptions.IncludeSystems).Build(manager);
+                    .WithOptions(every).Build(manager);
                 _entries = new NativeList<SnapshotType>(8, Allocator.Persistent);
                 _actives = new NativeList<SnapshotType>(8, Allocator.Persistent);
                 _enableds = new NativeList<SnapshotType>(8, Allocator.Persistent);

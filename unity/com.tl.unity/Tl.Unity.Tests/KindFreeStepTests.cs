@@ -848,6 +848,52 @@ namespace Tl.Unity.Tests
             }
         }
 
+        struct SystemProbe : IComponentData { public int Id; }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void ASystemWithPickBuffersIsNotAnOwnerUnlessItHasARouteBuffer(bool plays, bool marked)
+        {
+            _entities.AddComponentData(_advance, new SystemProbe { Id = 1 });
+            using var systems = new EntityQueryBuilder(global::Unity.Collections.Allocator.Temp).WithAll<SystemProbe>()
+                .WithOptions(EntityQueryOptions.IncludeSystems).Build(_entities);
+            var system = systems.GetSingletonEntity();
+            using var baseline = DetachedSnapshot();
+            _entities.AddBuffer<TlPickedActor>(system);
+            _entities.AddBuffer<TlTimelineSet>(system);
+            _entities.AddBuffer<TimelineRequest>(system);
+            if (plays) _entities.AddBuffer<Playback>(system);
+            if (marked) _entities.AddBuffer<TlPickedRun>(system);
+            ForwardPicks();
+            Assert.AreEqual(marked, _entities.HasBuffer<TlPickedRun>(system));
+
+            var writer = default(TimelineSnapshotter);
+            var image = default(TimelineSnapshot);
+            try
+            {
+                if (marked && plays)
+                {
+                    Assert.IsFalse(writer.Capture(_entities, ref image));
+                    return;
+                }
+                var length = CaptureImageLength(ref writer, ref image, marked ? (ushort)9 : (ushort)8);
+                if (marked) Assert.AreEqual(baseline.Length, RouteTrailer(in image));
+                else
+                {
+                    Assert.AreEqual(baseline.Length, length);
+                    Assert.AreEqual(0, UnsafeUtility.MemCmp(baseline.Data.GetUnsafeReadOnlyPtr(), image.Data.GetUnsafeReadOnlyPtr(), length));
+                }
+                Assert.IsTrue(writer.Restore(_entities, in image));
+            }
+            finally
+            {
+                if (image.IsCreated) image.Dispose();
+                writer.Dispose();
+            }
+        }
+
         [Test]
         public void FullSnapshotsChangeFormatOnlyForEligibleOwnersOrRouteBuffers()
         {
