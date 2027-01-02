@@ -83,6 +83,7 @@ namespace Tl.Unity
         private const ushort FormatVersion = 8, SideImageFormatVersion = 7, LaneMaskFormatVersion = 6, RawSideFormatVersion = 5, LegacyFormatVersion = 4;
         private const byte FlagZeroSized = 1;
         private const byte FlagEnableable = 2;
+        private const ushort OriginFlag = 0x8000;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct DenseChunkSnapshot
@@ -99,7 +100,9 @@ namespace Tl.Unity
         private struct Header
         {
             public uint Magic;
-            public ushort Version;
+            public ushort StoredVersion;
+            public ushort Version { readonly get => (ushort)(StoredVersion & 0x7fff); set => StoredVersion = value; }
+            public readonly bool HasOrigins => (StoredVersion & OriginFlag) != 0;
             public ushort KindCount;
             public ushort ColumnCount;
             public ushort EventCount;
@@ -369,7 +372,14 @@ namespace Tl.Unity
                     }
 
                     CaptureSides(in chunk, row, entity, _builtGeneration, ref sideHandle, ref data);
-                    CaptureOptionalBuffer(in chunk, row, ref crossingHandle, ref data);
+                    var samples = CaptureOptionalBuffer(in chunk, row, ref crossingHandle, ref data);
+                    if (samples.IsCreated && !header.HasOrigins)
+                        for (var j = 0; j < samples.Length; j++)
+                            if (samples[j].Value.Timeline == 0)
+                            {
+                                header.StoredVersion |= OriginFlag;
+                                break;
+                            }
                     CaptureOptionalBuffer(in chunk, row, ref deferredHandle, ref data);
 
                     for (var k = 0; k < _entries.Length; k++)
@@ -392,6 +402,7 @@ namespace Tl.Unity
                 }
             }
 
+            ((Header*)data.GetUnsafePtr())->StoredVersion = header.StoredVersion;
             ((Header*)data.GetUnsafePtr())->EntityCount = entityCount;
             into.Data = data;
             into.CapturedWorld = manager.World.SequenceNumber;
@@ -423,7 +434,7 @@ namespace Tl.Unity
             if (!reader.TryRead(out Header header) || header.Magic != Magic ||
                 header.Version is not (FormatVersion or SideImageFormatVersion or LaneMaskFormatVersion or RawSideFormatVersion or LegacyFormatVersion))
                 return false;
-            if (header.Generation != _builtGeneration)
+            if (header.Generation != _builtGeneration || header.HasOrigins && header.Version < FormatVersion)
                 return false;
             if (header.KindCount != _entries.Length || header.ColumnCount != _columns.Length || header.EventCount != _events.Length)
                 return false;
@@ -565,6 +576,8 @@ namespace Tl.Unity
 
         private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply, TimelineCompanionOwners companions = null)
         {
+            var found = false;
+            var timelines = header.HasOrigins && !_library.IsEmptyIgnoreFilter ? _library.GetSingleton<TimelineLibrary>().View.TimelineCount : 0;
             var legacy = header.Version == LegacyFormatVersion;
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
             var entityHandle = manager.GetEntityTypeHandle();
@@ -632,6 +645,7 @@ namespace Tl.Unity
                     !ReadOptionalComponent(in chunk, row, ref clockHandle, ref reader, apply) ||
                     !ReadOptionalBuffer(in chunk, row, ref dueHandle, ref reader, apply) ||
                     !ReadSides(in chunk, row, entity, ref sideHandle, ref reader, header.Version, apply) ||
+                    !apply && !CheckOrigins(reader, timelines, ref found) ||
                     !ReadOptionalBuffer(in chunk, row, ref crossingHandle, ref reader, apply) ||
                     !ReadOptionalBuffer(in chunk, row, ref deferredHandle, ref reader, apply))
                     return false;
@@ -658,7 +672,23 @@ namespace Tl.Unity
                         return false;
             }
 
-            return reader.AtEnd;
+            return reader.AtEnd && (apply || found == header.HasOrigins);
+        }
+
+        // Inspect the saved buffer with a copy of the cursor, before installing any state.
+        private static bool CheckOrigins(SnapshotReader reader, int timelines, ref bool found)
+        {
+            if (!reader.TryReadFlag(out var present)) return false;
+            if (!present) return true;
+            if (!reader.TryRead(out int count) || count < 0 || count > reader.Left / sizeof(PlaybackCrossing)) return false;
+            for (var i = 0; i < count; i++)
+            {
+                if (!reader.TryRead(out PlaybackCrossing sample)) return false;
+                if (sample.Value.Timeline != 0) continue;
+                if (sample.Value.Tick == 0 || sample.Value.Tick > timelines) return false;
+                found = true;
+            }
+            return true;
         }
 
         private static bool ReadOptionalComponent<T>(in ArchetypeChunk chunk, int row, ref ComponentTypeHandle<T> handle, ref SnapshotReader reader, bool apply)
@@ -677,15 +707,16 @@ namespace Tl.Unity
             return true;
         }
 
-        private static void CaptureOptionalBuffer<T>(in ArchetypeChunk chunk, int row, ref BufferTypeHandle<T> handle, ref NativeList<byte> data)
+        private static DynamicBuffer<T> CaptureOptionalBuffer<T>(in ArchetypeChunk chunk, int row, ref BufferTypeHandle<T> handle, ref NativeList<byte> data)
             where T : unmanaged, IBufferElementData
         {
             var present = chunk.Has(ref handle);
             WriteByte(ref data, present ? (byte)1 : (byte)0);
-            if (!present) return;
+            if (!present) return default;
             var buffer = chunk.GetBufferAccessor(ref handle)[row];
             WriteValue(ref data, buffer.Length);
             if (buffer.Length != 0) WriteBytes(ref data, buffer.GetUnsafeReadOnlyPtr(), buffer.Length * sizeof(T));
+            return buffer;
         }
 
         private static void CaptureSides(in ArchetypeChunk chunk, int row, Entity owner, uint generation, ref BufferTypeHandle<PlaybackSideState> handle, ref NativeList<byte> data)

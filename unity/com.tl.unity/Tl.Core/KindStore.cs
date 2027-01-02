@@ -631,22 +631,58 @@ public sealed unsafe partial class KindStore : IDisposable
         public KindCrossing* ReserveCrossings(int entity, ushort length) => Store.ReserveCrossings(entity, length);
     }
 
-    internal long Shape => (long)_generation << 8 | (uint)_kindCount;
-    internal void MatchRows(PlaybackImage m) => m.Same(_mask, _players.EntityCapacity);
+    internal bool MatchRows(PlaybackImage m)
+    {
+        // The kind count is at most 64. Bit 7 makes old readers fail their shape check.
+        const long origins = 128;
+        var shape = (long)_generation << 8 | (uint)_kindCount;
+        var saved = m.Of(m.Saving && HasDepartures() ? shape | origins : shape);
+        if ((saved & ~origins) != shape) PlaybackImage.Mismatch();
+        m.Same(_mask, _players.EntityCapacity);
+        return (saved & origins) != 0;
+    }
 
-    internal void Image(PlaybackImage m)
+    bool HasDepartures()
+    {
+        if (!_sampled) return false;
+        for (var i = 0; i < _crossings.Capacity; i++)
+        {
+            ref var entry = ref _crossings.Items[i];
+            if (entry.Key == 0) continue;
+            for (var j = 0; j < entry.Value.Count; j++)
+                if (entry.Value.Items[j].Timeline == 0) return true;
+        }
+        return false;
+    }
+
+    internal void Image(PlaybackImage m, bool origins)
     {
         var install = Unload(m);
         var sampled = m.Of(_sampled);
+        var found = false;
         if (sampled)
             for (var i = 0; i < _players.EntityCapacity; i++)
             {
                 var count = m.Of((ushort)SamplesOf(i));
                 if (count == 0) continue;
-                var crossings = m.Saving ? CrossingsOf(i) : ReserveCrossings(i, count);
-                m.Io(crossings, (long)count * sizeof(KindCrossing));
+                var bytes = (long)count * sizeof(KindCrossing);
+                if (m.Reserving)
+                {
+                    var data = m.Read(bytes);
+                    for (var j = 0; j < count; j++)
+                    {
+                        var sample = Unsafe.ReadUnaligned<KindCrossing>(data + j * sizeof(KindCrossing));
+                        if (sample.Timeline != 0) continue;
+                        if (!origins || sample.Tick == 0 || sample.Tick > _timelineCount) PlaybackImage.Mismatch();
+                        found = true;
+                    }
+                    ReserveCrossings(i, count);
+                    continue;
+                }
+                m.Io(CrossingsOf(i), bytes);
                 if (install) _crossings.GetOrAdd((uint)i + 1).Count = count;
             }
+        if (m.Reserving && found != origins) PlaybackImage.Mismatch();
         m.Io(_closedEntity, _players.PlayingWords * 8L);
         m.Io(ref _hasClosed);
         m.Io(ref _slowPulseMask);

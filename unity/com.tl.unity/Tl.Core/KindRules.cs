@@ -330,14 +330,20 @@ public static unsafe class KindRules
                 if (limit >= Last)
                 {
                     if (j != 0) continue;
+                    var leaving = s->Timeline;
                     live |= TickSlot(in t, ref rows, row, i, s, stepDir);
-                    if (limit == Last && paced && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0);
+                    if (limit == Last && paced && (s->Timeline == 0 || !KindScore.Listed(s->Flags))) copies[starts[i] + used[i]++] = CrossingOf(s, i, 0, leaving);
                     continue;
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
+                // The last reserved cell belongs only to this slot. Keep its origin there
+                // until the last sample overwrites it; short runs compact only used cells.
+                var final = starts[i] + limit - 1;
+                var origin = j == 0 ? s->Timeline : copies[final].Tick;
+                if (j == 0 && limit > 1) copies[final].Tick = origin;
                 var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[starts[i] + used[i]++] = CrossingOf(s, i, j);
+                copies[starts[i] + used[i]++] = CrossingOf(s, i, j, origin);
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -349,7 +355,7 @@ public static unsafe class KindRules
         return live || samples != 0;
     }
 
-    static KindCrossing CrossingOf(Playback* s, int slot, byte substep) => new() { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)slot, Substep = substep };
+    static KindCrossing CrossingOf(Playback* s, int slot, byte substep, ushort origin) => new() { Timeline = s->Timeline, Tick = s->Timeline == 0 ? origin : s->Tick, Flags = s->Flags, Slot = (byte)slot, Substep = substep };
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
         => TickSlot(in t, ref rows, row, i, s, stepDir, 0);
@@ -560,11 +566,13 @@ public static unsafe class KindRules
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindCrossing
 {
+    // Only a removed sample (Timeline == 0) stores the slot's original timeline in Tick.
+    // It is not a playable frame, so AsPlayback returns an empty slot.
     public ushort Timeline, Tick;
     public PlaybackFlags Flags;
     public byte Slot, Substep;
 
-    public Playback AsPlayback() => new() { Timeline = Timeline, Tick = Tick, Flags = Flags };
+    public Playback AsPlayback() => Timeline == 0 ? default : new() { Timeline = Timeline, Tick = Tick, Flags = Flags };
 }
 
 internal unsafe struct KindCrossingRow

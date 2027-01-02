@@ -47,7 +47,10 @@ internal static class KindText
             + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
             + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
             + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || {slot}.Rate > ({slot}.Phase & 15)));\n"
-            + $"if ({rated}!__moved && !__still && !__out) __moved = {slot}.Timeline == 0 ? __q < __smp : (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;";
+            + $"if ({rated}!__moved && !__still && !__out)\n{{\n"
+            + $"if ({slot}.Timeline != 0) __moved = (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;\n"
+            + $"else if (__q < __smp)\n{{\nvar __origin = {copies}[__q].Tick; __moved = __origin != 0 && {score}.CellOf(__origin, 0, __kid) >= 0;\n"
+            + $"for (var __prior = __q - 1; !__moved && __prior >= 0 && {copies}[__prior].Slot == __i; __prior--) __moved = {score}.CellOf({copies}[__prior].Timeline, 0, __kid) >= 0;\n}}\n}}";
 
     internal static string SetterFilter(string slot, string rated = "")
         => $"__listed |= __sj == __sk - 1; if (__out) continue; if ({rated}!__still) __moved = true; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
