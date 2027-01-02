@@ -119,6 +119,9 @@ public sealed partial class PackStressTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void EditingALooseSlotAfterPackingMatchesTheReferenceHistory() => Same(PackScript.Make("alone", 2000045));
+
+    [Fact]
     public void WhatPacksDoesNotDependOnWhatTheStackHeld()
     {
         for (var seed = 0; seed < 12; seed++)
