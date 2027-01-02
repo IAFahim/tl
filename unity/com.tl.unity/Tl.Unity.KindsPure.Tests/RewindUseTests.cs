@@ -110,6 +110,59 @@ namespace KindPure
             }
         }
 
+        [TestCase(0, false, false)]
+        [TestCase(1, false, false)]
+        [TestCase(1, true, false)]
+        [TestCase(1, false, true)]
+        [TestCase(1, true, true)]
+        public void NestedReplayKeepsTheOuterStepQuiet(int back, bool innerFails, bool outerFails)
+        {
+            using var host = new Host(40);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            var seen = new ulong[6];
+            for (var t = 1; t <= 5; t++) seen[t] = host.Tick();
+            var buffer = host.Buffer;
+            var calls = 0;
+            var quiet = true;
+            void Inner()
+            {
+                Assert.IsTrue(buffer.Repeating);
+                calls++;
+                host.Tick();
+                if (innerFails) throw new ApplicationException();
+            }
+            void Outer()
+            {
+                quiet &= buffer.Repeating;
+                var start = buffer.Latest - back;
+                if (innerFails) Assert.Throws<ApplicationException>(() => buffer.Again(host.Entities, start, Inner));
+                else Assert.IsTrue(buffer.Again(host.Entities, start, Inner));
+                quiet &= buffer.Repeating;
+                if (outerFails) throw new OperationCanceledException();
+                host.Tick();
+            }
+            if (outerFails) Assert.Throws<OperationCanceledException>(() => buffer.Again(host.Entities, 3, Outer));
+            else Assert.IsTrue(buffer.Again(host.Entities, 3, Outer));
+            var end = outerFails ? 3 : 5;
+            Assert.AreEqual((outerFails ? 1 : 2) * back, calls);
+            Assert.IsFalse(buffer.Repeating);
+            Assert.IsFalse(buffer.Looking);
+            Assert.AreEqual(end, buffer.Latest);
+            Assert.AreEqual(end, buffer.Now);
+            Assert.AreEqual(seen[end], host.Game.Hash());
+            for (var tick = end - 1; tick > 0; tick--)
+            {
+                Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                Assert.AreEqual(seen[tick], host.Game.Hash());
+            }
+            buffer.Return(host.Entities);
+            Assert.AreEqual(end, buffer.Now);
+            Assert.IsFalse(buffer.Looking);
+            Assert.AreEqual(seen[end], host.Game.Hash());
+            Assert.IsTrue(quiet);
+        }
+
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]

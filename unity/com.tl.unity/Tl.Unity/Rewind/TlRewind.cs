@@ -100,6 +100,7 @@ namespace Tl.Unity
             var latest = Latest;
             if (!GoTo(manager, tick)) return false;
             Resume(manager);
+            var wasRepeating = Repeating;
             World->Repeating = true;
             try
             {
@@ -110,7 +111,7 @@ namespace Tl.Unity
                     if (Latest != before + 1 || Looking) throw new InvalidOperationException("The step must record once: update TlRewindRecordSystem or call Record.");
                 }
             }
-            finally { World->Repeating = false; }
+            finally { World->Repeating = wasRepeating; }
             return true;
         }
 
