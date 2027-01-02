@@ -93,9 +93,9 @@ namespace Tl.Unity
             }
             if (!_fresh.IsEmptyIgnoreFilter) manager.AddComponent<TlPickedRun>(_fresh);
             if (_asking.IsEmpty) return;
-            var library = SystemAPI.TryGetSingleton<TimelineLibrary>(out var published) ? published.View : default;
+            SystemAPI.TryGetSingleton<TimelineLibrary>(out var library);
             var ids = SystemAPI.TryGetSingleton<TlLibraryIndex>(out var index) ? index.Ids : default;
-            var picked = new PickedOwner(manager, in library, ids);
+            var picked = new PickedOwner(manager, in library.View, ids, library.Kinds.KindCount != 0);
             foreach (var owner in _asking.ToEntityArray(Allocator.Temp)) picked.Forward(owner);
         }
 
@@ -118,14 +118,14 @@ namespace Tl.Unity
         DynamicBuffer<TlPickedRun> _runs;
         bool _plays;
 
-        public PickedOwner(EntityManager manager, in global::Tl.LibraryView library, NativeHashMap<Hash128, ushort> ids)
+        public PickedOwner(EntityManager manager, in global::Tl.LibraryView library, NativeHashMap<Hash128, ushort> ids, bool kinds)
         {
             this = default;
             _manager = manager;
             _library = library;
             _ids = ids;
             _requests = new NativeList<TimelineRequest>(8, Allocator.Temp);
-            _slots = new OwnerSlots(Allocator.Temp);
+            _slots = new OwnerSlots(Allocator.Temp, kinds);
         }
 
         public void Forward(Entity owner)
@@ -219,7 +219,7 @@ namespace Tl.Unity
             }
             _manager.GetBuffer<TimelineRequest>(actor).Add(TimelineRequest.Start(-1, timeline, request.At, key));
             if (channel != 0 && actor != _owner && _manager.HasBuffer<TlPickedRun>(actor) && _manager.HasBuffer<TlPickedActor>(actor) && _manager.HasBuffer<TlTimelineSet>(actor))
-                new PickedOwner(_manager, in _library, _ids).Settle(actor);
+                new PickedOwner(_manager, in _library, _ids, _slots.StartsPending).Settle(actor);
         }
 
         void Pass(in TimelineRequest request)
@@ -311,8 +311,9 @@ namespace Tl.Unity
         readonly global::Tl.Playback* _slots;
         readonly uint* _keys;
 
-        public OwnerSlots(Allocator allocator)
+        public OwnerSlots(Allocator allocator, bool kinds)
         {
+            StartsPending = kinds;
             _slots = (global::Tl.Playback*)new NativeArray<global::Tl.Playback>(TimelineKernel.MaxSlotsPerEntity, allocator, NativeArrayOptions.UninitializedMemory).GetUnsafePtr();
             _keys = (uint*)new NativeArray<uint>(TimelineKernel.MaxSlotsPerEntity, allocator, NativeArrayOptions.UninitializedMemory).GetUnsafePtr();
             Length = 0;
@@ -322,7 +323,7 @@ namespace Tl.Unity
 
         public ref global::Tl.Playback this[int index] => ref _slots[index];
 
-        public bool StartsPending => false;
+        public bool StartsPending { get; }
 
         public bool Copy(EntityManager manager, Entity owner)
         {
@@ -362,7 +363,8 @@ namespace Tl.Unity
 
         public void Close(int index)
         {
-            _slots[index] = default;
+            if (StartsPending) _slots[index].Flags |= global::Tl.PlaybackFlags.Stopping;
+            else _slots[index] = default;
             _keys[index] = 0;
         }
 

@@ -227,6 +227,31 @@ namespace KindGame
         }
 
         [Test]
+        public void AReplacementRefusedByAFullBossKeepsThePart([Values] bool packs, [Values] bool stopsOneFirst)
+        {
+            Play(packs);
+            for (var i = 0; i < Timelines.Length; i++)
+                if (Timelines[i] != KindWorld.Run) _game.Entities.GetBuffer<TlPickedActor>(_game.Rows[Boss]).ElementAt(i).Found = Entity.Null;
+            Ask(Boss, TimelineRequest.Start(-1, KindWorld.Run));
+            for (var key = 1u; key <= 255; key++) Ask(Boss, TimelineRequest.Start(-1, KindWorld.RunLegacy, 0, key));
+            Steps(2);
+            Assert.AreEqual(256, _game.Slots(Boss).Length);
+            Assert.IsTrue(Plays(Boss, KindWorld.Run) && Plays(Hero, KindWorld.Run));
+            if (stopsOneFirst) Ask(Boss, TimelineRequest.StopInstance(-1, 5));
+            Ask(Boss, TimelineRequest.Start(-1, KindWorld.Jump));
+            Steps(2);
+            Assert.AreEqual(Plays(Boss, KindWorld.Run), Plays(Hero, KindWorld.Run), "The part goes on exactly as long as the boss's run");
+            if (!stopsOneFirst) Assert.IsTrue(Plays(Hero, KindWorld.Run), "The boss is full, so Jump never started");
+        }
+
+        bool Plays(int row, ushort timeline)
+        {
+            foreach (var slot in _game.Slots(row))
+                if (slot.Timeline == timeline && (slot.Flags & global::Tl.PlaybackFlags.Stopping) == 0) return true;
+            return false;
+        }
+
+        [Test]
         public void TheHeroFeelsExactlyWhatTheBossPlays([Range(1, 24)] int seed, [Values] bool packs, [Values] bool turns)
         {
             Play(packs);
