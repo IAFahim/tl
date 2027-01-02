@@ -182,7 +182,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         }
     }
 
-    RewindSide SideOf(int entity, int slot) => new() { History = _players.HistoryOf(entity, slot), Key = _players.InstanceKeyOf(entity, slot) };
+    RewindSide SideOf(int entity, int slot) => new() { History = _players.HistoryOf(entity, slot), Key = _players.KeyOf(entity, slot) };
 
     RewindSide After(int entity, int slot, long laps)
     {
