@@ -617,7 +617,7 @@ namespace Tl.Unity
 
     public unsafe partial struct KindTick
     {
-        static void BySlot(TimelineRequest* items, int count)
+        internal static void BySlot(TimelineRequest* items, int count)
         {
             for (var i = 1; i < count; i++)
             {

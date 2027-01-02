@@ -84,7 +84,9 @@ public sealed class NearestEnemy : TlTrackPick
 }
 ```
 
-`Find` runs when a GameObject timeline starts, and for the preview in the Editor. In a SubScene, `Who` is baked into the `TlPickedActor` buffer of the entity that plays the timeline. Write a system in `TimelineSimulationGroup`, first in order and before `TlPickRequestSystem`, that fills in `Found` while that entity has requests. The track plays on that entity until the timeline stops or starts again. When nobody is found, the track doesn't play. The found entity gets the components it needs the first time. **Visible** still needs an object in the header there.
+`Find` runs when a GameObject timeline starts, and for the preview in the Editor. In a SubScene, `Who` is baked into the `TlPickedActor` buffer of the entity that plays the timeline. Write a system in `TimelineSimulationGroup`, first in order and before `TlPickRequestSystem`, that fills in `Found` while that entity has requests. The track plays on that entity while the timeline plays. It ends when the timeline stops, starts again, or loses its channel to another timeline. When nobody is found, the track doesn't play. The found entity gets the components it needs the first time. **Visible** still needs an object in the header there.
+
+Stop, pause, seek, reverse and speed reach only the part that the same player started. Two bosses that act on one hero leave each other's parts alone, and the hero's own timelines too. One thing is shared: the part starts on the timeline's channel, so it replaces what the hero plays on that channel, as any start does. Give a timeline that should leave the hero's attack alone its own channel, or none. A player can keep 256 parts at a time. One more ends its oldest part.
 
 ### Show an object during a clip
 

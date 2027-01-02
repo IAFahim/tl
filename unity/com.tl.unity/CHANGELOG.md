@@ -4,6 +4,10 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- A track that acts on another object (**Acts On**) ends on it when its timeline loses its channel to another timeline. Before, a grab that loops held the hero for the rest of the game after the boss was staggered. `Stop` of a timeline that came through **Play next** ends it too. IAFahim/tl#1030.
+- A Stop, Pause, Resume, Seek, Reverse or SetSpeed of a timeline with such a track reaches only the part it started. Before, `StopChannel` and `PauseChannel` of a boss also hit the hero's own timelines, and `Pause` hit the part of another boss. A `TimelineRequest` with an `InstanceKey` and one of these verbs, apart from Stop, now reaches only the playback with that key, whatever its `Timeline` says. IAFahim/tl#1031.
+- A player that starts such a timeline again and again, each time with its own key, keeps all the parts that still play. From the 65th start on, each one cut the one before it short. IAFahim/tl#1033.
+- A start that an entity ignores, because its key is already in use, no longer restarts the part on the other object.
 - The rewind buffer takes less than half the memory in the fights of `eng/unity/fight`: 425 MB in place of 1,123 MB for 1,000 steps of 10,000 fighters. It now stores the 4 bytes that changed, as in .NET, where it stored the whole component before. Going back one more tick while you look at the past reads only that tick. A jump over many ticks takes longer than before.
 - `Idle` of a kind no longer runs while an entity's timeline that already played a tick of a span of that kind is paused inside it. It could run in one rare case: a pulse of the kind was still waiting because the kind's system had skipped a step, and a request such as **Seek** dropped it. .NET already did this.
 - `TlDirector.IsLiveForwardPlayback` identifies logical ticks delivered during continuous forward playback for bindings that trigger one-shot effects. IAFahim/tl#867.
