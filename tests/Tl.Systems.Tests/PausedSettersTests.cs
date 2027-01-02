@@ -1,0 +1,186 @@
+using Tl.Gen.Tlb;
+using Xunit;
+
+namespace Tl.Systems.Tests;
+
+public sealed class PausedSettersTests
+{
+    const int Rows = 130;
+
+    static TypedTimeline Line(string name, uint duration, params (uint start, uint end, int bits)[] lights)
+    {
+        var line = new TypedTimeline { Name = name, Duration = duration };
+        foreach (var (start, end, bits) in lights)
+        {
+            var track = new TypedTrack { Type = typeof(TlNoSettings<LitClip>), Data = new byte[1] };
+            track.Clips.Add(new TypedClip { Type = typeof(LitClip), Start = start, End = end, Data = BitConverter.GetBytes(bits) });
+            line.Tracks.Add(track);
+        }
+        return line;
+    }
+
+    static byte[] Bake()
+    {
+        var chained = Line("chained", 4, (0, 4, 1));
+        chained.Next = "empty";
+        var stance = Line("stance", 8, (0, 6, 2));
+        stance.Loops = true;
+        var empty = Line("empty", 40);
+        empty.Loops = true;
+        TypedTimeline[] lines = [chained, empty, Line("inside", 12, (2, 6, 1)), stance, Line("whole", 4, (0, 4, 1))];
+        var manifest = LibraryBake.Manifest([.. lines.Select(static line => line.Name!)], [], 60);
+        var kinds = LibraryBake.Kinds([typeof(LitTrack).Assembly]);
+        return LibraryAssembler.Assemble([.. lines.Select(line =>
+        {
+            var tlb = LibraryBake.BakeTyped(line, manifest);
+            return new LibraryPart { Name = line.Name!, Tlb = tlb, Next = (ushort)LibraryAssembler.NextOf(tlb), Kinds = LibraryBake.KindPayload(line.Name!, tlb, kinds) };
+        })], 60, LibrarySettings.Default);
+    }
+
+    sealed class Game : IDisposable
+    {
+        readonly TimelineWorld world = new(Bake());
+        readonly KindStore kinds;
+        readonly Glare[] glares = new Glare[Rows];
+        public readonly PlaybackTable Players = new(Rows, 3);
+        public readonly Lit[] Lights = new Lit[Rows];
+
+        public Game(bool dense) => kinds = new KindStore(world, Players) { DenseEnabled = dense };
+
+        public void Start(string line, ushort speed = 16, ushort at = 0) => All(row =>
+        {
+            Players.Start(row, world.Find(line), at);
+            if (speed != 16) Players.SetSpeed(row, world.Find(line), speed);
+        });
+
+        public void Pause(string line) => All(row => Players.Pause(row, world.Find(line)));
+        public void Resume(string line) => All(row => Players.Resume(row, world.Find(line)));
+        public void Stop(string line) => All(row => Players.Stop(row, world.Find(line)));
+        public void Write(int bits) => All(row => Lights[row].Amount = bits);
+
+        static void All(Action<int> act)
+        {
+            for (var row = 0; row < Rows; row++) act(row);
+        }
+
+        public string Play(int steps, bool forward = true)
+        {
+            var seen = new List<int>();
+            for (var i = 0; i < steps; i++)
+            {
+                world.Tick(Players, forward);
+                new LitSystem { Lits = Lights, Glares = glares }.Run(world, Players, forward);
+                Assert.All(Lights, lit => Assert.Equal(Lights[0].Amount, lit.Amount));
+                seen.Add(Lights[0].Amount);
+            }
+            return string.Join(" ", seen);
+        }
+
+        public void Dispose()
+        {
+            kinds.Dispose();
+            Players.Dispose();
+            world.Dispose();
+        }
+    }
+
+    public static TheoryData<bool, string, ushort, string> Visits
+    {
+        get
+        {
+            var visits = new TheoryData<bool, string, ushort, string>();
+            foreach (var dense in new[] { false, true })
+            {
+                visits.Add(dense, "inside", 16, "2 2 3 3 3 3 2 2 2 2 2 2 2 2");
+                visits.Add(dense, "whole", 16, "3 3 3 3 2 2 2 2");
+                visits.Add(dense, "chained", 16, "3 3 3 3 2 2 2 2");
+                visits.Add(dense, "whole", 32, "3 3 2 2 2 2");
+                visits.Add(dense, "chained", 32, "3 3 2 2 2 2");
+                visits.Add(dense, "whole", 8, "2 3 3 3 3 3 3 3 2 2 2 2");
+            }
+            return visits;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Visits))]
+    public void AnotherPlaybackComesAndGoesOverAPausedSetter(bool dense, string visitor, ushort speed, string expected)
+    {
+        using var game = new Game(dense);
+        game.Start("stance");
+        Assert.Equal("2 2 2", game.Play(3));
+        game.Pause("stance");
+        Assert.Equal("2 2", game.Play(2));
+        game.Start(visitor, speed);
+        Assert.Equal(expected, game.Play(expected.Split(' ').Length));
+        game.Resume("stance");
+        Assert.Equal("2 2 2 0 0 2", game.Play(6));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void AStoppedOrPausedVisitorOverAPausedSetter(bool dense, bool pause)
+    {
+        using var game = new Game(dense);
+        game.Start("stance");
+        game.Play(3);
+        game.Pause("stance");
+        game.Start("inside", at: 2);
+        Assert.Equal("3 3", game.Play(2));
+        if (pause) game.Pause("inside"); else game.Stop("inside");
+        Assert.Equal(pause ? "3 3 3" : "2 2 2", game.Play(3));
+        game.Stop("stance");
+        game.Stop("inside");
+        Assert.Equal("0", game.Play(3).Split(' ')[^1]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASetterPausedPastItsClipLeavesNothingBehind(bool dense)
+    {
+        using var game = new Game(dense);
+        game.Start("stance", at: 6);
+        game.Play(1);
+        game.Pause("stance");
+        game.Start("whole");
+        Assert.Equal("1 1 1 1 0 0", game.Play(6));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APausedSetterDoesNotOverwriteARowWhereNothingOfItsKindMoved(bool dense)
+    {
+        using var game = new Game(dense);
+        game.Start("stance");
+        game.Play(3);
+        game.Pause("stance");
+        game.Play(1);
+        game.Write(99);
+        Assert.Equal("99 99 99", game.Play(3));
+        game.Start("empty");
+        Assert.Equal("99 99 99", game.Play(3));
+    }
+
+    [Theory]
+    [InlineData(false, 16)]
+    [InlineData(true, 16)]
+    [InlineData(false, 8)]
+    [InlineData(true, 8)]
+    public void APausedSetterGoesBackExactly(bool dense, ushort speed)
+    {
+        using var game = new Game(dense);
+        game.Start("stance");
+        game.Play(3);
+        game.Pause("stance");
+        game.Start("inside", speed);
+        var forward = game.Play(10).Split(' ');
+        var back = game.Play(9, forward: false).Split(' ');
+        Assert.Equal(forward.Reverse().Skip(1), back);
+        Assert.Equal(forward.Skip(1), game.Play(9).Split(' '));
+    }
+}
