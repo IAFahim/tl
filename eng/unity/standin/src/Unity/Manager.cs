@@ -154,11 +154,18 @@ namespace Unity.Entities
         }
         public readonly void AddComponent<T>(NativeArray<Entity> entities) { foreach (var entity in entities.ToArray()) AddComponent<T>(entity); }
         public readonly void AddComponent<T>(EntityQuery query) => AddComponent(query, ComponentType.ReadWrite<T>());
-        public readonly void AddComponent(EntityQuery query, ComponentType type) => Each(query, type.TypeIndex, true);
-        public readonly void AddComponent(EntityQuery query, in ComponentTypeSet types) { var copy = types; for (var i = 0; i < copy.Length; i++) AddComponent(query, copy.GetComponentType(i)); }
-        public readonly void RemoveComponent(EntityQuery query, ComponentType type) => Each(query, type.TypeIndex, false);
+        public readonly void AddComponent(EntityQuery query, ComponentType type) => Each(query, [type.TypeIndex], true);
+        public readonly void AddComponent(EntityQuery query, in ComponentTypeSet types)
+        {
+            var copy = types;
+            if (copy.Length == 0) return;
+            Span<TypeIndex> set = stackalloc TypeIndex[copy.Length];
+            for (var i = 0; i < set.Length; i++) set[i] = copy.GetTypeIndex(i);
+            Each(query, set, true);
+        }
+        public readonly void RemoveComponent(EntityQuery query, ComponentType type) => Each(query, [type.TypeIndex], false);
         public readonly void RemoveComponent<T>(EntityQuery query) => RemoveComponent(query, ComponentType.ReadWrite<T>());
-        readonly void Each(EntityQuery query, TypeIndex type, bool add)
+        readonly void Each(EntityQuery query, ReadOnlySpan<TypeIndex> types, bool add)
         {
             var data = query.Data;
             var whole = new List<IntPtr>();
@@ -166,22 +173,22 @@ namespace Unity.Entities
             var walk = new ChunkWalk(data);
             while (walk.Next())
             {
-                if (walk.Chunk->Arch->IndexOf(type) >= 0 == add) continue;
+                var i = 0;
+                while (i < types.Length && (walk.Chunk->Arch->IndexOf(types[i]) >= 0) == add) i++;
+                if (i == types.Length) continue;
                 if (walk.Enabled == walk.Chunk->Count) { whole.Add((IntPtr)walk.Chunk); continue; }
                 for (var row = 0; row < walk.Chunk->Count; row++) if (walk.Has(row)) single.Add(walk.Chunk->Entities[row]);
             }
             if (whole.Count == 0 && single.Count == 0) return;
-            Store.BeforeStructuralChange();
-            foreach (Chunk* chunk in whole)
+            var store = Store;
+            store.BeforeStructuralChange();
+            Archetype Target(Archetype from, ReadOnlySpan<TypeIndex> set)
             {
-                var from = Store.Of(chunk->Arch);
-                Store.MoveChunk(chunk, add ? Store.With(from, type) : Store.Without(from, type));
+                foreach (var type in set) from = add ? store.With(from, type) : store.Without(from, type);
+                return from;
             }
-            foreach (var entity in single)
-            {
-                var from = Store.Of(Store.ChunkOf(entity)->Arch);
-                Store.MoveEntity(entity, add ? Store.With(from, type) : Store.Without(from, type));
-            }
+            foreach (Chunk* chunk in whole) store.MoveChunk(chunk, Target(store.Of(chunk->Arch), types));
+            foreach (var entity in single) store.MoveEntity(entity, Target(store.Of(store.ChunkOf(entity)->Arch), types));
         }
 
         public readonly bool AddComponentData<T>(Entity entity, T data) where T : unmanaged, IComponentData

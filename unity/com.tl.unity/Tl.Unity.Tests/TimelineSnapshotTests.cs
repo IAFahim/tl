@@ -841,6 +841,57 @@ namespace Tl.Unity.Tests
             Recycled(manager, entity);
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void AddingAComponentSetUsesTheOriginalQuery(bool filtered, bool bufferFirst)
+        {
+            using var world = new World("Add a set to the matching rows");
+            var manager = world.EntityManager;
+            var absent = manager.CreateEntity();
+            var excluded = manager.CreateEntity(typeof(Gate), typeof(Live));
+            manager.SetComponentData(excluded, new Live { Value = 17 });
+            var kept = manager.CreateEntity(typeof(Gate), typeof(TlPickedRun));
+            Fill(manager, kept, 61);
+            var rows = new Entity[130];
+            for (var i = 0; i < rows.Length; i++)
+            {
+                rows[i] = manager.CreateEntity(typeof(Gate));
+                manager.SetComponentData(rows[i], new Gate { Value = i + 1 });
+                if (filtered && (i & 1) != 0) manager.SetComponentEnabled<Gate>(rows[i], false);
+            }
+
+            using var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<Gate>().WithNone<Live>();
+            using var query = builder.Build(manager);
+            Assert.AreEqual(1 + (filtered ? rows.Length / 2 : rows.Length), query.CalculateEntityCount());
+            var live = ComponentType.ReadWrite<Live>();
+            var runs = ComponentType.ReadWrite<TlPickedRun>();
+            var types = bufferFirst ? new ComponentTypeSet(runs, live) : new ComponentTypeSet(live, runs);
+            manager.AddComponent(query, types);
+            Assert.AreEqual(0, query.CalculateEntityCount());
+            manager.AddComponent(query, types);
+
+            Assert.IsFalse(manager.HasComponent<Live>(absent));
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(absent));
+            Assert.AreEqual(17, manager.GetComponentData<Live>(excluded).Value);
+            Assert.IsFalse(manager.HasBuffer<TlPickedRun>(excluded));
+            Assert.IsTrue(manager.HasComponent<Live>(kept));
+            HasRuns(manager, kept, 61);
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var selected = !filtered || (i & 1) == 0;
+                var row = rows[i];
+                Assert.AreEqual(i + 1, manager.GetComponentData<Gate>(row).Value);
+                Assert.AreEqual(selected, manager.IsComponentEnabled<Gate>(row));
+                Assert.AreEqual(selected, manager.HasComponent<Live>(row));
+                Assert.AreEqual(selected, manager.HasBuffer<TlPickedRun>(row));
+                if (!selected) continue;
+                Assert.AreEqual(0, manager.GetComponentData<Live>(row).Value);
+                Assert.AreEqual(0, manager.GetBuffer<TlPickedRun>(row, true).Length);
+            }
+        }
+
         [Test]
         public void EnabledFilteredCleanupRemovalLeavesLiveRowsAndUnselectedBuffer()
         {
