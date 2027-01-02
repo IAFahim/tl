@@ -404,6 +404,7 @@ public sealed unsafe class RewindBuffer : IDisposable
         var latest = Latest;
         if (!GoTo(tick)) return false;
         Resume();
+        var wasRepeating = Repeating;
         Repeating = true;
         try
         {
@@ -414,7 +415,7 @@ public sealed unsafe class RewindBuffer : IDisposable
                 if (Latest != before + 1 || Looking) throw new InvalidOperationException("The step must call Record once.");
             }
         }
-        finally { Repeating = false; }
+        finally { Repeating = wasRepeating; }
         return true;
     }
 

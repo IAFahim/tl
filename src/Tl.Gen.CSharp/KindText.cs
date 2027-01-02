@@ -41,8 +41,6 @@ internal static class KindText
     internal static string SetterAny(string rated = "")
         => $"var __any = __smp != 0; for (var __i = 0; {rated}!__any && __i < __cnt; __i++) __any = __run[__i].Rate == 0;";
 
-    // At tick zero, a built score has a cell exactly when its timeline mask includes the kind.
-    // Keep the reverse scan of a removed slot out of the live sample path.
     internal static string SetterState(string slot, string copies, string score, string rated = "")
         => $"var {slot} = __run[__i]; var __q = __smp + __i; var __still = {rated}({slot}.Rate != 0 || __sj != 0);\n"
             + $"if ({rated}__p < __smp && {copies}[__p].Slot == __i)\n{{\n__q = __p;\n"

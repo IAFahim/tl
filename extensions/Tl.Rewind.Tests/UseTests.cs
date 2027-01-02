@@ -311,6 +311,65 @@ public sealed unsafe partial class UseTests
     }
 
     [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(1, false, false)]
+    [InlineData(1, true, false)]
+    [InlineData(1, false, true)]
+    [InlineData(1, true, true)]
+    public void NestedReplayKeepsTheOuterStepQuiet(int back, bool innerFails, bool outerFails)
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 50).Keep(game.Tallies).Keep(game.Bag);
+        var seen = new List<(Tally[], int[], int[])> { game.Look() };
+        for (var t = 0; t < 5; t++)
+        {
+            game.Step(t == 0);
+            buffer.Record();
+            seen.Add(game.Look());
+        }
+        var calls = 0;
+        var quiet = true;
+        void Inner()
+        {
+            Assert.True(buffer.Repeating);
+            calls++;
+            game.Step(false);
+            buffer.Record();
+            if (innerFails) throw new ApplicationException();
+        }
+        void Outer()
+        {
+            quiet &= buffer.Repeating;
+            var start = buffer.Latest - back;
+            if (innerFails) Assert.Throws<ApplicationException>(() => buffer.Again(start, Inner));
+            else Assert.True(buffer.Again(start, Inner));
+            quiet &= buffer.Repeating;
+            if (outerFails) throw new OperationCanceledException();
+            game.Step(false);
+            buffer.Record();
+        }
+        if (outerFails) Assert.Throws<OperationCanceledException>(() => buffer.Again(3, Outer));
+        else Assert.True(buffer.Again(3, Outer));
+        var end = outerFails ? 3 : 5;
+        Assert.Equal((outerFails ? 1 : 2) * back, calls);
+        Assert.False(buffer.Repeating);
+        Assert.False(buffer.Looking);
+        Assert.Equal(end, buffer.Latest);
+        Assert.Equal(end, buffer.Now);
+        Same(seen[end], game.Look());
+        for (var tick = end - 1; tick > 0; tick--)
+        {
+            Assert.True(buffer.GoTo(tick));
+            Same(seen[tick], game.Look());
+        }
+        buffer.Return();
+        Assert.Equal(end, buffer.Now);
+        Assert.False(buffer.Looking);
+        Same(seen[end], game.Look());
+        Assert.True(quiet);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]

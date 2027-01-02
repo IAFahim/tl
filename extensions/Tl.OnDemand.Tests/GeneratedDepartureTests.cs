@@ -131,7 +131,6 @@ public sealed unsafe class GeneratedDepartureTests
         Reject(image);
         Bytes(image)[shape] |= 128;
 
-        // Locate the source word by changing just that word in a second save.
         game.Players.Kinds.CrossingsOf(0)[0].Tick = 2;
         using var probe = new PlaybackImage();
         game.Players.Save(probe);

@@ -350,6 +350,37 @@ namespace GoesBackTests
             StringAssert.Contains($"the sample never plays {kind.Name}, so nothing was proven", string.Join("\n", found));
         }
 
+        [Test]
+        public void AKindFedOnlyByAnUnplayedSettingsTypeGetsNoProof()
+        {
+            static void Heal(Stage stage)
+            {
+                stage.Entities.AddBuffer<Follower>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<Follower>().Keep<Wolf>());
+                stage.Play(new WardClip(), new SummonClip { Heals = 5 });
+            }
+            var found = GoesBack.Check(Heal, new GoesBackAttribute(typeof(Shielding), typeof(Health)));
+            StringAssert.Contains("the sample never plays Shielding, so nothing was proven", string.Join("\n", found));
+            Assert.IsEmpty(GoesBack.Check(Heal, new GoesBackAttribute(typeof(SummonClip), typeof(Health))));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlyTheActualTrackOrMarkerCanProveItsKind(bool mark)
+        {
+            void Heal(Stage stage)
+            {
+                stage.Entities.AddBuffer<Follower>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<Follower>().Keep<Wolf>());
+                var ward = new WardClip { Strength = 5 };
+                if (mark) stage.Mark(ward);
+                else stage.Play(new OtherWard(), ward);
+            }
+            var proof = new GoesBackAttribute(typeof(Shielding), typeof(Health));
+            StringAssert.Contains("the sample never plays Shielding, so nothing was proven", string.Join("\n", GoesBack.Check(Heal, proof)));
+            Assert.IsEmpty(GoesBack.Check(Heal, new GoesBackAttribute(typeof(Summoning), typeof(Health))));
+        }
+
         [TestCase(nameof(Glows))]
         [TestCase(nameof(WardsThroughAKindOfAnotherAssembly))]
         public void AKindThatThePlayedClipFeedsHasAProof(string name)
@@ -435,6 +466,16 @@ namespace GoesBackTests
         {
             var found = GoesBack.Check(stage => Max(stage, 7), Recorded(typeof(MaxClip), typeof(MaxLevel)));
             StringAssert.Contains("MaxLevel never changed", string.Join("\n", found));
+        }
+
+        [TestCase(GoesBackMode.Directional)]
+        [TestCase(GoesBackMode.Recorded)]
+        public void TrackSettingsDoNotCountAsAPlayedClip(GoesBackMode mode)
+        {
+            var settings = typeof(TlNoSettings<SummonClip>);
+            var proof = new GoesBackAttribute(settings, typeof(Health)) { Mode = mode };
+            var found = GoesBack.Check(stage => stage.Play(new SummonClip { Heals = 5 }), proof);
+            StringAssert.Contains($"never plays {settings.Name}", string.Join("\n", found));
         }
 
         [TestCase(typeof(MaxClip))]

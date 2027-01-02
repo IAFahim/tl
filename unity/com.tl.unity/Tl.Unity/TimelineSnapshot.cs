@@ -981,7 +981,6 @@ namespace Tl.Unity
             return reader.AtEnd && (apply || found == header.HasOrigins);
         }
 
-        // Inspect the saved buffer with a copy of the cursor, before installing any state.
         private static bool CheckOrigins(SnapshotReader reader, int timelines, ref bool found)
         {
             if (!reader.TryReadFlag(out var present)) return false;

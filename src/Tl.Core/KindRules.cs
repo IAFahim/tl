@@ -337,8 +337,6 @@ public static unsafe class KindRules
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
-                // The last reserved cell belongs only to this slot. Keep its origin there
-                // until the last sample overwrites it; short runs compact only used cells.
                 var final = starts[i] + limit - 1;
                 var origin = j == 0 ? s->Timeline : copies[final].Tick;
                 if (j == 0 && limit > 1) copies[final].Tick = origin;
@@ -566,8 +564,6 @@ public static unsafe class KindRules
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindCrossing
 {
-    // Only a removed sample (Timeline == 0) stores the slot's original timeline in Tick.
-    // It is not a playable frame, so AsPlayback returns an empty slot.
     public ushort Timeline, Tick;
     public PlaybackFlags Flags;
     public byte Slot, Substep;

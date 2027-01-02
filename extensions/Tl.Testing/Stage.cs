@@ -56,7 +56,9 @@ public sealed class Stage
 
     internal int End => Math.Max(Tracks.SelectMany(track => track.Clips).Select(clip => (int)clip.End).DefaultIfEmpty().Max(), Markers.Select(marker => (int)marker.Tick + 1).DefaultIfEmpty().Max());
 
-    internal bool Plays(Type clip) => Types.Contains(clip);
+    internal bool HasClip(Type clip, Type[]? p = null) =>
+        (p?.Length is null or 1) && Markers.Any(m => m.Type == clip)
+        || Tracks.Any(t => (p == null || p.Length == 2 && t.Type == p[0]) && t.Clips.Any(c => c.Type == clip && c.Start < c.End));
 
     internal void Repeat(int copies)
     {

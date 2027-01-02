@@ -60,6 +60,33 @@ public sealed class StandaloneKindTests
     }
 
     [Fact]
+    public void AKindCalledOnlyByAnUnplayedSettingsTypeGetsNoProof()
+    {
+        static void Heal(Stage stage) => stage.Play(new RelayClip(), new SummonClip { Heals = 5 });
+        Assert.Contains("the sample never plays Healing, so nothing was proven", Check(typeof(Healing), Heal));
+        Assert.Empty(Check(typeof(Summoning), Heal));
+        Assert.Empty(Check(typeof(Healing), Relays));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyTheActualTrackOrMarkerCanProveItsKind(bool mark)
+    {
+        void Heal(Stage stage)
+        {
+            var relay = new RelayClip { Heals = 5 };
+            if (mark) stage.Mark(relay);
+            else stage.Play(new OtherRelay(), relay);
+        }
+
+        Assert.Contains("the sample never plays Healing, so nothing was proven", Check(typeof(Healing), Heal));
+        Assert.Empty(Check(typeof(Summoning), Heal));
+        Assert.Contains("the sample never plays Summoning, so nothing was proven", Check(typeof(Summoning), Relays));
+        Assert.Empty(Check(typeof(Healing), Relays));
+    }
+
+    [Fact]
     public void AKindThatThePlayedClipFeedsHasAProof() => Assert.Empty(Check(typeof(Summoning), static stage => stage.Play(new SummonClip { Heals = 5 })));
 
     [Fact]
@@ -366,9 +393,34 @@ public struct HealingOnlyAnArgument : IHeal
 }
 
 [TlClip("Sample/Relay")]
-public struct RelayClip
+public struct RelayClip : IBlend<SummonClip>
 {
     public int Heals;
+    public void Blend(in SummonClip a, in SummonClip b, float factor, out SummonClip result) => result = a;
+}
+
+public struct RelaySummonTrack : ITrack<RelayClip, SummonClip>
+{
+    [Feeds(typeof(Summoning))]
+    public static Summoned Heal(in Frame<RelayClip, SummonClip> frame) => new() { Health = frame.Direction * frame.Clip.Heals };
+}
+
+public struct OtherRelay : IBlend<RelayClip>
+{
+    public int Value;
+    public void Blend(in RelayClip a, in RelayClip b, float factor, out RelayClip result) => result = a;
+}
+
+public struct OtherRelayTrack : ITrack<OtherRelay, RelayClip>
+{
+    [Feeds(typeof(Summoning))]
+    public static Summoned Heal(in Frame<OtherRelay, RelayClip> frame) => new() { Health = frame.Direction * frame.Clip.Heals };
+}
+
+public struct RelayMarker : IMarker<RelayClip>
+{
+    [Pulse(typeof(Summoning), On = ClipEvent.Marker)]
+    public static Summoned Heal(in MarkerFrame<RelayClip> frame) => new() { Health = frame.Direction * frame.Marker.Heals };
 }
 
 public struct RelayTrack : ITlTrack<RelayClip>

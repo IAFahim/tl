@@ -633,7 +633,6 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal bool MatchRows(PlaybackImage m)
     {
-        // The kind count is at most 64. Bit 7 makes old readers fail their shape check.
         const long origins = 128;
         var shape = (long)_generation << 8 | (uint)_kindCount;
         var saved = m.Of(m.Saving && HasDepartures() ? shape | origins : shape);

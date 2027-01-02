@@ -631,8 +631,6 @@ namespace PackedRows
                 *version = 8;
                 Assert.IsTrue(reader.Restore(manager, in saved));
 
-                // Two otherwise identical saves locate the source word without assuming
-                // a particular chunk layout, buffer order or size of the snapshot header.
                 samples = manager.GetBuffer<PlaybackCrossing>(row);
                 var last = samples[1];
                 last.Value.Timeline = 0;
