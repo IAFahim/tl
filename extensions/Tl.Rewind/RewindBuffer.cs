@@ -96,7 +96,10 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         if (column == null) throw new ArgumentNullException(nameof(column));
         Open();
-        _columns.Add(new RewindColumn(typeof(T).Name, typeof(T), (byte*)column, (long)count * sizeof(T), _ring).Within(_limit));
+        var bytes = (long)count * sizeof(T);
+        foreach (var kept in _columns)
+            if (kept.Same<T>(column, bytes)) return this;
+        _columns.Add(new RewindColumn(typeof(T).Name, typeof(T), (byte*)column, bytes, _ring).Within(_limit));
         return this;
     }
 
