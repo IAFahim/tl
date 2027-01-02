@@ -386,6 +386,26 @@ public sealed unsafe partial class UseTests
         Assert.Equal(seen[30], Look());
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ADisposedTableRefusesRewindWithoutTakingOwnership(bool handovers, bool attached)
+    {
+        using var players = new PlaybackTable(1) { KeepHandovers = handovers };
+        using var original = attached ? new RewindBuffer(players, 1) : null;
+        players.Dispose();
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RewindBuffer(players, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RewindBuffer(players, 1, -1));
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var error = Assert.Throws<ObjectDisposedException>(() => new RewindBuffer(players, 1));
+            Assert.Equal(nameof(PlaybackTable), error.ObjectName);
+            Assert.Equal((false, handovers), (players.Stirred != null, players.KeepHandovers));
+            if (original != null) Assert.Throws<ObjectDisposedException>(original.Record);
+        }
+    }
+
     [Fact]
     public void ATableHasOneBufferAndGetsItsOwnSettingsBack()
     {

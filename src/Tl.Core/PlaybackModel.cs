@@ -330,7 +330,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     public RequestQueue* Consumer => _requests;
     public ClosingList* Closing => _closing;
 
-    PlaybackTable Alive => _disposed ? throw new ObjectDisposedException(nameof(PlaybackTable)) : this;
+    internal PlaybackTable Alive => _disposed ? throw new ObjectDisposedException(nameof(PlaybackTable)) : this;
 
     public int CountOf(int entity)
     {
