@@ -83,7 +83,7 @@ Every verb takes the entity first, then the timeline (or channel), then the rest
 
 Channel zero can hold several instances of the same timeline, including instances at the same tick. Stop, Seek, Pause, Resume, Reverse and SetSpeed by timeline id visit every live match in slot order. Nonzero channels retain their exclusive replacement rule.
 
-Grant owners can pass a nonzero `uint instanceKey` with `players.Start(entity, timeline, at, instanceKey)` or `Requests.Start(timeline, at, instanceKey)`. The key is unique among live slots on that entity and follows the slot across `Next`. Use `StopInstance` to stop one grant by key even after the timeline id changes. Read a slot’s key with `players.InstanceKeyOf(entity, slot)`. Zero is the default unkeyed value. Starting another live instance with the same nonzero key is ignored unless it replaces that same instance on its channel.
+Grant owners can pass a nonzero `uint instanceKey` with `players.Start(entity, timeline, at, instanceKey)` or `Requests.Start(timeline, at, instanceKey)`. The key is unique among live slots on that entity and follows the slot across `Next`. Use `StopInstance` to stop one grant by key even after the timeline id changes. In Unity, a `TimelineRequest` with an `InstanceKey` and the verb Pause, Resume, Seek, Reverse or Speed reaches that grant alone. Read a slot’s key with `players.InstanceKeyOf(entity, slot)`. Zero is the default unkeyed value. Starting another live instance with the same nonzero key is ignored unless it replaces that same instance on its channel.
 
 ## Starting a timeline on another entity
 

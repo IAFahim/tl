@@ -109,6 +109,35 @@ public unsafe class PlaybackRulesTests
         }
     }
 
+    [Theory]
+    [InlineData(RequestOp.Pause, 0)]
+    [InlineData(RequestOp.Resume, 0)]
+    [InlineData(RequestOp.Seek, 2)]
+    [InlineData(RequestOp.Reverse, 1)]
+    [InlineData(RequestOp.Speed, 32)]
+    public void AControlWithAnInstanceKeyReachesThatInstanceAlone(RequestOp op, int at)
+    {
+        var slots = Slots();
+        fixed (LibraryTimeline* timelines = Timelines)
+        {
+            foreach (var key in new uint[] { 23, 0, 24 }) PlaybackRules.Apply(ref slots, timelines, Timelines.Length, RequestOp.Start, 4, 0, key);
+            if (op == RequestOp.Resume) Apply(ref slots, RequestOp.Pause, 4);
+            var before = slots.Items.ToArray();
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, op, 0, (ushort)at, 25);
+            Assert.Equal(before, slots.Items);
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, op, 0, (ushort)at, 24);
+            Assert.Equal(before[0], slots[0]);
+            Assert.Equal(before[1], slots[1]);
+            Assert.NotEqual(before[2], slots[2]);
+            var keyed = slots[2];
+            slots.Items[2] = before[2];
+            Apply(ref slots, op, 4, (ushort)at);
+            Assert.Equal(keyed, slots[2]);
+            Assert.NotEqual(before[0], slots[0]);
+            Assert.NotEqual(before[1], slots[1]);
+        }
+    }
+
     [Fact]
     public void SeekClearsPredecessorAndRetainsKeyEvenOnPendingEntry()
     {

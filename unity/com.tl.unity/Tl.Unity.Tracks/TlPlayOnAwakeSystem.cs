@@ -32,6 +32,7 @@ namespace Tl.Unity
 
     [BurstCompile]
     [UpdateInGroup(typeof(TimelineSimulationGroup), OrderFirst = true)]
+    [UpdateBefore(typeof(TlPickRequestSystem))]
     [UpdateBefore(typeof(TlRequestResolveSystem))]
     public partial struct TlBoundRequestSystem : ISystem
     {
