@@ -70,5 +70,5 @@ public sealed class Stage
             }
     }
 
-    static byte[] Bytes<T>(T value) where T : unmanaged => System.Runtime.InteropServices.MemoryMarshal.AsBytes([value]).ToArray();
+    internal static byte[] Bytes<T>(T value) where T : unmanaged => System.Runtime.InteropServices.MemoryMarshal.AsBytes([value]).ToArray();
 }

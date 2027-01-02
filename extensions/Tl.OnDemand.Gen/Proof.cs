@@ -256,7 +256,7 @@ internal sealed class Prover(CSharpCompilation compilation) : Doubts
 
     internal KindProof? Kind(INamedTypeSymbol type, bool each)
     {
-        IMethodSymbol apply = MethodOf(type, "Apply")!;
+        var apply = MethodOf(type, "Apply")!;
         IMethodSymbol? idle = MethodOf(type, "Idle"), combine = each ? null : MethodOf(type, "Combine");
         var pure = new Purity(compilation);
         if (!new[] { apply, idle, combine }.All(m => m is null || pure.Check(m)))
@@ -420,12 +420,8 @@ internal sealed class Prover(CSharpCompilation compilation) : Doubts
     void Do(IOperation? operation)
     {
         if (operation is null || Why is not null) return;
-        if (_dead)
-        {
-            Skip(operation);
-            return;
-        }
-        switch (operation)
+        if (_dead) Skip(operation);
+        else switch (operation)
         {
             case IMethodBodyOperation body: Do(body.BlockBody ?? body.ExpressionBody); break;
             case IBlockOperation block: foreach (var inner in block.Operations) Do(inner); break;

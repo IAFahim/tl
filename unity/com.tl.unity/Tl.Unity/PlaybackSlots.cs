@@ -194,7 +194,7 @@ namespace Tl.Unity
                     generation = PublishedGeneration(manager);
                     lookUpGeneration = false;
                 }
-                hash.History(history.Generation == generation ? history : default);
+                hash.History(history.Generation == generation ? history.Hashed(state.Read(slot).InstanceKey) : default);
             }
         }
 

@@ -415,8 +415,11 @@ public static class TlInstaller
         }
         $events = Last 'TL-DEMO events .*'
         if ($events -or $imported -contains 'Events demo') {
-            $strikes = Get-Field $events 'strikes'; $health = Get-Field $events 'health'; $hurt = Get-Field $events 'hurt'; $sparks = Get-Field $events 'sparks'
-            Report 'Events' ($strikes -eq '15' -and $health -eq '10' -and $hurt -eq '15' -and $sparks -eq '15') "strikes $strikes (expected 15), dummy health $health (expected 10), hurt $hurt, sparks $sparks (expected 15)"
+            $strikes = Get-Field $events 'strikes'; $health = Get-Field $events 'health'; $hurt = Get-Field $events 'hurt'; $sparks = Get-Field $events 'sparks'; $heightMask = Get-Field $events 'heightMask'
+            # A pinned older package still emits health rather than the authored-height evidence.
+            $proof = if ($health) { "legacy dummy health $health (expected 10)" } else { "spark-height mask $heightMask (expected 7)" }
+            $proofOk = ($health -eq '10' -and -not $heightMask) -or (-not $health -and $heightMask -eq '7')
+            Report 'Events' ($strikes -eq '15' -and $hurt -eq '15' -and $sparks -eq '15' -and $proofOk) "cues $strikes (expected 15), hurt $hurt, sparks $sparks (expected 15 each), $proof"
         }
         $many = Last 'TL-DEMO many-at-once .*'
         if ($many -or $imported -contains 'Many At Once') {

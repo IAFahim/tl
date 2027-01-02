@@ -25,6 +25,8 @@ namespace Tl.Testing
         readonly SimulationSystemGroup simulation;
         readonly EntityQuery direction;
         readonly float step;
+        readonly Assembly[] used;
+        readonly Type[] systems;
         readonly ComponentType?[] eventBuffers;
         public int[] Delivered { get; }
         public bool UsesCustomTick => false;
@@ -52,16 +54,18 @@ namespace Tl.Testing
                     .OrderBy(entity => cast.Names[entity], StringComparer.Ordinal).ThenBy(entity => entity.Index).ThenBy(entity => entity.Version).ToArray();
                 for (var i = 0; i < direct.Length; i++) cast.AttributionNames.Add(direct[i], $"direct:{i}:{cast.Names[direct[i]]}");
                 stage.Repeat(copies);
-                library = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
+                used = Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly));
+                library = Bake(rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, keep);
                 library.Publish(manager);
-                DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray());
+                systems = DefaultWorldInitialization.GetAllSystems(WorldSystemFilterFlags.Default).Where(IsPlayed).ToArray();
+                DefaultWorldInitialization.AddSystemsToRootLevelSystemGroups(world, systems);
                 simulation = world.GetExistingSystemManaged<SimulationSystemGroup>();
                 world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>().RateManager = null;
                 manager.AddComponent(stage.Player, new ComponentTypeSet(typeof(Tl.Unity.Playback), typeof(TimelineRequest), typeof(TimelinePlaying)));
                 manager.SetComponentEnabled<TimelinePlaying>(stage.Player, false);
                 if (preserveSetup && keep != null)
                 {
-                    using var full = Bake(sample, rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, null);
+                    using var full = Bake(rate, loops ? (uint)End + 2 : ushort.MaxValue / 2, loops, null);
                     AddWhatTheTimelineNeeds(full);
                 }
                 AddWhatTheTimelineNeeds(library);
@@ -83,7 +87,7 @@ namespace Tl.Testing
 
         public static bool IsEvent(Type type) => type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(TimelineEvent<>);
 
-        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute));
+        public bool Plays(Type clip) => stage.Plays(clip) || clip.IsDefined(typeof(TlKindAttribute)) && GoesBack.Runs(clip, stage, used, systems);
 
         public bool PlaysClip(Type type) => stage.Tracks.Any(track => track.Clips.Any(clip => clip.Type == type && clip.Start < clip.End))
             || stage.Markers.Any(marker => marker.Type == type);
@@ -172,13 +176,13 @@ namespace Tl.Testing
             return all.ToArray();
         }
 
-        TlLibrary Bake(Action<Stage> sample, uint rate, uint duration, bool loops, Func<Type, bool>? keep)
+        TlLibrary Bake(uint rate, uint duration, bool loops, Func<Type, bool>? keep)
         {
             var timeline = new TypedTimeline { Name = Name, Duration = duration, Loops = loops };
             GoesBack.Fill(timeline, stage, keep);
             var manifest = LibraryBake.Manifest(new List<string> { Name }, new List<string>(), rate);
             var tlb = LibraryBake.BakeTyped(timeline, manifest);
-            var kinds = LibraryBake.Kinds(Libraries.Behind(stage.Types.Select(type => type.Assembly).Append(sample.Method.DeclaringType.Assembly)));
+            var kinds = LibraryBake.Kinds(used);
             var part = new LibraryPart { Name = Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(Name, tlb, kinds) };
             return TlLibrary.FromBytes(LibraryAssembler.Assemble(new List<LibraryPart> { part }, rate, LibrarySettings.Default));
         }

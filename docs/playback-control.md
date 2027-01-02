@@ -28,7 +28,7 @@ One request vocabulary in Core (`RequestOp`), written by plain code (`PlaybackTa
 
 ## Speed
 
-`SetSpeed(timeline, sixteenths)` and `SetChannelSpeed(channel, sixteenths)` set how many ticks a playback crosses per step: `n / 16` ticks (16 and 0 mean 1x; 4 is 0.25x, 64 is 4x, at most 255). The step crosses `(Phase + n) >> 4` ticks and keeps `Phase = (Phase + n) & 15`, so 1.5x crosses 1, 2, 1, 2 ticks. Seek clears `Phase`. A playback that crosses no tick in a step contributes nothing that step.
+`SetSpeed(timeline, sixteenths)` and `SetChannelSpeed(channel, sixteenths)` set how many ticks a playback crosses per step: `n / 16` ticks (16 and 0 mean 1x; 4 is 0.25x, 64 is 4x, at most 255). The step crosses `(Phase + n) >> 4` ticks and keeps `Phase = (Phase + n) & 15`, so 1.5x crosses 1, 2, 1, 2 ticks. Seek clears `Phase`. A playback that crosses no tick in a step raises nothing and adds nothing that step. A value set with `While<T>`, or by a kind with `Sets = true`, still counts it: when another playback of the entity runs that kind, the clip the first one stands on takes part, so the value holds at any mix of speeds.
 
 Over any number of steps, a playback at any speed applies exactly what 1x applies over the same crossed ticks, in order: spans, pulses (`[Pulse]` on clip start, clip end and markers), `Each`-mode kinds, handover to the next timeline, loops and holds, forward and backward. Mixed speeds on one entity meet in substep 0, where game pulses (`KindPulses.To`) also land. Scenes can set speed (`"op": "SetSpeed"`, `"speed": 2`, a multiple of 1/16; `docs/json-format.md`).
 
@@ -128,7 +128,7 @@ When an entity's kind set misses a kind the timeline (or its `next` chain) feeds
 
 `Reverse(timeline, true)` plays one timeline backward, and `world.Tick(players, forward: false)` the whole world. N steps back undo exactly the last N steps, one-shots included. [Go back in time](rewind.md#backward-play) has the rules: other speeds, the start of a timeline, which values come back, and going back through a `Next` handover.
 
-The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
+The loader derives `LibraryView.NoNext` once from the baked timelines, for hosts that want to know whether a library has handovers. With history on, an unkeyed slot reads and writes motion history only at the ends of a timeline that has a `Next` or that [loops with a set value on its last tick](rewind.md#going-back-through-a-handover). The native hosts leave instance-key storage untouched on unkeyed starts.
 
 ## Save and restore
 
@@ -182,11 +182,12 @@ Only what still differs, and why:
 | A pulse to a row outside the table | throws | n/a (an `Entity` without the kind is counted) | |
 | Event record fields | `Entity` = row, `Sequence` across the drain | `Entity` unused, `Sequence` per entity | per-entity buffers |
 | Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else fits no system | ECS components |
-| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | the generated Unity jobs run kinds only |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
 | `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind groups | the members share one entry row | each member has its own entry buffer and job | one buffer type per kind |
+| Kind groups | the members share one entry row, so disabling one for an entity disables the group there | each member has its own entry buffer and job, and is enabled on its own | one buffer type per kind |
+| A game pulse to a kind the loaded library does not hold | taking the sender throws | dropped and counted in `TimelineKindTick.DroppedPulses` | a job cannot throw |
+| A library without kinds | `Advance`, or `Tick` with a `KindStore` | always as `Advance`: after its first step a new start is one tick further than with `Tick` | such a library needs no kind components |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `TimelineKindTick.DroppedStarts`; `TL_CHECKED` throws at the end of the step | a job cannot throw |
 | Checked builds | `Debug` or `TlChecked=true` | scripting define `TL_CHECKED` | |

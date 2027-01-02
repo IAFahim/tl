@@ -9,8 +9,14 @@ public static class LibraryBake
     public static byte[] BakeTyped(TypedTimeline timeline, LibraryManifest? manifest = null)
         => TimelineBaker.BakeTyped(timeline, NoAssemblies, manifest);
 
+    internal static void ValidateTimelineCount(int count)
+    {
+        if (count > ushort.MaxValue) throw new BakeDiagnosticException("project.timelines has too many entries.");
+    }
+
     public static LibraryManifest Manifest(IReadOnlyList<string> timelines, IReadOnlyList<string> channels, uint tickRate)
     {
+        ValidateTimelineCount(timelines.Count);
         if (channels.Count > byte.MaxValue) throw new BakeDiagnosticException("project.channels has too many entries.");
         var manifest = new LibraryManifest { TickRate = tickRate };
         for (var i = 0; i < timelines.Count; i++)

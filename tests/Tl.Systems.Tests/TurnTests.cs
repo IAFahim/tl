@@ -12,14 +12,14 @@ public sealed unsafe class TurnTests
 
     static readonly byte[] Library = Bake();
 
-    static byte[] Bake()
+    static byte[] Bake(uint firstEnd = 2)
     {
         var kinds = LibraryBake.Kinds([typeof(TallyTrack).Assembly]);
         string[] names = ["a-loop", "b-lap", "c-first", "d-second", "e-third", "f-once", "g-one", "h-tail", "i-tens"];
         var manifest = LibraryBake.Manifest(names, [], 60);
         TypedTimeline[] timelines =
         [
-            Timeline("a-loop", 7, true, null, (0, 1, 5), (2, 6, 3)), Timeline("b-lap", 1, true, null, (0, 1, 2)), Timeline("c-first", 3, false, "d-second", (0, 2, 4)), Timeline("d-second", 1, false, "e-third", (0, 1, 9)),
+            Timeline("a-loop", 7, true, null, (0, 1, 5), (2, 6, 3)), Timeline("b-lap", 1, true, null, (0, 1, 2)), Timeline("c-first", 3, false, "d-second", (0, firstEnd, 4)), Timeline("d-second", 1, false, "e-third", (0, 1, 9)),
             Timeline("e-third", 5, true, null, (0, 5, 1), (4, 5, 6)), Timeline("f-once", 6, false, null, (0, 1, 8), (3, 6, 2)), Timeline("g-one", 1, false, null, (0, 1, 7)), Timeline("h-tail", 4, false, null, (3, 4, 5)),
             Timeline("i-tens", 8, false, null, Enumerable.Range(0, 8).Select(i => ((uint)i, (uint)i + 1, (int)Math.Pow(10, i))).ToArray()),
         ];
@@ -50,7 +50,7 @@ public sealed unsafe class TurnTests
 
     sealed class Game : IDisposable
     {
-        readonly TimelineWorld _world = new(Library);
+        readonly TimelineWorld _world;
         readonly KindStore? _kinds;
         readonly Events<Toll> _tolls = new(64);
         readonly Tally[] _tallies = new Tally[Rows];
@@ -62,8 +62,9 @@ public sealed unsafe class TurnTests
         public readonly int[] Heard = new int[Rows];
         int _steps;
 
-        public Game(Arm arm)
+        public Game(Arm arm, byte[]? library = null)
         {
+            _world = new(library ?? Library);
             if (arm == Arm.Bare) return;
             _kinds = new KindStore(_world, Players) { DenseEnabled = arm == Arm.Packed };
         }
@@ -283,7 +284,36 @@ public sealed unsafe class TurnTests
         return lights;
     }
 
-    static int LitBy(ushort timeline, int done, bool cameBack) => !cameBack ? done : (timeline, done) switch { (1, 0) => 7, (2, 0) => 1, (5, 0) => 5, (3, 3) => -1, (3, 4) or (4, 1) => done + 5, _ => done };
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    public void ASetterLooksBackToTheRememberedPredecessor(Arm arm)
+    {
+        using var game = new Game(arm, Bake(firstEnd: 3));
+        for (var row = 0; row < Rows; row++) game.Players.Start(row, 3);
+        for (var step = 0; step < 3; step++) game.Step(true);
+        Assert.Equal((true, 4, 3, 402, 802), game.LightOf(0));
+        game.Step(true);
+        Assert.Equal((true, 9, 1, 900, 1800), game.LightOf(0));
+        Assert.Equal((arm == Arm.Packed, arm == Arm.Packed), game.Packed);
+        game.Step(false);
+        Assert.Equal((true, 4, 3, 402, 802), game.LightOf(0));
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    public void ASetterAtTheStartCannotUseAnInstanceKeyAsHistory(Arm arm)
+    {
+        using var game = new Game(arm);
+        for (var row = 0; row < Rows; row++) game.Players.Start(row, 6, 0, row == 1 ? 0u : 71u);
+        game.Step(true);
+        Assert.Equal((true, 8, 1, 800, 1600), game.LightOf(0));
+        Assert.Equal(game.LightOf(0), game.LightOf(1));
+        game.Step(false);
+        Assert.Equal(default, game.LightOf(1));
+        Assert.Equal(default, game.LightOf(0));
+    }
 
     [Theory]
     [InlineData(Arm.Packed, 1)]
@@ -335,8 +365,11 @@ public sealed unsafe class TurnTests
                 }
                 game.Step(world);
                 for (var e = 0; e < Rows; e++)
-                    if (LitBy(timeline, walkers[e].Count, walkers[e].CameBack) is >= 0 and var by && lights[by] != game.LightOf(e))
+                {
+                    var by = walkers[e].Count;
+                    if (lights[by] != game.LightOf(e))
                         Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} {(walkers[e].CameBack ? "back" : "on")} to {walkers[e].Count} ticks, world {(world ? "forward" : "backward")}: {game.LightOf(e)}, expected {lights[by]}, slot {Show(game, e)}");
+                }
             }
             packed = (packed.Lits | game.Packed.Lits, packed.Glares | game.Packed.Glares);
 

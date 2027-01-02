@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using static System.ComponentModel.EditorBrowsableState;
 using static Tl.KindEntryFlags;
 using static Tl.KindStore;
 
@@ -27,7 +28,7 @@ public struct KindEntry
     internal const int Bytes = 8, GroupBytes = 12;
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public struct KindProvenance(ushort tick, sbyte direction, byte substep)
 {
     public readonly ushort Tick = tick;
@@ -42,7 +43,7 @@ internal unsafe interface IKindBatches
     void Set(int index, KindEntry* entry, int location, KindProvenance value);
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public struct KindBatch(int entries)
 {
     internal const int First = 1;
@@ -64,6 +65,28 @@ public struct KindBatch(int entries)
             value.Batch = first + value.Substep;
             storage.Set(i, entry, location, value);
         }
+    }
+
+    [MethodImpl(KindStore.Inline)]
+    internal static unsafe int Fire<T>(ref T storage, byte* data, int at, int room, int length, int stride, int location, int valueAt, int group,
+        KindEntry entry, KindProvenance provenance, KindPulseValues* values, int cell) where T : struct, IKindBatches
+    {
+        data += (long)at * stride;
+        var rest = (long)(length - at) * stride;
+        if (room != 0 && rest != 0) Buffer.MemoryCopy(data, data + (long)room * stride, rest, rest);
+        entry.Flags = Pulse | Ready;
+        var end = values->Start[cell + 1];
+        for (var i = values->Start[cell]; i < end; i++, at++, data += stride)
+        {
+#if !TL_JIT
+            NativeMemory.Clear(data, (nuint)stride);
+#endif
+            *(KindEntry*)data = entry;
+            if (valueAt == KindEntry.GroupBytes) *(int*)(data + KindEntry.Bytes) = group;
+            CopyValue(data + valueAt, values->Data + (long)i * values->Stride, values->Stride);
+            storage.Set(at, (KindEntry*)data, location, provenance);
+        }
+        return at;
     }
 
     public bool Includes(KindProvenance value)
@@ -165,7 +188,7 @@ public unsafe struct KindTable : IKindBatches
     [MethodImpl(KindStore.Inline)]
     internal int DeferredOf(int row) => IsActive(row) ? HeadOf(row)->Deferred : 0;
 
-    [MethodImpl(KindStore.Inline), EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(KindStore.Inline), EditorBrowsable(Never)]
     public int Read(int row, out byte* data, out int deferred)
     {
         data = null;
@@ -272,14 +295,14 @@ public unsafe struct KindTable : IKindBatches
 
     KindProvenance* ProvenanceAt(KindEntry* entry) => (KindProvenance*)((byte*)entry + Stride) - 1;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public KindProvenance Provenance(int row, int index)
     {
         var entry = At(row, index);
         return (entry->Flags & HasProvenance) == 0 ? default : *ProvenanceAt(entry);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void SetProvenance(int row, int index, KindProvenance value)
     {
         var entry = At(row, index);
@@ -292,10 +315,10 @@ public unsafe struct KindTable : IKindBatches
         *ProvenanceAt(entry) = value;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void CopyEntry(int row, int from, int to) => Copy((byte*)At(row, from), (byte*)At(row, to), Stride);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void Keep(int row, int length)
     {
         if (length == 0)

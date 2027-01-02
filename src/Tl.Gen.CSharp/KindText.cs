@@ -36,12 +36,32 @@ internal static class KindText
         return $"new (ulong, ulong, int, int, string, string)[] {{ {string.Join(", ", rows)} }}";
     }
 
-    internal static string StepBack(string timelines, string count, string forward, string slot = "__pb")
+    internal static bool HoldsMixedRates(KindDecl kind) => kind.Sets && !kind.Each && !kind.Foreign && kind.Accepts != 1;
+
+    internal static string SetterAny(string rated = "")
+        => $"var __any = __smp != 0; for (var __i = 0; {rated}!__any && __i < __cnt; __i++) __any = __run[__i].Rate == 0;";
+
+    internal static string SetterState(string slot, string copies, string score, string rated = "")
+        => $"var {slot} = __run[__i]; var __q = __smp + __i; var __still = {rated}({slot}.Rate != 0 || __sj != 0);\n"
+            + $"if ({rated}__p < __smp && {copies}[__p].Slot == __i)\n{{\n__q = __p;\n"
+            + $"while (++__p < __smp && {copies}[__p].Slot == __i) if ({copies}[__p].Substep <= __sj) __q = __p;\n"
+            + $"{slot} = {copies}[__q].AsPlayback(); __still = {copies}[__q].Substep != __sj;\n}}\n"
+            + $"var __out = {rated}(({slot}.Flags & global::Tl.PlaybackFlags.Paused) != 0 || __still && (!__any || {slot}.Rate > ({slot}.Phase & 15)));\n"
+            + $"if ({rated}!__moved && !__still && !__out) __moved = {slot}.Timeline == 0 ? __q < __smp : (__q < __smp || global::Tl.KindScore.Listed({slot}.Flags)) && {score}.CellOf({slot}.Timeline, 0, __kid) >= 0;";
+
+    internal static string SetterFilter(string slot, string rated = "")
+        => $"__listed |= __sj == __sk - 1; if (__out) continue; if ({rated}!__still) __moved = true; if (__still) {slot}.Flags &= ~global::Tl.PlaybackFlags.Began;";
+
+    internal static string StepBack(string timelines, string count, string forward, string copies, string predecessor, string slot = "__pb")
         => $"var __owes = {slot}.Rate != 0 && ({slot}.Phase & 64) != 0;\n"
             + $"if ({forward} == (({slot}.Flags & global::Tl.PlaybackFlags.Reverse) != 0) != __owes)\n{{\n"
             + $"var __at = new global::Tl.Playback {{ Timeline = {slot}.Timeline, Tick = {slot}.Tick, Flags = {slot}.Flags & global::Tl.PlaybackFlags.Reverse }};\n"
-            + $"if (global::Tl.PlaybackRules.Advance(ref __at, {timelines}, {count}, __at.Flags != 0) == global::Tl.AdvanceResult.Kept && global::Tl.KindScore.Listed(__at.Flags)) {{ {slot}.Tick = __at.Tick; {slot}.Flags &= ~(global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending); }}\n"
-            + $"else if (__owes || ({slot}.Flags & global::Tl.PlaybackFlags.HasSideState) == 0) continue;\n}}";
+            + $"if ({slot}.Tick == 0 && (uint)({slot}.Timeline - 1) < (uint){count} && (({slot}.Flags & global::Tl.PlaybackFlags.HasSideState) != 0 || {timelines}[{slot}.Timeline - 1].Loop > 1))\n{{\n"
+            + $"var __before = global::Tl.KindRules.SetterPredecessor({copies}, __smp, __q, out var __laps);\n"
+            + $"if (__before < 0) __before = {predecessor};\n"
+            + $"if (!global::Tl.KindRules.SetPredecessor(ref {slot}, {timelines}, {count}, __before)) continue;\n}}\n"
+            + $"else if (global::Tl.PlaybackRules.Advance(ref __at, {timelines}, {count}, __at.Flags != 0) == global::Tl.AdvanceResult.Kept && global::Tl.KindScore.Listed(__at.Flags)) {{ {slot}.Tick = __at.Tick; {slot}.Flags &= ~(global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending); }}\n"
+            + "else continue;\n}";
 
     internal static bool Lanes(KindDecl k) => k.Monoid is > 0 and < 5;
 

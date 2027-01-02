@@ -15,10 +15,7 @@ internal static unsafe class Bits
     [MethodImpl(AggressiveInlining)]
     public static bool Same<T>(in T a, in T b) where T : unmanaged
     {
-        fixed (T* left = &a, right = &b)
-            for (var i = 0; i < sizeof(T); i++)
-                if (((byte*)left)[i] != ((byte*)right)[i]) return false;
-        return true;
+        fixed (T* left = &a, right = &b) return new Span<byte>(left, sizeof(T)).SequenceEqual(new Span<byte>(right, sizeof(T)));
     }
 }
 
@@ -104,7 +101,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         Epoch = world.PlaybackEpoch;
         var view = world._view;
         var count = view.TimelineCount;
-        Motion = new() { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count };
+        Motion = new() { Facts = Own<Facts>(count), Cycles = Own<long>(count), Rules = Own<LibraryTimeline>(count), Timelines = count, Keeps = keep };
         for (var t = 0; t < count; t++)
         {
             var from = view.Timelines[t];
@@ -117,8 +114,9 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         var section = view.Kinds;
         Routes = Own<int>(section.FeederCount);
         new Span<int>(Routes, section.FeederCount).Fill(-1);
-        Rules = new() { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
-        if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
+        Rules = new() { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.KindCount };
+        Rules.PairStart = Own<int>(count + 1);
+        Rules.Pairs = Own(section.PairsOf(count, Rules.PairStart));
         try
         {
             var bind = new Bind { Plan = this };
@@ -190,32 +188,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         _blocks.Clear();
     }
 
-    void ListPairs(in KindSectionView section, int count, out uint* list, out int* start)
-    {
-        start = Own<int>(count + 1);
-        var pairs = new List<uint>();
-        for (var t = 0; t < count; t++)
-        {
-            start[t] = pairs.Count;
-            var kinds = section.Timelines + t;
-            if (kinds->KindMask == 0) continue;
-            var set = new SortedSet<uint>();
-            foreach (var e in new ReadOnlySpan<LibraryKindEvent>(section.Events(kinds), (int)kinds->EventCount))
-                if (e.Op != 0) set.Add((uint)e.Window << 16 | e.Feeder);
-            pairs.AddRange(set);
-        }
-        start[count] = pairs.Count;
-        list = Own(pairs);
-    }
-
-    static LibraryStep* StepOf(LibraryStage* stage, in LibraryWindow window)
-    {
-        var step = stage->Steps;
-        for (var end = step + stage->StepCount; step < end; step++)
-            if (step->TrackIndex == window.Track && step->Pair == window.Pair && step->WindowStart == window.Start && step->WindowEnd == window.End) return step;
-        return null;
-    }
-
     internal bool Evaluate<TKind, TValue, TDelta, TSum>(TKind code, int timeline, int window, int feeder, ushort tick, bool backward, FrameFlags extra, out TValue value, LibraryStage* stage = null)
         where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
     {
@@ -227,7 +199,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             return code.Evaluate(feeder, null, tl, tick, backward, extra, marker, out value);
         }
         if (stage == null) stage = LibraryViewReader.StageAt(tl, tick);
-        var step = stage == null ? null : StepOf(stage, in w);
+        var step = stage == null ? null : LibraryViewReader.StepOf(stage, in w);
         if (step != null && tick >= step->WindowStart && tick < step->WindowEnd) return code.Evaluate(feeder, step, tl, tick, backward, extra, null, out value);
         value = default;
         return false;
@@ -314,8 +286,9 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
             var windows = section.Windows(kinds);
             for (var k = all.Rules.PairStart[t]; k < all.Rules.PairStart[t + 1]; k++)
             {
-                var route = all.Routes[all.Rules.Pairs[k] & 0xffff];
-                if (route >= 0 && route >> 16 == kind && section.Feeders[all.Rules.Pairs[k] & 0xffff].Trigger == 0) mine.Add(((int)(all.Rules.Pairs[k] >> 16), route & 0xffff, windows[all.Rules.Pairs[k] >> 16]));
+                var pair = all.Rules.Pairs[k];
+                var route = all.Routes[pair & 0xffff];
+                if (route >> 16 == kind && section.Feeders[pair & 0xffff].Trigger == 0) mine.Add(((int)(pair >> 16), route & 0xffff, windows[pair >> 16]));
             }
             var events = section.Events(kinds);
             var quiet = -1;
@@ -338,7 +311,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
                 for (var n = section.EventStart(kinds, tick, back ? 1 : 0); n < section.EventEnd(kinds, tick, back ? 1 : 0); n++)
                 {
                     var route = all.Routes[events[n].Feeder];
-                    if (events[n].Op < (byte)KindEventOp.PulseStart || route < 0 || route >> 16 != kind) continue;
+                    if (events[n].Op < (byte)KindEventOp.PulseStart || route >> 16 != kind) continue;
                     if (!all.Evaluate<TKind, TValue, TDelta, TSum>(code, t, events[n].Window, route & 0xffff, tick, back, FrameFlags.None, out var value, stage)) continue;
                     _values.Add(value);
                     run.Pulses++;
@@ -457,15 +430,15 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         for (var row = 0; row < 2 * _lines; row++)
         {
             if (!plan->Has(row)) continue;
-            plan->Tracks[row] = new() { At = size, Words = (all.Motion.Facts[row % _lines].Duration + 64 >> 6) + 2 };
+            plan->Tracks[row] = new() { At = size, Words = (all.Motion.FactsOf(row).Duration + 64 >> 6) + 2 };
             size += plan->Tracks[row].Words * plan->Levels;
         }
         plan->Bits = all.Own<ulong>(size);
         for (var row = 0; row < 2 * _lines; row++)
         {
-            var facts = all.Motion.Facts[row % _lines];
+            var facts = all.Motion.FactsOf(row);
             if (!plan->Has(row)) continue;
-            for (var position = 0; position < (facts.Loop != 0 ? facts.Duration + 64 : facts.Duration); position++)
+            for (var position = 0; position < facts.Duration + (facts.Loop != 0 ? 64 : 0); position++)
             {
                 var run = plan->Find(row, position % facts.Duration);
                 for (var kind = 0; kind < 2; kind++)
@@ -508,7 +481,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         if (later != 0 && earlier != 0) return false;
         for (var a = 0; a < count; a++)
             for (var b = 0; b < count; b++)
-                if (a != b && beats[a] > beats[b] != (next[b, a] && !next[a, b])) return false;
+                if (beats[a] > beats[b] != (next[b, a] && !next[a, b])) return false;
         var order = new SortedSet<int>(beats).ToList();
         for (var a = 0; a < count; a++) level[a] = order.IndexOf(beats[a]);
         levels = order.Count;

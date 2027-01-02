@@ -1,0 +1,1 @@
+{ "name": "Tl.Unity.PackedRows.Tests", "references": ["Tl.Core", "Tl.Unity", "Tl.Systems.Tests", "Unity.Burst", "Unity.Collections", "Unity.Entities", "Unity.Mathematics"], "allowUnsafeCode": true }

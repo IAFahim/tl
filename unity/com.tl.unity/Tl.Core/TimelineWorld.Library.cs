@@ -282,6 +282,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         Dictionary<ulong, string>? texts = null;
         var utf8Names = new UTF8Encoding(false, true);
         string? prev = null;
+        var nextNameAt = (ulong)manifestOff + count * 32ul;
         for (uint i = 0; i < count; i++)
         {
             var at = (int)(manifestOff + i * 32u);
@@ -292,7 +293,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             var tlbOff = U32(library, at + 16);
             var tlbLen = U32(library, at + 20);
             if (id != i + 1) return (ManifestIdNotDense, at, $"game.tlib manifest entry {i} id {id} is not dense manifest order (expected {i + 1}).");
-            if (nameOff + nameLen > total - 32u) return (ManifestNameOutOfBounds, at, $"game.tlib manifest entry {i} name out of bounds.");
+            var nameEnd = (ulong)nameOff + nameLen;
+            if (nameOff < nextNameAt || nameEnd > blobOff) return (ManifestNameOutOfBounds, at, $"game.tlib manifest entry {i} name out of bounds or out of order.");
+            nextNameAt = nameEnd;
             string name;
             try { name = utf8Names.GetString(library.Slice((int)nameOff, (int)nameLen)); }
             catch { return (ManifestNameNotUtf8, at, $"game.tlib manifest entry {i} name is not valid UTF-8."); }
@@ -378,9 +381,20 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         }
         if (version == 3u) StampParams(timelines, count, _paramOff = U32(library, 36));
         if (kindOff != 0) _view.Kinds = KindSectionReader.CreateView(_base + kindOff, U32(library, 32), (int)count);
+        for (uint i = 0; i < count; i++) MarkSetLoop(in _view.Kinds, timelines + i, _view.Kinds.Timelines + i);
         for (var f = 0; f < _view.Kinds.FeederCount; f++)
             if (_view.Kinds.Feeders[f].Layout != 0) Record(_view.Kinds.Feeders[f].SourceKey, (_view.Kinds.Feeders[f].Layout, 0, 0));
         LoadTexts(manifestOff, count);
+    }
+
+    static void MarkSetLoop(in KindSectionView kinds, LibraryTimeline* tl, LibraryKindTimeline* on)
+    {
+        for (var e = 0; !kinds.IsEmpty && tl->Loop == 1 && on->KindMask != 0 && e < on->EventCount; e++)
+        {
+            var ev = kinds.Events(on)[e];
+            var feeder = kinds.Feeders[ev.Feeder];
+            if (feeder.Trigger == 0 && kinds.Kinds[feeder.Kind].Flags == 2 && kinds.Windows(on)[ev.Window].End == tl->Duration) tl->Loop = 2;
+        }
     }
 
     void LoadTexts(uint manifestOff, uint count)

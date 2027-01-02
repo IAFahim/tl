@@ -341,7 +341,30 @@ public static unsafe partial class PackStressHost
             }
             if (fault == null && buffer.Oldest < buffer.Latest)
                 for (var tick = buffer.Oldest; tick <= buffer.Latest; tick += Math.Max(1, (buffer.Latest - buffer.Oldest) / 50)) if (!Land(tick)) break;
-            return fault;
+            if (fault != null || (script.Seed & 2) != 0) return fault;
+            var last = new Random(script.Seed);
+            var stop = buffer.Oldest + last.NextInt64(buffer.Latest - buffer.Oldest + 1);
+            while (over[stop] != null) stop++;
+            if (!Land(stop)) return fault;
+            doing = $"play on from {stop} without a kind store";
+            buffer.Resume();
+            buffer.Dispose();
+            using var alone = Straight(script, libraries);
+            var same = Playing(script, libraries, right, alone);
+            var turn = true;
+            for (same.Step = 0; same.Step < stop; same.Step++) turn = same.Tick(alone, turn, false, null);
+            arm.Kinds.Dispose();
+            alone.Kinds.Dispose();
+            for (var step = 0; step < 100; step++)
+            {
+                if (last.Next(16) == 0) turn = !turn;
+                arm.World.Advance(arm.Players, turn);
+                alone.World.Advance(alone.Players, turn);
+                var differs = main.Explain(arm, alone);
+                if (differs != "") return new PackFault((int)stop, -1, $"{step + 1} ticks after losing the kind store at tick {stop}", differs, "");
+            }
+            tally.Alone++;
+            return null;
         }
         catch (Exception error)
         {

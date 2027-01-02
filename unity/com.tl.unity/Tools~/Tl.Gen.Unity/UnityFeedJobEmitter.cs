@@ -49,6 +49,7 @@ namespace Tl.Gen.Unity
             var ns = model.Namespace.StartsWith("global::") ? model.Namespace.Substring(8) : model.Namespace;
             var shape = FeedShapeOf(model, assignment, kinds);
             var name = model.SystemTypeName + "Feed";
+            var setters = kinds.Any(static kind => kind.Decl.Sets);
             var writer = new StringBuilder();
             W(writer, "using Unity.Burst;");
             W(writer, "using Unity.Collections;");
@@ -66,6 +67,11 @@ namespace Tl.Gen.Unity
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;");
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;");
+            if (setters)
+            {
+                W(writer, "[ReadOnly] public " + SetterSideHandle.type + " " + SetterSideHandle.field + ";");
+                W(writer, "[ReadOnly] public " + PlaybackEntityHandle.type + " " + PlaybackEntityHandle.field + ";");
+            }
             W(writer, "public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
@@ -94,7 +100,7 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
                 EmitFeedKind(writer, shape, assignment, assignmentIndex, kinds[k], k);
             W(writer, "}");
-            EmitFeedEntry(writer, model, shape, kinds, name, key);
+            EmitFeedEntry(writer, model, shape, kinds, name, key, setters);
             W(writer, "public struct " + model.SystemTypeName + "_Feeds : global::Tl.Unity.ITlKindJobs");
             W(writer, "{");
             W(writer, "TimelineJobs." + name + " _jobs;");
@@ -105,7 +111,7 @@ namespace Tl.Gen.Unity
             return writer.ToString().Replace("\r\n", "\n");
         }
 
-        static void EmitFeedEntry(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, string name, int key)
+        static void EmitFeedEntry(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, string name, int key, bool setters)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -114,6 +120,11 @@ namespace Tl.Gen.Unity
             handles.Add(("CrossingHandle", "BufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", true));
             handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
+            if (setters)
+            {
+                handles.Add(SetterSideHandle);
+                handles.Add(PlaybackEntityHandle);
+            }
             for (var i = 0; i < shape.Columns.Count; i++)
                 if (shape.UsedColumns[i])
                     handles.Add((shape.Columns[i].Handle + "Handle", "ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", "GetComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", true));
@@ -141,8 +152,7 @@ namespace Tl.Gen.Unity
                     W(writer, "builder = builder.WithAll<" + ComponentName(model, shape.Columns[i]) + ">();");
             W(writer, "jobs._query = builder.Build(ref state);");
             W(writer, "builder.Dispose();");
-            foreach (var handle in handles)
-                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.readOnly ? "true" : "false") + ");");
+            EmitCreateHandles(writer, handles);
             W(writer, "return jobs;");
             W(writer, "}");
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
@@ -216,8 +226,8 @@ namespace Tl.Gen.Unity
             W(writer, "*(" + value + "*)((byte*)__en + Index.ValueOffset(__kid)) = __v;");
             W(writer, "__en->Flags |= global::Tl.KindEntryFlags.Ready;");
             W(writer, "}");
-            EmitSlotWalk(writer, info.Decl, "__kid", false);
-            W(writer, "if (__i < __cnt && __pb->Rate != 0) continue;");
+            EmitSlotWalk(writer, info.Decl, "__kid", packs: false, feed: true);
+            W(writer, "if (!__sample && __pb->Rate != 0) continue;");
             EmitSpanHead(writer);
             W(writer, "if ((__r >> 8) != __owner) continue;");
             EmitSpanFrame(writer);
@@ -228,7 +238,7 @@ namespace Tl.Gen.Unity
             W(writer, "__buf.ResizeUninitialized(__at + 1);");
             W(writer, "var __add = (global::Tl.KindEntry*)((byte*)__buf.GetUnsafePtr() + (long)__at * __stride);");
             W(writer, "global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemClear(__add, __stride);");
-            W(writer, "*__add = new global::Tl.KindEntry { Timeline = __pb->Timeline, Step = __sp->Window, Slot = (byte)(__sample ? __cross[__q].Slot : __i), Feeder = (byte)__r, Owner = __owner, Flags = global::Tl.KindEntryFlags.Span | global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };");
+            W(writer, "*__add = new global::Tl.KindEntry { Timeline = __pb->Timeline, Step = __sp->Window, Slot = (byte)__i, Feeder = (byte)__r, Owner = __owner, Flags = global::Tl.KindEntryFlags.Span | global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };");
             W(writer, "if (__sample) global::Tl.Unity.KindEntrySides.SetFiring(__add, Index.FiringOffset(__kid), new global::Tl.KindProvenance(0, 0, __cross[__q].Substep));");
             W(writer, "*(" + value + "*)((byte*)__add + Index.ValueOffset(__kid)) = __v;");
             W(writer, "}");

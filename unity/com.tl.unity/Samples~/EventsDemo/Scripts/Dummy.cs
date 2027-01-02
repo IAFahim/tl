@@ -1,23 +1,6 @@
 using Tl;
 using Unity.Entities;
 
-public struct DummyHealth : IComponentData
-{
-    public int Max;
-}
-
-public struct Wounds : IComponentData
-{
-    public int Taken;
-}
-
-[TlKind(Accepts = KindEntries.Pulses, GamePulses = 8)]
-public struct ArenaDamage
-{
-    public static void Combine(ref int total, in int next) => total += next;
-    public static void Apply(in int total, ref Wounds wounds) => wounds.Taken += total;
-}
-
 [TlClip("Arena/Squash")]
 public struct SquashClip
 {

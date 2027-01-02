@@ -10,14 +10,15 @@ namespace Tl.Unity
 {
     internal static unsafe class RewindRun
     {
-        internal static TlRewindBuffer Open(EntityManager manager, Entity entity)
+        internal static TlRewindBuffer Open(EntityManager manager, Entity entity, bool created = false)
         {
             var asked = manager.GetComponentData<TlRewind>(entity);
             var world = RewindWorld.Create(Math.Max(1, asked.Ticks), Math.Max(0, asked.MaxBytes));
             (world->Switch, world->Access) = (entity, manager.World.GetOrCreateSystem<RewindAccessSystem>());
             world->Handovers = !manager.HasComponent<TlKeepHandovers>(entity);
             if (world->Handovers) manager.AddComponent<TlKeepHandovers>(entity);
-            if (!manager.HasBuffer<TlRewindRequest>(entity)) manager.AddBuffer<TlRewindRequest>(entity);
+            var addsRequests = !manager.HasBuffer<TlRewindRequest>(entity);
+            if (addsRequests) manager.AddBuffer<TlRewindRequest>(entity);
             const EntityQueryOptions systems = EntityQueryOptions.IncludeSystems;
             world->Library = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineLibrary>().Build(manager);
             world->Step = new EntityQueryBuilder(Allocator.Temp).WithAllRW<TimelineStep>().Build(manager);
@@ -28,7 +29,18 @@ namespace Tl.Unity
             world->Closed = new EntityQueryBuilder(Allocator.Temp).WithAllRW<ClosedPlayback>().Build(manager);
             var buffer = new TlRewindBuffer { World = world };
             manager.AddComponentData(entity, buffer);
-            Restart(manager, world);
+            try
+            {
+                Prepare(manager, world);
+            }
+            catch
+            {
+                Close(manager, world);
+                if (created) manager.DestroyEntity(entity);
+                else if (addsRequests) manager.RemoveComponent<TlRewindRequest>(entity);
+                throw;
+            }
+            Begin(manager, world);
             return buffer;
         }
 
@@ -68,7 +80,7 @@ namespace Tl.Unity
             return new RewindType
             {
                 Type = type,
-                Size = info.IsZeroSized ? 0 : buffer ? info.ElementSize : info.TypeSize,
+                Units = new RewindUnits(info.IsZeroSized ? 0 : buffer ? info.ElementSize : info.TypeSize),
                 Shape = buffer ? RewindShape.Buffer : RewindShape.Column,
                 Switches = type.IsEnableable,
                 Grows = grows,
@@ -164,11 +176,21 @@ namespace Tl.Unity
 
         internal static void Restart(EntityManager manager, RewindWorld* world)
         {
+            Prepare(manager, world);
+            Begin(manager, world);
+        }
+
+        static void Prepare(EntityManager manager, RewindWorld* world)
+        {
             manager.CompleteAllTrackedJobs();
             world->Job.Complete();
             Dig(manager, world, int.MaxValue);
             world->Clear();
             Learn(manager, world);
+        }
+
+        static void Begin(EntityManager manager, RewindWorld* world)
+        {
             (world->Stale, world->Generation) = (false, GenerationOf(world));
             (world->Oldest, world->Now, world->Looking) = (world->Latest, world->Latest, false);
             Bind(world);
@@ -389,7 +411,8 @@ namespace Tl.Unity
             job.Last = true;
             job.Run(world->BlockCount);
             RewindParamJob.Land(world, from, to);
-            world->Landed = version - 1;
+            world->Landed = version;
+            world->Access.Update(manager.WorldUnmanaged);
         }
 
         static void Rest(RewindWorld* world, int tick)
@@ -467,10 +490,10 @@ namespace Tl.Unity
                 var track = block->Track + i;
                 if (world->Types[track->Type].Type.TypeIndex != type.TypeIndex) continue;
                 if ((RewindBytes.Then(in track->Owned, (int)tick, track->Has) & row).None) return false;
-                var size = world->Types[track->Type].Size;
                 var index = stackalloc int[RewindWorld.Room];
+                var done = stackalloc ulong[RewindWorld.Room];
                 index[id & 127] = 0;
-                if (size != 0) RewindBytes.Columns(track, (int)tick, row, size, (byte*)into, index);
+                if (world->Types[track->Type].Size != 0) RewindBytes.Columns(block, track, block->PageAfter((int)tick), in world->Types.ElementAt(track->Type).Units, world->Latest, (int)tick, row, row, (byte*)into, index, done);
                 return true;
             }
             return false;

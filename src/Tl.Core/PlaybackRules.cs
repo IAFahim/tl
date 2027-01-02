@@ -2,6 +2,7 @@ using Op = Tl.RequestOp;
 using System.ComponentModel;
 
 using PF = Tl.PlaybackFlags;
+using static System.ComponentModel.EditorBrowsableState;
 using static Tl.PlaybackFlags;
 using static Tl.PlaybackMotion;
 using static Tl.KindStore;
@@ -19,9 +20,9 @@ public interface IPlaybackSlots
     void Purge(int index);
     MotionHistory HistoryOf(int slot);
     void SetHistory(int slot, in MotionHistory history);
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     uint InstanceKeyOf(int slot);
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     void SetInstanceKey(int slot, uint key);
 }
 
@@ -78,6 +79,25 @@ public static unsafe class PlaybackRules
     [MethodImpl(Inline)]
     internal static bool Owing(in Playback slot) => slot.Rate != 0 && (slot.Phase & Owes) != 0;
 
+    [MethodImpl(Inline)]
+    internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
+
+    [MethodImpl(Inline)]
+    internal static long CrossingsIn(in Playback slot, long ticks) => slot.Rate == 0 ? ticks : (slot.Phase & 15) + slot.Rate * ticks >> 4;
+
+    internal static long CrossingTick(in Playback slot, long crossing)
+        => slot.Rate == 0 ? crossing : (16 * crossing - (slot.Phase & 15) + slot.Rate - 1) / slot.Rate;
+
+    internal static int SideDue(in Playback slot, LibraryTimeline* timelines)
+    {
+        if (slot.Timeline == 0) return 0;
+        var flags = slot.Flags;
+        if ((flags & Parked) == StartPending || (flags & (ReenterPending | Began)) == ReenterPending || Resumes(flags, true)) return 1;
+        var owes = Owing(in slot);
+        return Moves(flags) && (owes || (flags & PF.Reverse) != 0 && ((flags & HasSideState) != 0 || timelines != null && timelines[slot.Timeline - 1].Loop > 1))
+            ? (int)Math.Min(CrossingTick(in slot, owes ? 1 : Math.Max(1, (int)slot.Tick)), int.MaxValue) : 0;
+    }
+
     internal static void Forgive(ref Playback slot)
     {
         if (Once(in slot)) (slot.Rate, slot.Phase) = (0, 0);
@@ -111,7 +131,7 @@ public static unsafe class PlaybackRules
         where TSlots : struct, IPlaybackSlots
         => Apply(ref slots, timelines, timelineCount, op, timeline, at, 0, out _);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public static void Apply<TSlots>(ref TSlots slots, LibraryTimeline* timelines, int timelineCount, Op op, ushort timeline, ushort at, uint key)
         where TSlots : struct, IPlaybackSlots
         => Apply(ref slots, timelines, timelineCount, op, timeline, at, key, out _);
@@ -421,7 +441,7 @@ public static unsafe class PlaybackRules
                 }
                 if (tl->Loop != 0)
                 {
-                    if (history != null) history->Wrap(false);
+                    if (history != null) history->Wrap(-1);
                     slot.Tick = (ushort)(duration - 1);
                     motion = Wrapped;
                 }
@@ -439,7 +459,7 @@ public static unsafe class PlaybackRules
             if (tl->Loop != 0)
             {
                 slot.Tick = 0;
-                if (history != null) history->Wrap(true);
+                if (history != null) history->Wrap(1);
                 motion = Wrapped;
             }
             else if (tl->Next != 0 && (uint)(tl->Next - 1) < (uint)timelineCount)
@@ -464,9 +484,12 @@ public static unsafe class PlaybackRules
     }
 
     internal static bool NeedsHistory(in Playback slot, LibraryTimeline* timelines, int count)
-        => HistoryBoundary(in slot, timelines, count) && ((slot.Flags & HasSideState) != 0 || timelines[slot.Timeline - 1].Next != 0);
+        => HistoryBoundary(in slot, timelines, count) && ((slot.Flags & HasSideState) != 0 || Remembers(timelines + slot.Timeline - 1));
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Inline)]
+    internal static bool Remembers(LibraryTimeline* timeline) => timeline->Next != 0 || timeline->Loop > 1;
+
+    [EditorBrowsable(Never)]
     [MethodImpl(Inline)]
     public static bool TryAdvance(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward)
     {

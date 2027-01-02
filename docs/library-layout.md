@@ -136,8 +136,8 @@ or version rather than guessing:
 - `TotalBytes` not the file size; `TimelineCount` above 65,535.
 - Offsets not 8-byte aligned; `ManifestOffset` under 64; manifest, names, or blobs
   out of bounds or out of order; blob starts unaligned.
-- Manifest ids not dense (`entry id != index + 1`); names not strictly
-  ordinal-sorted; any blob failing `TimelineRef.Validate`
+- Manifest ids not dense (`entry id != index + 1`); names not valid UTF-8 or
+  not strictly ordinal-sorted; any blob failing `TimelineRef.Validate`
   (reported as `game.tlib timeline '<name>': <cause>`).
 - A manifest channel above 65,535 or different from the channel in the blob;
   a `NextId` above `TimelineCount`.
@@ -166,7 +166,7 @@ namespace Game
 Timeline member names are the PascalCase of manifest names (split on
 `_`/`-`/space/`.`, capitalize each part, `_`-prefix a leading digit).
 Collisions (two names mapping to one member, or one mapping to the reserved
-`LibraryDigest` or `TickRate`) fail the bake. Values are `const` so Burst reads them.
+`LibraryDigest` or `TickRate`) fail the bake. When emitting companion IDs, the containing type name `Timelines` is also reserved; a binary-only bake may still use it. Values are `const` so Burst reads them.
 
 ## CLI
 
@@ -257,6 +257,17 @@ group name fails the bake, so set it on the members. Unknown names
 and keys fail the bake. A kind's `[TlKind(Inline = n, GamePulses = n)]` values
 apply when `tl.project.json` does not set them.
 
+A positive explicit `gamePulses` reservation for a pulse-capable kind in library settings fails when
+supplied kind payloads have no authored kind reach anywhere in the library:
+without a kind section the game sender cannot exist. A different reached kind
+is sufficient; the reserved kind need not be authored by a timeline. Attribute
+defaults and explicit zero do not introduce a kind section. Programmatic
+callers pass explicit reservations through `LibrarySettings.Kinds` to
+`LibraryAssembler.Assemble` (and `Capacities`). If overrides are supplied only
+to `LibraryBake.Kinds`, the intermediate TLKD v1 records effective values without
+their origin; an override equal to an attribute default cannot be identified
+as explicit later. Pass the reservation in final settings for this validation.
+
 ### Capacity
 
 Per kind `K`, over the library's timelines:
@@ -325,7 +336,7 @@ All offsets inside the section are relative to `KindOffset`.
 
 Kind entry (40 bytes): `NameOffset u32`, `NameLength u32` (into strings),
 `ValueBytes u32`, `EntryBytes u32`, `Capacity u32`, `Accepts u8`, `Mode u8`,
-`Flags u16` (bit 0 `FoldsPulses`, else zero), `Order i32`, `GroupNameOffset u32`, `GroupNameLength u32` (0 when
+`Flags u16` (1 = `FoldsPulses`, 2 = `Sets`, else zero), `Order i32`, `GroupNameOffset u32`, `GroupNameLength u32` (0 when
 none), `GroupCapacity u32`.
 
 Feeder entry (32 bytes): `Kind u16`, `Trigger u8` (`0` Span, `1` Start, `2` End,

@@ -5,6 +5,8 @@ namespace Tl.Testing;
 
 static class Libraries
 {
+    public static Assembly[] All => AppDomain.CurrentDomain.GetAssemblies();
+
     public static IEnumerable<Assembly> Of(Assembly tests, string[] referenced)
     {
         var packages = FromPackages();
@@ -12,7 +14,7 @@ static class Libraries
     }
 
     public static IEnumerable<Assembly> WithSamples(Assembly tests)
-        => AppDomain.CurrentDomain.GetAssemblies().Append(tests).Distinct().Where(one => one == tests || !one.IsDynamic && one.GetReferencedAssemblies().Any(name => name.Name == typeof(GoesBack).Assembly.GetName().Name));
+        => All.Append(tests).Distinct().Where(one => one == tests || !one.IsDynamic && one.GetReferencedAssemblies().Any(name => name.Name == typeof(GoesBack).Assembly.GetName().Name));
 
     public static Assembly[] Behind(IEnumerable<Assembly> used)
     {
@@ -39,15 +41,11 @@ static class Libraries
             if (!File.Exists(path)) continue;
             using var deps = JsonDocument.Parse(File.ReadAllBytes(path));
             foreach (var library in deps.RootElement.GetProperty("libraries").EnumerateObject())
-                if (library.Value.GetProperty("type").GetString() == "package") Add(deps.RootElement, library.Name, found);
+                if (library.Value.GetProperty("type").GetString() == "package")
+                    foreach (var target in deps.RootElement.GetProperty("targets").EnumerateObject())
+                        if (target.Value.TryGetProperty(library.Name, out var one) && one.TryGetProperty("runtime", out var files))
+                            foreach (var file in files.EnumerateObject()) found.Add(Path.GetFileNameWithoutExtension(file.Name));
         }
         return found;
-    }
-
-    static void Add(JsonElement deps, string library, HashSet<string> found)
-    {
-        foreach (var target in deps.GetProperty("targets").EnumerateObject())
-            if (target.Value.TryGetProperty(library, out var one) && one.TryGetProperty("runtime", out var files))
-                foreach (var file in files.EnumerateObject()) found.Add(Path.GetFileNameWithoutExtension(file.Name));
     }
 }

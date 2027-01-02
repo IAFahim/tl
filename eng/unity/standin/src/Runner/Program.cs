@@ -274,7 +274,7 @@ static class Program
     static int Lead(string folder, Assembly[] loaded, string[] args)
     {
         var names = args[2].Split(',');
-        var filter = args.Length > 3 && !args[3].StartsWith("--") ? args[3] : "";
+        var filter = args.Length > 3 && args[3] != "-v" && !args[3].StartsWith("--") ? args[3] : "";
         var verbose = args.Contains("-v") || args.Contains("--verbose");
         var jobs = Math.Max(1, int.TryParse(Environment.GetEnvironmentVariable("STANDIN_JOBS"), out var n) ? n : Environment.ProcessorCount);
         var limit = TimeSpan.FromSeconds(int.TryParse(Environment.GetEnvironmentVariable("STANDIN_TIMEOUT"), out var s) ? s : 180);

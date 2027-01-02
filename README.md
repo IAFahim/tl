@@ -22,7 +22,7 @@ For [GameObject playback](https://github.com/IAFahim/tl/blob/main/unity/com.tl.u
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
-expected numbers (Force x 4.0333 and back to 0, Events 15 strikes and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then
+expected numbers (Force x 4.0333 and back to 0, Events 15 cues, 15 reaction requests and 15 sparks at three authored heights, Crowd ns/entity at 10k and 100k with 0 B), then
 leaves Tl Demos open. `TL_DEMOS=force,events` picks demos, `--no-tests` (PowerShell: `$env:TL_NO_TESTS='1'`) skips the test run. Needs
 git; this repository is public, so no sign-in is needed. Safe to rerun on the same project.
 
@@ -203,7 +203,7 @@ tl library <dir> [--assembly Game.dll] --out game.tlib --ids Timelines.g.cs [--n
 2. Writes `game.tlib`: header, manifest (names/ids/channels), each timeline's TLB bytes (content-digest dedup), digest over everything. Documented in [docs/library-layout.md](https://github.com/IAFahim/tl/blob/main/docs/library-layout.md) in the style of [docs/tlb1-layout.md](https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md) (offsets, widths, alignment, endianness scope, rejection contract, fixtures).
 3. Writes `Timelines.g.cs` (`PascalCase`, collision fails bake, `const` so Burst reads them) plus `LibraryDigest`, and `Kinds.g.cs` with each kind's capacity beside it when the timelines feed a kind.
 
-`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>`; `tl decode game.tlib -o decoded/` (or one `.tlb`) writes the exact JSON back, or fails by name when it cannot. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](https://github.com/IAFahim/tl/blob/main/docs/json-format.md).
+`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>`; `tl decode game.tlib -o decoded/ --assembly Game.dll` writes canonical timeline JSON and `tl.project.json`. For one `.tlb`, `-o` names a JSON file instead of a directory. `--assembly` is required; repeat it as needed to resolve authored types. Each decoded timeline must rebake byte-identically or decoding fails. The library does not retain all project settings; decode prints reminders for kind settings and params when their sections are present. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](https://github.com/IAFahim/tl/blob/main/docs/json-format.md).
 
 `new TimelineWorld(ReadOnlySpan<byte> library)` is the one cold step per library: it validates (rejection contract) + digest, turns TLB structures into native frame tables and a tick-ordered index of clip and marker events. A `KindStore` builds the tables used by the generated kind systems. It publishes a `LibraryView`: an unmanaged versioned pointer struct documented in [docs/library-view-abi.md](https://github.com/IAFahim/tl/blob/main/docs/library-view-abi.md) with readers for tools.
 

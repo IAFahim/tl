@@ -628,9 +628,11 @@ else
   fi
   EVENTS="$(last 'TL-DEMO events .*')"
   if [ -n "$EVENTS" ] || printf '%s' "$IMPORTED" | grep -q 'Events demo'; then
-    S="$(field "$EVENTS" strikes)"; H="$(field "$EVENTS" health)"; U="$(field "$EVENTS" hurt)"; K="$(field "$EVENTS" sparks)"
-    v=bad; { [ "$S" = 15 ] && [ "$H" = 10 ] && [ "$U" = 15 ] && [ "$K" = 15 ]; } && v=ok
-    report Events "$v" "strikes $S (expected 15), dummy health $H (expected 10), hurt $U, sparks $K (expected 15)"
+    S="$(field "$EVENTS" strikes)"; H="$(field "$EVENTS" health)"; U="$(field "$EVENTS" hurt)"; K="$(field "$EVENTS" sparks)"; Y="$(field "$EVENTS" heightMask)"
+    # A pinned older package still emits health rather than the authored-height evidence.
+    if [ -n "$H" ]; then proof="legacy dummy health $H (expected 10)"; else proof="spark-height mask $Y (expected 7)"; fi
+    v=bad; { [ "$S" = 15 ] && [ "$U" = 15 ] && [ "$K" = 15 ] && { { [ "$H" = 10 ] && [ -z "$Y" ]; } || { [ -z "$H" ] && [ "$Y" = 7 ]; }; }; } && v=ok
+    report Events "$v" "cues $S (expected 15), hurt $U, sparks $K (expected 15 each), $proof"
   fi
   MANY="$(last 'TL-DEMO many-at-once .*')"
   if [ -n "$MANY" ] || printf '%s' "$IMPORTED" | grep -q 'Many At Once'; then

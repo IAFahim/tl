@@ -768,8 +768,81 @@ public sealed class PlainGeneratorTests
         Assert.DoesNotContain(made, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
         Assert.Contains(made, s => s.Name == "TlUnity.AutoFused.g.cs");
         Assert.Contains(made, s => s.Text.Contains("KindDense.Register(", StringComparison.Ordinal) && s.Text.Contains("Lanes_0(index.Dense, __id0);", StringComparison.Ordinal));
-        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", made.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
+        var auto = made.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text;
+        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", auto, StringComparison.Ordinal);
+        Assert.Contains("_jobs.Skip = 0ul;\n_jobs.Create(ref state);", auto, StringComparison.Ordinal);
         Assert.Contains(made, s => s.Text.Contains("__pk.Hits(__kid, __live)", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AForeignFeedOnlyRegistersPredecessorHandlesForASetter(bool sets)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true);
+        var references = References();
+        var owner = CSharpCompilation.Create("ForeignKind.Owner", [CSharpSyntaxTree.ParseText($$"""
+            using Tl;
+            namespace Unity.Entities { public interface IComponentData { } }
+            namespace ForeignKind.Owner
+            {
+                public struct Shield : Unity.Entities.IComponentData { public int Strength; }
+                [TlKind(Sets = {{(sets ? "true" : "false")}})]
+                public struct Shielding
+                {
+                    public static void Combine(ref int total, in int next) => total = System.Math.Max(total, next);
+                    public static void Apply(in int total, ref Shield shield) => shield.Strength = total;
+                    public static void Idle(ref Shield shield) => shield = default;
+                }
+            }
+            """, parse)], references, options);
+        using var image = new MemoryStream();
+        var emitted = owner.Emit(image);
+        Assert.True(emitted.Success, string.Join("\n", emitted.Diagnostics));
+
+        var consumer = CSharpCompilation.Create("ForeignKind.Consumer", [CSharpSyntaxTree.ParseText("""
+            using Tl;
+            using ForeignKind.Owner;
+            namespace ForeignKind.Consumer
+            {
+                [TlClip("Sample/Ward")] public struct WardClip { public int Strength; }
+                public struct WardTrack : ITlTrack<WardClip>
+                {
+                    [Feeds(typeof(Shielding))]
+                    public static int Ward(in TlFrame<WardClip> frame) => frame.Clip.Strength + frame.Tick;
+                }
+            }
+            """, parse)], references.Add(MetadataReference.CreateFromImage(image.ToArray())), options);
+        Assert.DoesNotContain(consumer.GetDiagnostics(), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        var driver = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(consumer);
+        Assert.DoesNotContain(driver.GetRunResult().Diagnostics, diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+        var feed = GeneratedMap(driver)["TlUnity.FeedSystem.g.cs"];
+        Assert.Contains("global::ForeignKind.Consumer.WardTrack.Ward(", feed, StringComparison.Ordinal);
+        Assert.Contains("BufferTypeHandle<global::ForeignKind.Owner.ShieldingEntry>", feed, StringComparison.Ordinal);
+        Assert.Contains("return global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn);", feed, StringComparison.Ordinal);
+        if (!sets)
+        {
+            Assert.DoesNotContain("SetterSides", feed, StringComparison.Ordinal);
+            Assert.DoesNotContain("EntityTypeHandle", feed, StringComparison.Ordinal);
+            Assert.DoesNotContain("SetterPredecessor", feed, StringComparison.Ordinal);
+            Assert.DoesNotContain("PlaybackFlags.HasSideState", feed, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.Contains("[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackSideState> SetterSides;", feed, StringComparison.Ordinal);
+        Assert.Contains("[ReadOnly] public EntityTypeHandle EntityHandle;", feed, StringComparison.Ordinal);
+        Assert.Contains("jobs._SetterSides = state.GetBufferTypeHandle<global::Tl.Unity.PlaybackSideState>(true);", feed, StringComparison.Ordinal);
+        Assert.Contains("jobs._EntityHandle = state.GetEntityTypeHandle();", feed, StringComparison.Ordinal);
+        Assert.Contains("_SetterSides.Update(ref state);", feed, StringComparison.Ordinal);
+        Assert.Contains("_EntityHandle.Update(ref state);", feed, StringComparison.Ordinal);
+        Assert.Contains("SetterSides = _SetterSides", feed, StringComparison.Ordinal);
+        Assert.Contains("EntityHandle = _EntityHandle", feed, StringComparison.Ordinal);
+        Assert.Contains("if (__play.Tick == 0 && (uint)(__play.Timeline - 1) < (uint)Index.TimelineCount && ((__play.Flags & global::Tl.PlaybackFlags.HasSideState) != 0 || Index.Timelines[__play.Timeline - 1].Loop > 1))", feed, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.KindRules.SetterPredecessor(__cross, __smp, __q, out var __laps);", feed, StringComparison.Ordinal);
+        Assert.Contains("Index.SetterPredecessor(in chunk, ref SetterSides, EntityHandle, __row, __i, __play.Timeline, __laps);", feed, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.KindRules.SetPredecessor(ref __play, Index.Timelines, Index.TimelineCount, __before)", feed, StringComparison.Ordinal);
     }
 
     [Theory]

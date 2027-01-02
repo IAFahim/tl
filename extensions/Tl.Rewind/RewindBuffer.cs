@@ -86,6 +86,8 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(column);
         Open();
+        foreach (var kept in _columns)
+            if (kept.Same(column)) return this;
         _columns.Add(RewindColumn.Of(column, _ring).Within(_limit));
         return this;
     }
@@ -182,7 +184,8 @@ public sealed unsafe class RewindBuffer : IDisposable
                     _columns.Add(new RewindColumn("listed", null, (byte*)kinds.ListedOf(k), table->Words * 8L, _ring).Within(_limit));
                 }
         }
-        for (var i = 0; i < _params.Length && _players.Params.Header != null; i++)
+        if (_players.Params.Header == null && _params[0] == null && _params[1] == null && _params[2] == null) return;
+        for (var i = 0; i < _params.Length; i++)
         {
             var live = Param(i, out var length);
             Param(i, live, length);
@@ -202,11 +205,10 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         for (var i = 0; i < _params.Length; i++)
         {
-            if (_params[i] is not { } kept) continue;
-            var live = Param(i, out var length);
-            if (length != kept.Length) return false;
-            kept.Move(live);
+            Param(i, out var length);
+            if (length != (_params[i]?.Length ?? 0)) return false;
         }
+        for (var i = 0; i < _params.Length; i++) _params[i]?.Move(Param(i, out _));
         return true;
     }
 
@@ -223,9 +225,9 @@ public sealed unsafe class RewindBuffer : IDisposable
             kept.Dispose();
             _params[i] = null;
         }
-        if (length == 0) return;
+        else if (length == 0) return;
         if (Latest != Oldest) Shorten(Latest);
-        _params[i] = new RewindColumn("params", null, live, length, _ring).Within(_limit);
+        if (length != 0) _params[i] = new RewindColumn("params", null, live, length, _ring).Within(_limit);
     }
 
     public void Record()

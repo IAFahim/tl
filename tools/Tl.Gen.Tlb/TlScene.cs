@@ -233,7 +233,7 @@ public sealed class TlScene
     public static LibraryManifest ManifestOf(byte[] lib, out List<(string Name, byte[] Tlb)> entries)
     {
         uint U(int at) => BinaryPrimitives.ReadUInt32LittleEndian(lib.AsSpan(at));
-        if (lib.Length < 96 || U(0) != 0x42494C54u || U(20) != lib.Length) throw new BakeDiagnosticException("game.tlib header is invalid.");
+        if (TimelineWorld.Check(lib, out _, out var error) != LibraryError.None) throw new BakeDiagnosticException(error);
         var manifest = new LibraryManifest { TickRate = U(24) };
         entries = new List<(string, byte[])>();
         for (var i = 0; i < (int)U(8); i++)

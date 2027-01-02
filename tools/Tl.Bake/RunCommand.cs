@@ -57,6 +57,7 @@ internal static unsafe class RunCommand
     internal static ulong Execute(TlScene scene, byte[] library, IEnumerable<Assembly> assemblies, int steps, int every, bool show, TextWriter output, StateExport? export = null)
     {
         var count = scene.Entities.Count;
+        export?.Prepare(scene.Columns);
         var systems = Systems(assemblies);
         var columns = new Dictionary<Type, nint>();
         foreach (var type in scene.Columns.Concat(systems.SelectMany(s => s.Columns)))
@@ -100,6 +101,7 @@ internal static unsafe class RunCommand
                 }
             }
             if (show && (every == 0 || steps % every != 0)) Show(scene, columns, output);
+            export?.Complete();
             return hash.Value;
         }
         finally
@@ -209,15 +211,37 @@ internal static unsafe class RunCommand
 internal sealed unsafe class StateExport : IDisposable
 {
     static readonly JsonSerializerOptions Options = new() { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
-    readonly StreamWriter _out;
+    readonly string _path;
     readonly int _every;
+    string[] _prefixes = [];
+    string? _temporary;
+    StreamWriter? _out;
     bool _started;
 
-    internal StateExport(string path, int every)
+    internal StateExport(string path, int every) => (_path, _every) = (Path.GetFullPath(path), every);
+
+    static string Qualified(Type type) => (type.IsNested ? Qualified(type.DeclaringType!) + "+" : type.Namespace + "::") + TypeNames.JsonName(type);
+
+    internal void Prepare(IReadOnlyList<Type> columns)
     {
-        _out = new StreamWriter(path, false, new UTF8Encoding(false)) { NewLine = "\n" };
-        _every = every;
+        var counts = columns.GroupBy(type => type.Name).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        _prefixes = columns.Select(type => counts[type.Name] == 1 ? type.Name : Qualified(type)).ToArray();
+        var keys = new HashSet<string>(StringComparer.Ordinal) { "step", "entity", "playback" };
+        for (var i = 0; i < columns.Count; i++) CheckKeys(_prefixes[i], columns[i], keys);
+        var temporary = Path.Combine(Path.GetDirectoryName(_path)!, ".tl-export-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        _temporary = temporary;
+        _out = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n" };
     }
+
+    static void CheckKeys(string key, Type type, HashSet<string> keys)
+    {
+        if (!type.IsPrimitive && !type.IsEnum)
+            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Instance)) CheckKeys(key + "." + field.Name, field.FieldType, keys);
+        else if (!keys.Add(key)) throw Duplicate(key);
+    }
+
+    static BakeDiagnosticException Duplicate(string key) => new($"state export: ambiguous field key '{key}'; use distinct state and field names.");
 
     internal void Row(int step, TlScene scene, Dictionary<Type, nint> columns, PlaybackView view)
     {
@@ -226,24 +250,37 @@ internal sealed unsafe class StateExport : IDisposable
         {
             var slots = Enumerable.Range(0, view.SlotCountOf(e)).Select(s => $"{view.SlotOf(e, s)->Timeline}:{view.SlotOf(e, s)->Tick}");
             var cells = new Dictionary<string, object> { ["step"] = step, ["entity"] = scene.Entities[e].Name ?? e.ToString(), ["playback"] = string.Join(' ', slots) };
-            foreach (var type in scene.Columns)
-                Flatten(type.Name, Marshal.PtrToStructure((nint)((byte*)columns[type] + e * TimelineBakerFast.HelperFor(type).Size), type)!, cells);
-            _out.Write(_started ? ",\n" : "[\n");
+            for (var i = 0; i < scene.Columns.Count; i++)
+            {
+                var type = scene.Columns[i];
+                var helper = TimelineBakerFast.HelperFor(type);
+                Flatten(_prefixes[i], type, helper.Read((byte*)columns[type] + e * helper.Size), cells);
+            }
+            _out!.Write(_started ? ",\n" : "[\n");
             _out.Write(JsonSerializer.Serialize(cells, Options));
             _started = true;
         }
     }
 
-    public void Dispose()
+    internal void Complete()
     {
-        _out.Write(_started ? "\n]\n" : "[]\n");
+        _out!.Write(_started ? "\n]\n" : "[]\n");
         _out.Dispose();
+        _out = null;
+        File.Move(_temporary!, _path, true);
+        _temporary = null;
     }
 
-    static void Flatten(string key, object value, Dictionary<string, object> cells)
+    public void Dispose()
     {
-        if (value.GetType() is { IsPrimitive: false, IsEnum: false } type)
-            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Instance)) Flatten(key + "." + field.Name, field.GetValue(value)!, cells);
-        else cells[key] = value;
+        try { _out?.Dispose(); }
+        finally { if (_temporary != null) File.Delete(_temporary); }
+    }
+
+    static void Flatten(string key, Type type, object value, Dictionary<string, object> cells)
+    {
+        if (!type.IsPrimitive && !type.IsEnum)
+            foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Instance)) Flatten(key + "." + field.Name, field.FieldType, field.GetValue(value)!, cells);
+        else if (!cells.TryAdd(key, value)) throw Duplicate(key);
     }
 }

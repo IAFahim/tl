@@ -81,15 +81,15 @@ var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(-1807956668);
-var __has0 = __kid0 >= 0 && chunk.Has(ref LiftEntryHandle);
+var __has0 = __kid0 >= 0 && chunk.Has(ref LiftEntryHandle) && chunk.Has(ref LiftActiveHandle);
 var __a0 = __has0 ? chunk.GetEnableableBits(ref LiftActiveHandle) : default;
 var __e0 = __has0 ? chunk.GetEnableableBits(ref LiftEnabledHandle) : default;
 var __kid1 = KindSlot_1 != 0 ? KindSlot_1 - 2 : Index.KindOf(762452220);
-var __has1 = __kid1 >= 0 && chunk.Has(ref LocomotionEntryHandle);
+var __has1 = __kid1 >= 0 && chunk.Has(ref LocomotionEntryHandle) && chunk.Has(ref LocomotionActiveHandle);
 var __a1 = __has1 ? chunk.GetEnableableBits(ref LocomotionActiveHandle) : default;
 var __e1 = __has1 ? chunk.GetEnableableBits(ref LocomotionEnabledHandle) : default;
 var __kid2 = KindSlot_2 != 0 ? KindSlot_2 - 2 : Index.KindOf(-1931731205);
-var __has2 = __kid2 >= 0 && chunk.Has(ref StatChangeEntryHandle);
+var __has2 = __kid2 >= 0 && chunk.Has(ref StatChangeEntryHandle) && chunk.Has(ref StatChangeActiveHandle);
 var __a2 = __has2 ? chunk.GetEnableableBits(ref StatChangeActiveHandle) : default;
 var __e2 = __has2 ? chunk.GetEnableableBits(ref StatChangeEnabledHandle) : default;
 if (((__a2.ULong0 & ~__e2.ULong0 & __m0) | (__a2.ULong1 & ~__e2.ULong1 & __m1)) != 0)
@@ -200,7 +200,6 @@ Skip = __skip;
 void Kind_0(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
-if (!chunk.Has(ref LiftEntryHandle)) return;
 var __kid = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(-1807956668);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
@@ -246,18 +245,19 @@ var __has = false;
 var __sj = __batch.Substep;
 if (__sj >= 0)
 {
-var __spans = (Index.SpanKinds >> __kid & 1) != 0;
-for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
 {
-var __i = __q < __smp ? __cnt + __q : __q - __smp;
-var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
+var __spans = (Index.SpanKinds >> __kid & 1) != 0;
+for (var __q = 0; __spans && __q < __cnt + __smp && (__q < __smp || __sj == 0); __q++)
+{
+var __sample = __q < __smp;
+if (__sample && __cross[__q].Substep != __sj) continue;
+var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
+ushort __tick = __sample ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
-if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
-else if (__cross[__q].Substep != __sj) continue;
+if (!__sample) { __listed = true; if (__pb->Rate != 0) continue; }
 if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;
 var __tl = Index.Timelines + (__pb->Timeline - 1);
 var __backward = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;
@@ -307,6 +307,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Lift.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -413,7 +414,6 @@ Skip = __skip;
 void Kind_1(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
-if (!chunk.Has(ref LocomotionEntryHandle)) return;
 var __kid = KindSlot_1 != 0 ? KindSlot_1 - 2 : Index.KindOf(762452220);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
@@ -459,18 +459,19 @@ var __has = false;
 var __sj = __batch.Substep;
 if (__sj >= 0)
 {
-var __spans = (Index.SpanKinds >> __kid & 1) != 0;
-for (var __q = 0; __spans && __q < __cnt + __smp; __q++)
 {
-var __i = __q < __smp ? __cnt + __q : __q - __smp;
-var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
+var __spans = (Index.SpanKinds >> __kid & 1) != 0;
+for (var __q = 0; __spans && __q < __cnt + __smp && (__q < __smp || __sj == 0); __q++)
+{
+var __sample = __q < __smp;
+if (__sample && __cross[__q].Substep != __sj) continue;
+var __i = __sample ? __cross[__q].Slot : __q - __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
+ushort __tick = __sample ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
-if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
-else if (__cross[__q].Substep != __sj) continue;
+if (!__sample) { __listed = true; if (__pb->Rate != 0) continue; }
 if ((__pb->Flags & global::Tl.PlaybackFlags.Paused) != 0) continue;
 var __tl = Index.Timelines + (__pb->Timeline - 1);
 var __backward = Forward ? (__pb->Flags & global::Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & global::Tl.PlaybackFlags.Reverse) == 0;
@@ -510,6 +511,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Locomotion.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -583,7 +585,6 @@ if (__buf.Capacity > global::KindGame.KindCapacity.Locomotion && __buf.Length <=
 }
 void Kind_2(in ArchetypeChunk chunk, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
-if (!chunk.Has(ref StatChangeEntryHandle)) return;
 var __kid = KindSlot_2 != 0 ? KindSlot_2 - 2 : Index.KindOf(-1931731205);
 if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;

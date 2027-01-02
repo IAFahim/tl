@@ -84,6 +84,22 @@ public unsafe struct KindSectionView
     public uint EventStart(LibraryKindTimeline* t, int tick, int direction) => ((uint*)(Base + t->EventIndex))[tick * 2 + direction];
 
     public uint EventEnd(LibraryKindTimeline* t, int tick, int direction) => ((uint*)(Base + t->EventIndex))[tick * 2 + direction + 1];
+
+    internal List<uint> PairsOf(int timelines, int* start)
+    {
+        var pairs = new List<uint>();
+        for (var t = 0; t < timelines; t++)
+        {
+            start[t] = pairs.Count;
+            if (KindCount == 0 || Timelines[t].KindMask == 0) continue;
+            var set = new SortedSet<uint>();
+            foreach (var ev in new ReadOnlySpan<LibraryKindEvent>(Events(Timelines + t), (int)Timelines[t].EventCount))
+                if (ev.Op != 0) set.Add((uint)ev.Window << 16 | ev.Feeder);
+            pairs.AddRange(set);
+        }
+        start[timelines] = pairs.Count;
+        return pairs;
+    }
 }
 
 internal static unsafe class KindSectionReader
@@ -108,7 +124,7 @@ internal static unsafe class KindSectionReader
         {
             var kind = view.Kinds[k];
             if ((ulong)kind.NameOffset + kind.NameLength > view.StringsLength || (ulong)kind.GroupNameOffset + kind.GroupNameLength > view.StringsLength) throw Fail($"kind {k} name out of bounds");
-            if (kind.Accepts > 2 || kind.Mode > 1 || kind.Capacity > ushort.MaxValue || kind.Flags > 1 || (kind.Flags != 0 && (kind.Mode != 0 || kind.Accepts == 0))) throw Fail($"kind {k} fields out of range");
+            if (kind.Accepts > 2 || kind.Mode > 1 || kind.Capacity > ushort.MaxValue || kind.Flags > 2 || (kind.Flags != 0 && (kind.Accepts == 0) != (kind.Flags == 2)) || (kind.Flags == 1 && kind.Mode != 0)) throw Fail($"kind {k} fields out of range");
             if (kind.EntryBytes != (kind.Accepts == 0 ? 8u : 8u + ((kind.ValueBytes + 3u) & ~3u))) throw Fail($"kind {k} entry size does not follow its value size");
         }
         for (var f = 0; f < view.FeederCount; f++)

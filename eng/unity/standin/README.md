@@ -6,6 +6,8 @@ This tool compiles com.tl.unity and runs its EditMode tests with only the .NET S
 
 It is not part of the package.
 
+To run a Unity game with its own systems, and compare it with the .NET host, use [`eng/unity/play`](../play/README.md).
+
 ## Use it
 
 It needs the .NET 10 SDK and bash.
@@ -15,6 +17,8 @@ It needs the .NET 10 SDK and bash.
 3. Run some tests of the main suite: `bash eng/unity/standin/run.sh unity Rewind`
 
 The first argument is the folder that holds the `com.tl.unity` to test, so one build of the tool can test several.
+
+4. Play the same random games in .NET and in the package, and compare them: `bash eng/unity/cross/check.sh`. [How it works](../cross/README.md)
 
 ## Settings
 

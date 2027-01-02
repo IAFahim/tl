@@ -313,6 +313,12 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
         return data;
     }
 
+    [Fact]
+    public void ASlowPlaybackStandingAtAHandoverKeepsItsValue() => RandomCommandsGiveTodaysValuesOnEveryTick(300);
+
+    [Fact]
+    public void APackedRowLetsASlowPlaybackAtAHandoverGoTheSameWay() => PlaybacksBeyondTheFixedCapacityMatch(2070, true);
+
     [Theory]
     [MemberData(nameof(Seeds), 1, 8)]
     public void RandomCommandsGiveTodaysValuesOnEveryTick(int seed)

@@ -7,7 +7,7 @@ namespace Tl.Gen.Tlb;
 public static class TimelineJson
 {
     public static string Export(TypedTimeline timeline, LibraryManifest? manifest = null)
-        => Encode(Read(TimelineBaker.BakeTyped(timeline, manifest: manifest), manifest: manifest), manifest);
+        => Decode(TimelineBaker.BakeTyped(timeline, manifest: manifest), manifest: manifest);
 
     static string Encode(TypedTimeline timeline, LibraryManifest? manifest)
     {

@@ -46,7 +46,7 @@ Most of this was measured on engines that are gone. The reasons are in the hardw
 
 ## Scripts
 
-- `source_budget.py` enforces the source limits. `src` may hold 715,000 B; the script lists the other groups.
+- `source_budget.py` enforces the source limits. `src` may hold 735,000 B; the script lists the other groups.
 - `collect.py` collects the medians of BenchmarkDotNet JSON reports into one list.
 
 ## Historical harness projects
