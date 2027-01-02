@@ -11,7 +11,6 @@ namespace Tl.Testing
     public static class GoesBack
     {
         const string EveryClipHasAProof = "every clip has a proof";
-        const int MostReported = 3;
         const BindingFlags DeclaredStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         public static IReadOnlyList<string> Cases(Assembly tests)
@@ -30,27 +29,21 @@ namespace Tl.Testing
 
         public static IReadOnlyList<string> Check(Action<Stage> sample, GoesBackAttribute proof)
         {
-            var found = new List<string>();
             if (proof.Mode is not (GoesBackMode.Directional or GoesBackMode.Recorded))
+                return new List<string> { $"{proof.Clip.Name}: unknown GoesBack mode {proof.Mode}" };
+            var run = new ProofRun(sample, proof);
+            if (!run.Recorded)
             {
-                found.Add($"{proof.Clip.Name}: unknown GoesBack mode {proof.Mode}");
-                return found;
+                run.Backward("", isFirst: true);
+                run.Backward(" at 30 ticks a second", rate: 30);
+                run.Backward(" in a loop", loops: true);
+                run.Backward(" with two at once", copies: 2);
+                run.Backward(" at half speed", speed: 8);
+                run.Backward(" at 2.5 times the speed", speed: 40);
             }
-            var events = proof.Changes.Where(Rehearsal.IsEvent).Distinct().ToArray();
-            if (proof.Mode == GoesBackMode.Recorded)
-            {
-                Rewound(sample, proof, found, events);
-                Rewound(sample, proof, found, events, rate: 30, copies: 2);
-                return found;
-            }
-            Backward(sample, proof, found, events, "", isFirst: true);
-            Backward(sample, proof, found, events, " at 30 ticks a second", rate: 30);
-            Backward(sample, proof, found, events, " in a loop", loops: true);
-            Backward(sample, proof, found, events, " with two at once", copies: 2);
-            Backward(sample, proof, found, events, " at half speed", speed: 8);
-            Backward(sample, proof, found, events, " at 2.5 times the speed", speed: 40);
-            Rewound(sample, proof, found, events);
-            return found;
+            run.Rewound();
+            if (run.Recorded) run.Rewound(rate: 30, copies: 2);
+            return run.Found;
         }
 
         public static IReadOnlyList<MethodInfo> Samples(Assembly tests)
@@ -176,13 +169,27 @@ namespace Tl.Testing
 
         struct Silent { }
 
+    }
+
+    sealed class ProofRun
+    {
+        const int MostReported = 3;
+        readonly Action<Stage> sample;
+        readonly GoesBackAttribute proof;
+        readonly Type[] events;
+        readonly List<string> problems = new();
+        public readonly List<string> Found = new();
+        public readonly bool Recorded;
+
+        public ProofRun(Action<Stage> sample, GoesBackAttribute proof)
+            => (this.sample, this.proof, events, Recorded) = (sample, proof, proof.Changes.Where(Rehearsal.IsEvent).Distinct().ToArray(), proof.Mode == GoesBackMode.Recorded);
+
         static void Tally(long[] counts, Rehearsal play)
         {
             for (var i = 0; i < counts.Length; i++) counts[i] += play.Delivered[i];
         }
 
-        static void ProveEvents(Action<Stage> sample, GoesBackAttribute proof, Type[] events, long[] raised, Rehearsal play,
-            uint rate, int copies, int steps, List<string> problems)
+        void ProveEvents(long[] raised, Rehearsal play, uint rate, int copies, int steps)
         {
             if (events.Length == 0) return;
             if (play.UsesCustomTick)
@@ -212,43 +219,69 @@ namespace Tl.Testing
             }
         }
 
-        static void NoEvents(Rehearsal play, Type[] events, string when, List<string> problems)
+        void ProveValues(Rehearsal play, List<WorldState> seen, uint rate, int copies, int insert)
+        {
+            var named = play.PlaysClip(proof.Clip);
+            var changed = proof.Changes.Where(type => !Rehearsal.IsEvent(type)).Distinct().ToList();
+            changed.RemoveAll(type => !seen.Any(one => named ? one.AttributionDiffers(seen[0], type)
+                : one.Differs(seen[0], type) || Recorded && seen[0].Differs(one, type)) && Fail(type, "never changed"));
+            if (named && changed.Count > 0)
+            {
+                using var omitted = new Rehearsal(sample, rate, false, copies, events, type => type != proof.Clip, preserveSetup: true);
+                if (Recorded) omitted.Record(seen.Count + 9);
+                for (var at = 0; at < seen.Count && changed.Count > 0; at++)
+                {
+                    if (at != 0) omitted.Step();
+                    var state = omitted.Look();
+                    changed.RemoveAll(type => seen[at].AttributionDiffers(state, type) && (at != 0 || Fail(type, "differed before playback without the named clip")));
+                }
+                foreach (var type in changed) Fail(type, "changed equally without the named clip");
+            }
+            bool Fail(Type type, string why)
+            {
+                problems.Insert(insert++, $"{type.Name} {why}, so nothing was proven");
+                return true;
+            }
+        }
+
+        bool Require(bool plays)
+        {
+            if (!plays) problems.Add($"the sample never plays {proof.Clip.Name}, so nothing was proven");
+            return plays;
+        }
+
+        void NoEvents(Rehearsal play, string when)
         {
             for (var i = 0; i < events.Length; i++)
                 if (play.Delivered[i] != 0) problems.Add($"{events[i].GenericTypeArguments[0].Name} raised {when}");
         }
 
-        static void Backward(Action<Stage> sample, GoesBackAttribute proof, List<string> found, Type[] events, string how, uint rate = 60, bool loops = false, int copies = 1, int speed = 16, bool isFirst = false)
+        public void Backward(string how, uint rate = 60, bool loops = false, int copies = 1, int speed = 16, bool isFirst = false)
         {
             using var play = new Rehearsal(sample, rate, loops, copies, events);
-            var raised = isFirst ? new long[events.Length] : Array.Empty<long>();
             var steps = loops ? (play.End + 2) * 5 / 2 : Math.Max(proof.Ticks, play.End + 3);
-            var seen = Capture(play, raised, steps, speed);
-            var problems = new List<string>();
-            if (isFirst)
-            {
-                var plays = events.Length == 0 ? play.Plays(proof.Clip) : play.PlaysClip(proof.Clip);
-                if (!plays) problems.Add($"the sample never plays {proof.Clip.Name}, so nothing was proven");
-                else ProveEvents(sample, proof, events, raised, play, rate, copies, steps, problems);
-                foreach (var type in proof.Changes.Where(type => !Rehearsal.IsEvent(type)))
-                    if (!seen.Any(one => one.Differs(seen[0], type))) problems.Add($"{type.Name} never changed, so nothing was proven");
-            }
-            Walk(play, seen, events, steps, 0, problems);
+            var (seen, raised) = Capture(play, steps, isFirst, speed);
+            if (isFirst && Require(events.Length == 0 ? play.Plays(proof.Clip) : play.PlaysClip(proof.Clip)))
+                ProveEvents(raised, play, rate, copies, steps);
+            var checkedBeforeWalk = problems.Count;
+            Walk(play, seen, steps, 0);
             if (speed == 16)
             {
-                Walk(play, seen, events, 0, steps, problems);
-                Walk(play, seen, events, steps, 0, problems);
+                Walk(play, seen, 0, steps);
+                Walk(play, seen, steps, 0);
             }
             for (var turn = 1; isFirst && turn < steps; turn++)
             {
-                Walk(play, seen, events, 0, turn, problems);
-                Walk(play, seen, events, turn, 0, problems);
+                Walk(play, seen, 0, turn);
+                Walk(play, seen, turn, 0);
             }
-            Report(proof, found, "played backward" + how, problems);
+            if (isFirst) ProveValues(play, seen, rate, copies, checkedBeforeWalk);
+            Report("played backward" + how);
         }
 
-        static List<WorldState> Capture(Rehearsal play, long[] raised, int steps, int speed = 16)
+        (List<WorldState>, long[]) Capture(Rehearsal play, int steps, bool count, int speed = 16)
         {
+            var raised = count ? new long[events.Length] : Array.Empty<long>();
             var seen = new List<WorldState> { play.Look() };
             for (var i = 0; i < steps; i++)
             {
@@ -257,76 +290,68 @@ namespace Tl.Testing
                 seen.Add(play.Look());
                 if (i == 0 && speed != 16) play.SetSpeed(speed);
             }
-            return seen;
+            return (seen, raised);
         }
 
-        static void Walk(Rehearsal play, List<WorldState> seen, Type[] events, int from, int to, List<string> problems)
+        void Walk(Rehearsal play, List<WorldState> seen, int from, int to, string? how = null)
         {
             var isForward = to > from;
             for (var at = from; at != to;)
             {
                 at += isForward ? 1 : -1;
                 play.Step(isForward);
-                if (!isForward) NoEvents(play, events, $"while playing backward to tick {at}", problems);
-                if (play.Look().WhatDiffers(seen[at]) is string difference) problems.Add($"{(isForward ? "forward again" : "back")} from tick {from} to {at}: {difference}");
+                if (!isForward) NoEvents(play, $"while playing backward to tick {at}");
+                if (play.Look().WhatDiffers(seen[at]) is string difference) problems.Add($"{how ?? (isForward ? "forward again" : "back")} from tick {from} to {at}: {difference}");
             }
         }
 
-        static void Rewound(Action<Stage> sample, GoesBackAttribute proof, List<string> found, Type[] events, uint rate = 60, int copies = 1)
+        public void Rewound(uint rate = 60, int copies = 1)
         {
             using var play = new Rehearsal(sample, rate, false, copies, events);
-            var recorded = proof.Mode == GoesBackMode.Recorded;
-            var raised = recorded ? new long[events.Length] : Array.Empty<long>();
-            var how = recorded ? $"with recorded rewind at {rate} ticks a second" : "with the rewind buffer";
-            var problems = new List<string>();
-            if (recorded && !play.PlaysClip(proof.Clip))
+            var how = Recorded ? $"with recorded rewind at {rate} ticks a second" : "with the rewind buffer";
+            if (Recorded && !Require(play.PlaysClip(proof.Clip)))
             {
-                problems.Add($"the sample never plays {proof.Clip.Name}, so nothing was proven");
-                Report(proof, found, how, problems);
+                Report(how);
                 return;
             }
             var steps = Math.Max(proof.Ticks, play.End + 3);
             play.Record(steps + 10);
-            var seen = Capture(play, raised, steps);
-            if (recorded)
+            var (seen, raised) = Capture(play, steps, Recorded);
+            if (Recorded)
             {
-                ProveEvents(sample, proof, events, raised, play, rate, copies, steps, problems);
-                foreach (var type in proof.Changes.Where(type => !Rehearsal.IsEvent(type)))
-                    if (!seen.Any(one => one.Differs(seen[0], type) || seen[0].Differs(one, type)))
-                        problems.Add($"{type.Name} never changed, so nothing was proven");
+                ProveEvents(raised, play, rate, copies, steps);
             }
+            var checkedBeforeReplay = problems.Count;
             foreach (var at in Enumerable.Range(0, steps + 1).Reverse().Concat(new[] { steps / 2, 0, steps, 1 }))
             {
                 if (!play.GoTo(at)) problems.Add($"the buffer could not go to tick {at}");
                 else if (play.Look().WhatDiffers(seen[at]) is string difference) problems.Add($"at tick {at}: {difference}");
-                NoEvents(play, events, $"while seeking to tick {at}", problems);
+                NoEvents(play, $"while seeking to tick {at}");
             }
             foreach (var at in new[] { steps / 2, 0 })
             {
-                if (recorded && !play.GoTo(at))
+                if (Recorded && !play.GoTo(at))
                 {
                     problems.Add($"the buffer could not branch from tick {at}");
                     continue;
                 }
-                if (recorded) NoEvents(play, events, $"while seeking to tick {at}", problems);
+                if (Recorded) NoEvents(play, $"while seeking to tick {at}");
                 play.PlayOnFrom(at);
-                NoEvents(play, events, $"while restoring tick {at}", problems);
-                if (recorded && play.Look().WhatDiffers(seen[at]) is string restored)
+                NoEvents(play, $"while restoring tick {at}");
+                if (Recorded && play.Look().WhatDiffers(seen[at]) is string restored)
                     problems.Add($"before replay from tick {at}: {restored}");
-                for (var i = at + 1; i <= steps; i++)
-                {
-                    play.Step();
-                    if (play.Look().WhatDiffers(seen[i]) is string difference) problems.Add($"played again from tick {at} to {i}: {difference}");
-                }
+                Walk(play, seen, at, steps, "played again");
             }
-            Report(proof, found, how, problems);
+            if (Recorded) ProveValues(play, seen, rate, copies, checkedBeforeReplay);
+            Report(how);
         }
 
-        static void Report(GoesBackAttribute proof, List<string> found, string how, List<string> problems)
+        void Report(string how)
         {
             if (problems.Count == 0) return;
             var more = problems.Count > MostReported ? $"\n  and {problems.Count - MostReported} more" : "";
-            found.Add($"{proof.Clip.Name} {how}:\n  {string.Join("\n  ", problems.Take(MostReported))}{more}");
+            Found.Add($"{proof.Clip.Name} {how}:\n  {string.Join("\n  ", problems.Take(MostReported))}{more}");
+            problems.Clear();
         }
     }
 }
