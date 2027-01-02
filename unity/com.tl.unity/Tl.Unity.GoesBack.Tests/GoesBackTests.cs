@@ -364,6 +364,23 @@ namespace GoesBackTests
             Assert.IsEmpty(GoesBack.Check(Heal, new GoesBackAttribute(typeof(SummonClip), typeof(Health))));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlyTheActualTrackOrMarkerCanProveItsKind(bool mark)
+        {
+            void Heal(Stage stage)
+            {
+                stage.Entities.AddBuffer<Follower>(stage.Player);
+                stage.Keep(buffer => buffer.Keep<Follower>().Keep<Wolf>());
+                var ward = new WardClip { Strength = 5 };
+                if (mark) stage.Mark(ward);
+                else stage.Play(new OtherWard(), ward);
+            }
+            var proof = new GoesBackAttribute(typeof(Shielding), typeof(Health));
+            StringAssert.Contains("the sample never plays Shielding, so nothing was proven", string.Join("\n", GoesBack.Check(Heal, proof)));
+            Assert.IsEmpty(GoesBack.Check(Heal, new GoesBackAttribute(typeof(Summoning), typeof(Health))));
+        }
+
         [TestCase(nameof(Glows))]
         [TestCase(nameof(WardsThroughAKindOfAnotherAssembly))]
         public void AKindThatThePlayedClipFeedsHasAProof(string name)
