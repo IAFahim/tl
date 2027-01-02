@@ -169,6 +169,36 @@ public sealed class PausedSettersTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryOtherSlotHandsOverAtFullSpeedBesideAPausedSetter(bool dense)
+    {
+        using var world = new TimelineWorld(Bake());
+        using var players = new PlaybackTable(1, PlaybackTable.MaxSlots);
+        using var kinds = new KindStore(world, players) { DenseEnabled = dense };
+        var lights = new Lit[1];
+        void Step()
+        {
+            world.Tick(players);
+            new LitSystem { Lits = lights, Glares = new Glare[1] }.Run(world, players);
+        }
+
+        players.Start(0, world.Find("stance"));
+        Step();
+        players.Pause(0, world.Find("stance"));
+        for (uint key = 1; key < PlaybackTable.MaxSlots; key++) players.Start(0, world.Find("chained"), 3, key);
+        Step();
+        Assert.Equal(3, lights[0].Amount);
+        players.SetSpeed(0, world.Find("chained"), 1);
+        for (var i = 0; i < 15; i++) Step();
+        Assert.Equal(3, lights[0].Amount);
+        players.SetSpeed(0, world.Find("chained"), 255);
+        Step();
+        Assert.Equal(2, lights[0].Amount);
+        Assert.Equal(17 * (PlaybackTable.MaxSlots - 1), kinds.SamplesOf(0));
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]

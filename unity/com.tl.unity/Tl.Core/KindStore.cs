@@ -498,7 +498,7 @@ public sealed unsafe partial class KindStore : IDisposable
         var previous = row;
         var capacity = 1;
         while (capacity < length) capacity *= 2;
-        if (_crossingPool == null) _crossingPool = Zeroed<KindCrossingRow>(13);
+        if (_crossingPool == null) _crossingPool = Zeroed<KindCrossingRow>(14);
         ref var pooled = ref _crossingPool[Tz((uint)capacity)];
         row.Items = pooled.Items == null ? Zeroed<KindCrossing>(capacity) : pooled.Items;
         row.Capacity = (ushort)capacity;
@@ -1377,7 +1377,7 @@ public sealed unsafe partial class KindStore : IDisposable
         Free4(_closure, _pairs, _pairStart);
         for (var i = 0; i < _crossings.Capacity; i++) AlignedFree(_crossings.Items[i].Value.Items);
         if (_crossingPool != null)
-            for (var i = 0; i < 13; i++) AlignedFree(_crossingPool[i].Items);
+            for (var i = 0; i < 14; i++) AlignedFree(_crossingPool[i].Items);
         AlignedFree(_crossingPool);
         _crossingPool = null;
         _crossings.Dispose();

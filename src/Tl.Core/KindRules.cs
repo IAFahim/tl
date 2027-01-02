@@ -210,7 +210,7 @@ public static unsafe class KindRules
 
     static int Direction(PlaybackFlags flags, int step) => (flags & Reverse) == 0 ? step : -step;
 
-    public const int MaxSampleSlots = PlaybackTable.MaxSlots * 16;
+    public const int MaxSampleSlots = PlaybackTable.MaxSlots * 17;
 
     [EditorBrowsable(Never)]
     public static int Depth(KindCrossing* copies, int samples)
