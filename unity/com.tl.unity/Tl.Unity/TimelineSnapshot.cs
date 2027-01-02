@@ -80,7 +80,7 @@ namespace Tl.Unity
     public unsafe struct TimelineSnapshotter : IDisposable
     {
         private const uint Magic = 0x544C534Eu;
-        private const ushort FormatVersion = 8, SideImageFormatVersion = 7, LaneMaskFormatVersion = 6, RawSideFormatVersion = 5, LegacyFormatVersion = 4;
+        private const ushort RouteFormatVersion = 9, FormatVersion = 8, SideImageFormatVersion = 7, LaneMaskFormatVersion = 6, RawSideFormatVersion = 5, LegacyFormatVersion = 4;
         private const byte FlagZeroSized = 1;
         private const byte FlagEnableable = 2;
 
@@ -176,6 +176,7 @@ namespace Tl.Unity
         private EntityQuery _dense;
         private EntityQuery _clock;
         private EntityQuery _closed;
+        private EntityQuery _routes;
         private NativeList<SnapshotType> _entries;
         private NativeList<SnapshotType> _actives;
         private NativeList<SnapshotType> _enableds;
@@ -195,6 +196,28 @@ namespace Tl.Unity
             manager.CompleteAllTrackedJobs();
             EnsureSchema(manager, registry);
 
+            var routes = default(NativeList<byte>);
+            var chunks = default(NativeArray<ArchetypeChunk>);
+            try
+            {
+                if (!CaptureRoutes(manager, ref routes, ref chunks)) return false;
+                return CaptureState(manager, ref into, routes, ref chunks);
+            }
+            finally
+            {
+                try
+                {
+                    if (chunks.IsCreated) chunks.Dispose();
+                }
+                finally
+                {
+                    if (routes.IsCreated) routes.Dispose();
+                }
+            }
+        }
+
+        private bool CaptureState(EntityManager manager, ref TimelineSnapshot into, NativeList<byte> routes, ref NativeArray<ArchetypeChunk> chunks)
+        {
             if (!into.IsCreated)
                 into = TimelineSnapshot.Create(Allocator.Persistent);
 
@@ -207,7 +230,7 @@ namespace Tl.Unity
             var header = new Header
             {
                 Magic = Magic,
-                Version = FormatVersion,
+                Version = routes.IsCreated ? RouteFormatVersion : FormatVersion,
                 KindCount = (ushort)_entries.Length,
                 ColumnCount = (ushort)_columns.Length,
                 EventCount = (ushort)_events.Length,
@@ -270,7 +293,7 @@ namespace Tl.Unity
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
 
             var entityCount = 0;
-            using var chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            if (!routes.IsCreated) chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
 
             for (var c = 0; c < chunks.Length; c++)
             {
@@ -393,6 +416,12 @@ namespace Tl.Unity
             }
 
             ((Header*)data.GetUnsafePtr())->EntityCount = entityCount;
+            if (routes.IsCreated)
+            {
+                var offset = data.Length;
+                WriteBytes(ref data, routes.AsArray().GetUnsafeReadOnlyPtr(), routes.Length);
+                WriteValue(ref data, offset);
+            }
             into.Data = data;
             into.CapturedWorld = manager.World.SequenceNumber;
             return true;
@@ -419,9 +448,10 @@ namespace Tl.Unity
             manager.CompleteAllTrackedJobs();
             EnsureSchema(manager, registry);
 
-            var reader = new SnapshotReader((byte*)from.Data.GetUnsafeReadOnlyPtr(), from.Length);
+            var bytes = (byte*)from.Data.GetUnsafeReadOnlyPtr();
+            var reader = new SnapshotReader(bytes, from.Length);
             if (!reader.TryRead(out Header header) || header.Magic != Magic ||
-                header.Version is not (FormatVersion or SideImageFormatVersion or LaneMaskFormatVersion or RawSideFormatVersion or LegacyFormatVersion))
+                header.Version is not (RouteFormatVersion or FormatVersion or SideImageFormatVersion or LaneMaskFormatVersion or RawSideFormatVersion or LegacyFormatVersion))
                 return false;
             if (header.Generation != _builtGeneration)
                 return false;
@@ -434,6 +464,46 @@ namespace Tl.Unity
                 (header.HasDense != 0 && _dense.CalculateEntityCount() != 1))
                 return false;
 
+            var writes = default(NativeList<RouteWrite>);
+            var expected = default(NativeHashSet<RouteKey>);
+            var seen = default(NativeHashSet<RouteKey>);
+            var absent = default(NativeHashSet<RouteKey>);
+            var current = default(NativeList<Entity>);
+            try
+            {
+                if (header.Version == RouteFormatVersion)
+                {
+                    if (from.Length < sizeof(Header) + sizeof(RouteHeader) + sizeof(int)) return false;
+                    var end = from.Length - sizeof(int);
+                    int offset = 0;
+                    UnsafeUtility.MemCpy(&offset, bytes + end, sizeof(int));
+                    if (offset < sizeof(Header) || offset > end - sizeof(RouteHeader)) return false;
+                    reader = new SnapshotReader(bytes, offset);
+                    if (!reader.TryRead(out header)) return false;
+                    writes = new NativeList<RouteWrite>(8, Allocator.Temp);
+                    expected = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+                    seen = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+                    absent = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+                    current = new NativeList<Entity>(16, Allocator.Temp);
+                    var trailer = new SnapshotReader(bytes + offset, end - offset);
+                    if (!ReadRoutes(manager, trailer, ref writes, expected, absent, ref current)) return false;
+                }
+                return RestoreState(manager, reader, in header, companions, writes, expected, seen, absent, current);
+            }
+            finally
+            {
+                if (current.IsCreated) current.Dispose();
+                if (absent.IsCreated) absent.Dispose();
+                if (seen.IsCreated) seen.Dispose();
+                if (expected.IsCreated) expected.Dispose();
+                if (writes.IsCreated) writes.Dispose();
+            }
+        }
+
+        private bool RestoreState(EntityManager manager, SnapshotReader reader, in Header header, TimelineCompanionOwners companions,
+            NativeList<RouteWrite> writes, NativeHashSet<RouteKey> expected, NativeHashSet<RouteKey> seen,
+            NativeHashSet<RouteKey> absent, NativeList<Entity> current)
+        {
             var currentDense = _dense.CalculateEntityCount() == 1 ? _dense.GetSingleton<TimelineDense>() : default;
             var denseSpace = header.HasDense != 0 ? currentDense.Space : null;
             var carried = 0ul;
@@ -446,8 +516,15 @@ namespace Tl.Unity
                  index.HeldBufferKinds == null || index.SlowCount == null || index.SpillCount == null || index.HeldSeen == null ||
                  !ReadKindState(ref reader, in index, header.Version, header.HasDense, header.DenseSequence, waiting, out carried, apply: false)))
                 return false;
-            if (!ReadEntities(manager, reader, in header, denseSpace, known, apply: false))
+            if (!ReadEntities(manager, reader, in header, denseSpace, known, apply: false, expected: expected, seen: seen, absent: absent))
                 return false;
+            if (expected.IsCreated)
+            {
+                if (expected.Count != seen.Count) return false;
+                foreach (var actor in current)
+                    if (!known.Contains(actor)) return false;
+            }
+            else if (!LegacyRoutesDisjoint(manager, known)) return false;
             using var newer = Newer(known);
             using var kept = new NativeList<WaitingHit>(Allocator.Temp);
             var moved = false;
@@ -492,7 +569,235 @@ namespace Tl.Unity
                     manager.GetBuffer<ClosedPlayback>(closedEntities[i]).Clear();
             }
 
-            return ReadEntities(manager, reader, in header, denseSpace, known, apply: true, companions);
+            if (!ReadEntities(manager, reader, in header, denseSpace, known, apply: true, companions)) return false;
+            if (writes.IsCreated)
+                foreach (var write in writes)
+                {
+                    var buffer = manager.GetBuffer<TlPickedRun>(write.Owner);
+                    buffer.ResizeUninitialized(write.Count);
+                    for (var i = 0; i < write.Count; i++) buffer[i] = write.Entries[i].Decode();
+                }
+            return true;
+        }
+
+
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        private struct RouteHeader
+        {
+            public ulong World;
+            public int Owners, PickOrder, SetOrder, RunOrder;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        private struct RouteImage
+        {
+            public Entity Actor;
+            public int Pick;
+            public ushort Timeline;
+            public uint OwnerKey, Key;
+            public byte ActorState;
+
+            public RouteImage(in TlPickedRun run, byte state)
+                => (Actor, Pick, Timeline, OwnerKey, Key, ActorState) = (run.Actor, run.Pick, run.Timeline, run.OwnerKey, run.Key, state);
+
+            public TlPickedRun Decode()
+                => new TlPickedRun { Actor = Actor, Pick = Pick, Timeline = Timeline, OwnerKey = OwnerKey, Key = Key };
+        }
+
+        private readonly struct RouteKey : IEquatable<RouteKey>
+        {
+            readonly Entity _actor;
+            readonly uint _key;
+
+            public RouteKey(Entity actor, uint key) => (_actor, _key) = (actor, key);
+
+            public bool Equals(RouteKey other) => _actor == other._actor && _key == other._key;
+            public override int GetHashCode() => unchecked((_actor.Index * 397 ^ _actor.Version) * 397 ^ (int)_key);
+        }
+
+        private struct RouteWrite
+        {
+            public Entity Owner;
+            public RouteImage* Entries;
+            public int Count;
+        }
+
+        private const byte PickRole = 1, SetRole = 2, RequestRole = 4, PlaybackRole = 8,
+            RunRole = 16, DisabledRole = 32, PrefabRole = 64, DestroyedRole = 128;
+        private const byte NoPlayer = 0, NoKey = 1, Keyed = 2;
+
+        private static byte RouteRole(EntityManager manager, Entity owner)
+        {
+            var role = 0;
+            if (manager.HasBuffer<TlPickedActor>(owner)) role |= PickRole;
+            if (manager.HasBuffer<TlTimelineSet>(owner)) role |= SetRole;
+            if (manager.HasBuffer<TimelineRequest>(owner)) role |= RequestRole;
+            if (manager.HasBuffer<Playback>(owner)) role |= PlaybackRole;
+            if (manager.HasBuffer<TlPickedRun>(owner)) role |= RunRole;
+            if (manager.HasComponent<Disabled>(owner)) role |= DisabledRole;
+            if (manager.HasComponent<Prefab>(owner)) role |= PrefabRole;
+            if (manager.HasComponent<TlDestroyed>(owner)) role |= DestroyedRole;
+            return (byte)role;
+        }
+
+        private static bool RouteOwner(byte role)
+            => (role & RunRole) != 0 ||
+                (role & (PickRole | SetRole | RequestRole | DisabledRole | PrefabRole | DestroyedRole)) == (PickRole | SetRole | RequestRole);
+
+        private static bool RouteQuiet(EntityManager manager, Entity entity)
+            => !manager.HasBuffer<TimelineRequest>(entity) || manager.GetBuffer<TimelineRequest>(entity, true).Length == 0;
+
+        private static bool RouteFields(in TlPickedRun run)
+            => run.Pick >= 0 && run.Timeline != 0 && run.Key != 0 && run.Actor != Entity.Null;
+
+        private static bool LiveSlot(global::Tl.Playback* slots, int count, int slot)
+            => (uint)slot < (uint)count && slots[slot].Timeline != 0
+                && (slots[slot].Flags & global::Tl.PlaybackFlags.HasSideState) != 0;
+
+        private static bool RouteState(EntityManager manager, in TlPickedRun run, out byte state)
+        {
+            state = NoPlayer;
+            if (!manager.Exists(run.Actor)) return true;
+            if (!manager.HasBuffer<Playback>(run.Actor)) return RouteQuiet(manager, run.Actor);
+            state = NoKey;
+            if (!manager.HasBuffer<PlaybackSideState>(run.Actor)) return true;
+            var slots = manager.GetBuffer<Playback>(run.Actor, true);
+            var sides = manager.GetBuffer<PlaybackSideState>(run.Actor, true);
+            var found = -1;
+            for (var i = 0; i < sides.Length; i++)
+            {
+                var side = sides[i];
+                if (side.InstanceKey != run.Key) continue;
+                if (found >= 0 || !LiveSlot((global::Tl.Playback*)slots.GetUnsafeReadOnlyPtr(), slots.Length, side.Slot)) return false;
+                found = i;
+            }
+            if (found < 0) return true;
+            for (var i = 0; i < sides.Length; i++)
+                if (i != found && sides[i].Slot == sides[found].Slot) return false;
+            state = Keyed;
+            return true;
+        }
+
+        private static bool LocalRoute(in TlPickedRun a, in TlPickedRun b)
+            => a.Pick == b.Pick && a.OwnerKey == b.OwnerKey;
+
+        private bool LegacyRoutesDisjoint(EntityManager manager, NativeHashSet<Entity> known)
+        {
+            if (_routes.IsEmptyIgnoreFilter) return true;
+            using var owners = _routes.ToEntityArray(Allocator.Temp);
+            foreach (var owner in owners)
+            {
+                if (!manager.HasBuffer<TlPickedRun>(owner)) continue;
+                var runs = manager.GetBuffer<TlPickedRun>(owner, true);
+                if (runs.Length != 0 && known.Contains(owner)) return false;
+                for (var i = 0; i < runs.Length; i++)
+                    if (known.Contains(runs[i].Actor)) return false;
+            }
+            return true;
+        }
+
+        private bool CaptureRoutes(EntityManager manager, ref NativeList<byte> data, ref NativeArray<ArchetypeChunk> chunks)
+        {
+            if (_routes.IsEmptyIgnoreFilter) return true;
+            using var owners = _routes.ToEntityArray(Allocator.Temp);
+            var count = 0;
+            foreach (var owner in owners)
+            {
+                if (RouteOwner(RouteRole(manager, owner))) count++;
+            }
+            if (count == 0) return true;
+            chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            using var known = new NativeHashSet<ArchetypeChunk>(math.max(1, chunks.Length), Allocator.Temp);
+            foreach (var chunk in chunks) known.Add(chunk);
+            using var keys = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+            data = new NativeList<byte>(64, Allocator.Temp);
+            var header = new RouteHeader
+            {
+                World = manager.World.SequenceNumber, Owners = count,
+                PickOrder = manager.GetComponentOrderVersion<TlPickedActor>(),
+                SetOrder = manager.GetComponentOrderVersion<TlTimelineSet>(),
+                RunOrder = manager.GetComponentOrderVersion<TlPickedRun>(),
+            };
+            WriteStruct(ref data, in header);
+            foreach (var owner in owners)
+            {
+                var role = RouteRole(manager, owner);
+                if (!RouteOwner(role)) continue;
+                if ((role & PlaybackRole) != 0 ? !known.Contains(manager.GetChunk(owner)) : !RouteQuiet(manager, owner)) return false;
+                WriteStruct(ref data, in owner);
+                WriteByte(ref data, role);
+                if ((role & RunRole) == 0) continue;
+                var runs = manager.GetBuffer<TlPickedRun>(owner, true);
+                if (runs.Length > TlPickRequestSystem.MostRuns) return false;
+                WriteValue(ref data, runs.Length);
+                for (var i = 0; i < runs.Length; i++)
+                {
+                    var run = runs[i];
+                    if (!RouteFields(run) || !keys.Add(new RouteKey(run.Actor, run.Key)) || !RouteState(manager, run, out var state)
+                        || state != NoPlayer && !known.Contains(manager.GetChunk(run.Actor))) return false;
+                    for (var j = 0; j < i; j++) if (LocalRoute(run, runs[j])) return false;
+                    var image = new RouteImage(in run, state);
+                    WriteStruct(ref data, in image);
+                }
+            }
+            return true;
+        }
+
+        private bool ReadRoutes(EntityManager manager, SnapshotReader reader, ref NativeList<RouteWrite> writes,
+            NativeHashSet<RouteKey> expected, NativeHashSet<RouteKey> absent, ref NativeList<Entity> current)
+        {
+            if (!reader.TryRead(out RouteHeader header) || header.World != manager.World.SequenceNumber
+                || header.Owners <= 0 || header.Owners > reader.Left / (sizeof(Entity) + 1)
+                || header.Owners > _routes.CalculateEntityCount()
+                || header.PickOrder != manager.GetComponentOrderVersion<TlPickedActor>()
+                || header.SetOrder != manager.GetComponentOrderVersion<TlTimelineSet>()
+                || header.RunOrder != manager.GetComponentOrderVersion<TlPickedRun>()) return false;
+
+            using var owners = new NativeHashSet<Entity>(header.Owners, Allocator.Temp);
+            using var keys = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+            using var savedKeys = new NativeHashSet<RouteKey>(16, Allocator.Temp);
+            for (var n = 0; n < header.Owners; n++)
+            {
+                if (!reader.TryRead(out Entity owner) || owner.Index < 0 || !manager.Exists(owner) || !owners.Add(owner)
+                    || !reader.TryRead(out byte role) || !RouteOwner(role) || role != RouteRole(manager, owner)) return false;
+                if ((role & PlaybackRole) != 0) current.Add(owner);
+                else if (!RouteQuiet(manager, owner)) return false;
+                if ((role & RunRole) == 0) continue;
+                var buffer = manager.GetBuffer<TlPickedRun>(owner, true);
+                if (!reader.TryRead(out int count) || count < 0 || count > TlPickRequestSystem.MostRuns || count > buffer.Capacity
+                    || !reader.TryTake(count, sizeof(RouteImage), out var bytes) || buffer.Length > TlPickRequestSystem.MostRuns) return false;
+                var entries = (RouteImage*)bytes;
+                for (var i = 0; i < count; i++)
+                {
+                    var image = entries[i];
+                    var run = image.Decode();
+                    var key = new RouteKey(run.Actor, run.Key);
+                    if (!RouteFields(run) || !savedKeys.Add(key) || !RouteState(manager, run, out var state)
+                        || image.ActorState > Keyed || (image.ActorState == NoPlayer) != (state == NoPlayer)) return false;
+                    if (image.ActorState != NoPlayer)
+                    {
+                        current.Add(run.Actor);
+                        if (image.ActorState == Keyed) expected.Add(key);
+                        else absent.Add(key);
+                    }
+                    for (var j = 0; j < i; j++) if (LocalRoute(run, entries[j].Decode())) return false;
+                }
+                for (var i = 0; i < buffer.Length; i++)
+                {
+                    var run = buffer[i];
+                    if (!RouteFields(run) || !keys.Add(new RouteKey(run.Actor, run.Key)) || !RouteState(manager, run, out var state)) return false;
+                    for (var j = 0; j < i; j++) if (LocalRoute(run, buffer[j])) return false;
+                    if (state != NoPlayer) current.Add(run.Actor);
+                }
+                writes.Add(new RouteWrite { Owner = owner, Entries = entries, Count = count });
+            }
+            if (!reader.AtEnd) return false;
+            using var live = _routes.ToEntityArray(Allocator.Temp);
+            foreach (var owner in live)
+            {
+                if (RouteOwner(RouteRole(manager, owner)) && !owners.Contains(owner)) return false;
+            }
+            return true;
         }
 
         private NativeList<Entity> Newer(NativeHashSet<Entity> known)
@@ -563,7 +868,8 @@ namespace Tl.Unity
             return moved;
         }
 
-        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply, TimelineCompanionOwners companions = null)
+        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply, TimelineCompanionOwners companions = null,
+            NativeHashSet<RouteKey> expected = default, NativeHashSet<RouteKey> seen = default, NativeHashSet<RouteKey> absent = default)
         {
             var legacy = header.Version == LegacyFormatVersion;
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
@@ -585,7 +891,7 @@ namespace Tl.Unity
             {
                 if (!reader.TryRead(out Entity entity) || entity.Index < 0 || !manager.Exists(entity))
                     return false;
-                if (!apply) known.Add(entity);
+                if (!apply && !known.Add(entity) && expected.IsCreated) return false;
 
                 var chunk = manager.GetChunk(entity);
                 if (!chunk.Equals(cachedChunk))
@@ -610,7 +916,7 @@ namespace Tl.Unity
                         return false;
                 }
 
-                if (!ReadPlayback(in chunk, row, ref playbackHandle, ref reader, denseSpace, header.DenseClock, exactTicks, apply) ||
+                if (!ReadPlayback(in chunk, row, ref playbackHandle, ref reader, denseSpace, header.DenseClock, exactTicks, apply, out var savedSlots, out var savedCount) ||
                     !ReadOptionalBuffer(in chunk, row, ref requestHandle, ref reader, apply))
                     return false;
 
@@ -631,7 +937,7 @@ namespace Tl.Unity
                 if (!ReadOptionalComponent(in chunk, row, ref horizonHandle, ref reader, apply) ||
                     !ReadOptionalComponent(in chunk, row, ref clockHandle, ref reader, apply) ||
                     !ReadOptionalBuffer(in chunk, row, ref dueHandle, ref reader, apply) ||
-                    !ReadSides(in chunk, row, entity, ref sideHandle, ref reader, header.Version, apply) ||
+                    !ReadSides(in chunk, row, entity, ref sideHandle, ref reader, header.Version, apply, savedSlots, savedCount, expected, seen, absent) ||
                     !ReadOptionalBuffer(in chunk, row, ref crossingHandle, ref reader, apply) ||
                     !ReadOptionalBuffer(in chunk, row, ref deferredHandle, ref reader, apply))
                     return false;
@@ -702,7 +1008,9 @@ namespace Tl.Unity
             }
         }
 
-        private static bool ReadSides(in ArchetypeChunk chunk, int row, Entity owner, ref BufferTypeHandle<PlaybackSideState> handle, ref SnapshotReader reader, ushort version, bool apply)
+        private static bool ReadSides(in ArchetypeChunk chunk, int row, Entity owner, ref BufferTypeHandle<PlaybackSideState> handle, ref SnapshotReader reader, ushort version, bool apply,
+            global::Tl.Playback* savedSlots, int savedCount, NativeHashSet<RouteKey> expected, NativeHashSet<RouteKey> seen,
+            NativeHashSet<RouteKey> absent)
         {
             if (!reader.TryReadFlag(out var present)) return false;
             if (!present)
@@ -713,7 +1021,23 @@ namespace Tl.Unity
             var raw = version < SideImageFormatVersion;
             var stride = raw ? sizeof(PlaybackSideState) : sizeof(SideImage);
             if (!chunk.Has(ref handle) || !reader.TryRead(out int count) || !reader.TryTake(count, stride, out var bytes)) return false;
-            if (!apply) return true;
+            if (!apply)
+            {
+                if (expected.IsCreated && !raw)
+                {
+                    var images = (SideImage*)bytes;
+                    for (var i = 0; i < count; i++)
+                    {
+                        var key = new RouteKey(owner, images[i].InstanceKey);
+                        if (absent.Contains(key)) return false;
+                        if (!expected.Contains(key)) continue;
+                        if (!seen.Add(key) || !LiveSlot(savedSlots, savedCount, images[i].Slot)) return false;
+                        for (var n = 0; n < count; n++)
+                            if (n != i && images[n].Slot == images[i].Slot) return false;
+                    }
+                }
+                return true;
+            }
             var buffer = chunk.GetBufferAccessor(ref handle)[row];
             buffer.ResizeUninitialized(count);
             for (var i = 0; i < count; i++)
@@ -745,10 +1069,15 @@ namespace Tl.Unity
             if (keep) copy->Phase = slots->Phase;
         }
 
-        private static bool ReadPlayback(in ArchetypeChunk chunk, int row, ref BufferTypeHandle<Playback> handle, ref SnapshotReader reader, DenseSpace* denseSpace, ushort denseClock, bool exactTicks, bool apply)
+        private static bool ReadPlayback(in ArchetypeChunk chunk, int row, ref BufferTypeHandle<Playback> handle, ref SnapshotReader reader, DenseSpace* denseSpace, ushort denseClock, bool exactTicks, bool apply,
+            out global::Tl.Playback* saved, out int savedCount)
         {
+            saved = null;
+            savedCount = 0;
             if (!chunk.Has(ref handle) || !reader.TryRead(out int count) || !reader.TryTake(count, sizeof(Playback), out var bytes))
                 return false;
+            saved = (global::Tl.Playback*)bytes;
+            savedCount = count;
             if (denseSpace == null && count > 0 && DenseSlots.IsDense((global::Tl.Playback*)bytes, count))
                 return false;
             if (apply)
@@ -792,6 +1121,7 @@ namespace Tl.Unity
                 _dense.Dispose();
                 _clock.Dispose();
                 _closed.Dispose();
+                _routes.Dispose();
             }
 
             if (_entries.IsCreated) _entries.Dispose();
@@ -815,6 +1145,10 @@ namespace Tl.Unity
                 _dense = new EntityQueryBuilder(Allocator.Temp).WithAllRW<TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(manager);
                 _clock = new EntityQueryBuilder(Allocator.Temp).WithAllRW<TimelineKindClock>().WithOptions(EntityQueryOptions.IncludeSystems).Build(manager);
                 _closed = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineLibrary, ClosedPlayback>().Build(manager);
+                _routes = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>()
+                    .WithOptions(every | EntityQueryOptions.IncludeSystems)
+                    .AddAdditionalQuery().WithAll<TlPickedActor, TlTimelineSet, TimelineRequest>()
+                    .WithOptions(every).Build(manager);
                 _entries = new NativeList<SnapshotType>(8, Allocator.Persistent);
                 _actives = new NativeList<SnapshotType>(8, Allocator.Persistent);
                 _enableds = new NativeList<SnapshotType>(8, Allocator.Persistent);
