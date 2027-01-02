@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using static System.ComponentModel.EditorBrowsableState;
 using static Tl.KindEntryFlags;
 using static Tl.KindStore;
 
@@ -27,7 +28,7 @@ public struct KindEntry
     internal const int Bytes = 8, GroupBytes = 12;
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public struct KindProvenance(ushort tick, sbyte direction, byte substep)
 {
     public readonly ushort Tick = tick;
@@ -42,7 +43,7 @@ internal unsafe interface IKindBatches
     void Set(int index, KindEntry* entry, int location, KindProvenance value);
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)]
+[EditorBrowsable(Never)]
 public struct KindBatch(int entries)
 {
     internal const int First = 1;
@@ -187,7 +188,7 @@ public unsafe struct KindTable : IKindBatches
     [MethodImpl(KindStore.Inline)]
     internal int DeferredOf(int row) => IsActive(row) ? HeadOf(row)->Deferred : 0;
 
-    [MethodImpl(KindStore.Inline), EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(KindStore.Inline), EditorBrowsable(Never)]
     public int Read(int row, out byte* data, out int deferred)
     {
         data = null;
@@ -294,14 +295,14 @@ public unsafe struct KindTable : IKindBatches
 
     KindProvenance* ProvenanceAt(KindEntry* entry) => (KindProvenance*)((byte*)entry + Stride) - 1;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public KindProvenance Provenance(int row, int index)
     {
         var entry = At(row, index);
         return (entry->Flags & HasProvenance) == 0 ? default : *ProvenanceAt(entry);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void SetProvenance(int row, int index, KindProvenance value)
     {
         var entry = At(row, index);
@@ -314,10 +315,10 @@ public unsafe struct KindTable : IKindBatches
         *ProvenanceAt(entry) = value;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void CopyEntry(int row, int from, int to) => Copy((byte*)At(row, from), (byte*)At(row, to), Stride);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Never)]
     public void Keep(int row, int length)
     {
         if (length == 0)

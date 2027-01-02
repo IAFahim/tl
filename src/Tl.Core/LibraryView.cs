@@ -123,6 +123,14 @@ public static unsafe class LibraryViewReader
         return null;
     }
 
+    internal static LibraryStep* StepOf(LibraryStage* stage, in LibraryWindow window)
+    {
+        var step = stage->Steps;
+        for (var end = step + stage->StepCount; step < end; step++)
+            if (step->TrackIndex == window.Track && step->Pair == window.Pair && step->WindowStart == window.Start && step->WindowEnd == window.End) return step;
+        return null;
+    }
+
     public static Span<LibraryStep> StepsFor(LibraryTimeline* tl, LibraryStage* st)
     {
         if (tl == null || st == null) return Span<LibraryStep>.Empty;

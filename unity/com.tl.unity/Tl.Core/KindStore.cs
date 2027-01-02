@@ -71,7 +71,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindScore _score;
     SparseRows<KindCrossingRow> _crossings;
     KindCrossingRow* _crossingPool;
-    bool _sampled;
+    bool _sampled, _rated;
     ulong** _listed;
     KindValues* _values;
     uint* _spanMeta;
@@ -352,7 +352,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
 
-    public bool HasSamples => _sampled;
+    public bool HasSamples => _rated;
 
     public ulong* Playing => _players.PlayingBits;
 
@@ -361,7 +361,7 @@ public sealed unsafe partial class KindStore : IDisposable
     [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
-    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public int SetterPredecessor(int entity, int slot, ushort timeline, int laps) => KindRules.Predecessor(_t.Handovers, _tls, timeline, new Rows { Store = this }.HistoryOf(entity, slot), laps);
 
     public ulong* ListedOf(int kind) => _listed[kind];
@@ -593,6 +593,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
         public void Sampled(int entity, ushort samples)
         {
+            Store._rated = true;
             if (samples == 0) return;
             Store._crossings.GetOrAdd((uint)entity + 1).Count = samples;
             Store._sampled = true;
@@ -658,7 +659,7 @@ public sealed unsafe partial class KindStore : IDisposable
             ImageQueue(m, _queues + k);
         }
         ImagePending(m);
-        if (install) (_sampled, DroppedPulses) = (sampled, dropped);
+        if (install) (_sampled, _rated, DroppedPulses) = (sampled, true, dropped);
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -849,6 +850,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void ClearSamples()
     {
+        _rated = false;
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
         _sampled = false;
@@ -1173,7 +1175,7 @@ public sealed unsafe partial class KindStore : IDisposable
         _spanMeta = Zeroed<uint>(tlCap);
         _pulseBase = Zeroed<int>(tlCap);
         _pairStart = Zeroed<int>(_timelineCount + 2);
-        var pairs = new List<uint>();
+        var pairs = _sec.PairsOf(_timelineCount, _pairStart);
         var pulseTicks = 0;
         for (var t = 0; t < _timelineCount; t++)
         {
@@ -1184,26 +1186,19 @@ public sealed unsafe partial class KindStore : IDisposable
                 if (_tls[at].Next == 0) break;
                 at = _tls[at].Next - 1;
             }
-            _pairStart[t] = pairs.Count;
             var dur = _tls[t].Duration;
             _spanMeta[t] = dur is > 0 and <= 65536u ? dur | (_tls[t].Loop != 0 ? 0x8000_0000u : 0u) : 0;
             _pulseBase[t] = pulseTicks | int.MinValue;
             if (_kindCount == 0 || _sec.Timelines[t].KindMask == 0) continue;
             var tk = _sec.Timelines + t;
-            var events = _sec.Events(tk);
-            var set = new SortedSet<uint>();
-            var next = pulseTicks;
-            foreach (var ev in new ReadOnlySpan<LibraryKindEvent>(events, (int)tk->EventCount))
+            foreach (var ev in new ReadOnlySpan<LibraryKindEvent>(_sec.Events(tk), (int)tk->EventCount))
             {
-                if (ev.Op == 0) continue;
-                set.Add((uint)ev.Window << 16 | ev.Feeder);
-                if (ev.Op >= (byte)KindEventOp.PulseStart) next = pulseTicks + (int)dur;
+                if (ev.Op < (byte)KindEventOp.PulseStart || dur == 0) continue;
+                _pulseBase[t] = pulseTicks;
+                pulseTicks += (int)dur;
+                break;
             }
-            if (next != pulseTicks) _pulseBase[t] = pulseTicks;
-            pulseTicks = next;
-            pairs.AddRange(set);
         }
-        _pairStart[_timelineCount] = pairs.Count;
         BuildSteps();
         _boundKinds = BoundKinds();
         _pairs = Zeroed<uint>(Math.Max(1, pairs.Count));
@@ -1290,13 +1285,7 @@ public sealed unsafe partial class KindStore : IDisposable
                 if (first == null || last < first) continue;
                 var count = (int)(last - first + 1);
                 var steps = (LibraryStep**)Zeroed((nuint)count * (nuint)sizeof(nint));
-                for (var stage = first; stage <= last; stage++)
-                {
-                    var step = stage->Steps;
-                    var end = step + stage->StepCount;
-                    while (step < end && (step->TrackIndex != win.Track || step->Pair != win.Pair || step->WindowStart != win.Start || step->WindowEnd != win.End)) step++;
-                    if (step < end) steps[stage - first] = step;
-                }
+                for (var stage = first; stage <= last; stage++) steps[stage - first] = LibraryViewReader.StepOf(stage, in win);
                 _windows[_windowBase[t] + w] = new WindowSteps(steps, (int)(first - tl->Stages), count);
             }
         }

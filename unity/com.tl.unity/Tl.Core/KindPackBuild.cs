@@ -811,7 +811,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             if (!plain) ties |= m & (0ul - m);
         }
         p->Ties = ties;
-        p->Sets = sets != 0;
+        p->Setters = sets;
         var fires = new PackBag<uint>();
         for (var t = 0; t < tables.TimelineCount; t++)
         {
@@ -845,6 +845,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                         if ((tables.PulseMasks[cell] & _pulseKinds) != 0) edge |= PackEdge.Reenters;
                         if ((tables.PulseMasks[cell] & ~_pulseKinds) != 0) edge |= PackEdge.Outside;
                         if ((tables.PulseMasks[cell] & ties) != 0) edge |= PackEdge.Ties;
+                        if ((tables.PulseMasks[cell] & idles) != 0) edge |= PackEdge.Idles;
                     }
                     for (var f = 0; f < fires.Count; f++)
                     {
