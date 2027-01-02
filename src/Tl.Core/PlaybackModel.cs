@@ -697,8 +697,9 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (saving) _kinds?.Sync();
         var e = m.Of(LibraryEpoch);
         if (e != 0 && (e != LibraryEpoch || !saving && Library != null && Library.PlaybackEpoch != e)) PlaybackImage.Mismatch();
-        m.Same(_kinds?.Shape ?? -1);
-        _kinds?.MatchRows(m);
+        var origins = false;
+        if (_kinds == null) m.Same(-1);
+        else origins = _kinds.MatchRows(m);
         if (saving)
         {
             Thaw();
@@ -734,7 +735,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         _history.Image(m);
         var time = Time - m.Of(Time);
         for (var i = 0; m.Installing && time != 0 && i < _history.Capacity; i++) _history.Items[i].Value.Shift(time);
-        _kinds?.Image(m);
+        _kinds?.Image(m, origins);
         m.End();
         if (!reserving) _kinds?.ImagePack(m);
         m.Close();

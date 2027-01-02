@@ -190,14 +190,19 @@ public sealed class Today : IDisposable
     public void Tick()
     {
         World.Tick(Players);
-        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { Rage = _rage, Trail = _trail, Heat = _heat, Life = _bitten, Gold = _gold, Bank = _bank, Ore = _ore, Orbit = _orbit, Mix = _mix, Height = _height, Purse = new Purse[_rage.Length], Fee = new Fee[_rage.Length], Tide = new Tide[_rage.Length], Mast = new Mast[_rage.Length], Score = _score, Stance = _stance, Shield = _shield }.Run(World, Players);
-        new KindPure.Movement { Motion = _motion, WalkStat = _walk, JumpPower = _jump, Stamina = _stamina }.Run(World, Players);
-        new KindPure.Vitals { Health = _health }.Run(World, Players);
-        new Tl.Generated.TlAuto_Tl_Pack_Force { Force = _force }.Run(World, Players);
-        new Tl.Generated.TlAuto_Tl_Pack_Influence { Emission = _emission }.Run(World, Players);
-        new Tl.Generated.TlAuto_Tl_Pack_Inventory { Bag = _bag }.Run(World, Players);
-        new Tl.Generated.TlAuto_Tl_Pack_Stats { Health = _life, Attack = _attack }.Run(World, Players);
-        new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = _pose, Tint = _tint }.Run(World, Players);
+        Consume(Players);
+    }
+
+    internal void Consume(PlaybackTable players)
+    {
+        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { Rage = _rage, Trail = _trail, Heat = _heat, Life = _bitten, Gold = _gold, Bank = _bank, Ore = _ore, Orbit = _orbit, Mix = _mix, Height = _height, Purse = new Purse[_rage.Length], Fee = new Fee[_rage.Length], Tide = new Tide[_rage.Length], Mast = new Mast[_rage.Length], Score = _score, Stance = _stance, Shield = _shield }.Run(World, players);
+        new KindPure.Movement { Motion = _motion, WalkStat = _walk, JumpPower = _jump, Stamina = _stamina }.Run(World, players);
+        new KindPure.Vitals { Health = _health }.Run(World, players);
+        new Tl.Generated.TlAuto_Tl_Pack_Force { Force = _force }.Run(World, players);
+        new Tl.Generated.TlAuto_Tl_Pack_Influence { Emission = _emission }.Run(World, players);
+        new Tl.Generated.TlAuto_Tl_Pack_Inventory { Bag = _bag }.Run(World, players);
+        new Tl.Generated.TlAuto_Tl_Pack_Stats { Health = _life, Attack = _attack }.Run(World, players);
+        new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = _pose, Tint = _tint }.Run(World, players);
         for (var e = 0; e < Arena.Length; e++)
         {
             Arena[e] = new() { Rage = _rage[e], Score = _score[e], Stance = _stance[e], Shield = _shield[e], Trail = _trail[e], Heat = _heat[e] };

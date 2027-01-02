@@ -514,6 +514,163 @@ namespace PackedRows
             return track;
         }
 
+        [TestCase(false, 0, 0)]
+        [TestCase(false, 0, 1)]
+        [TestCase(false, 1, 0)]
+        [TestCase(false, 1, 1)]
+        [TestCase(false, 2, 0)]
+        [TestCase(false, 2, 1)]
+        [TestCase(false, 2, 2)]
+        [TestCase(true, 0, 0)]
+        [TestCase(true, 0, 1)]
+        [TestCase(true, 1, 0)]
+        [TestCase(true, 1, 1)]
+        [TestCase(true, 2, 0)]
+        [TestCase(true, 2, 1)]
+        [TestCase(true, 2, 2)]
+        public void TerminalRefreshFollowsOnlyItsOwnContributors(bool dense, int links, int setter)
+        {
+            var names = new List<string> { "fast", "slow" };
+            if (links > 0) names.Add("third");
+            if (links > 1) names.Add("zlast");
+            var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(BeatKind).Assembly });
+            var parts = new List<global::Tl.LibraryPart>();
+            for (var i = 0; i < names.Count; i++)
+            {
+                var duration = i == 0 ? 2u : i == 1 ? 24u : 1u;
+                var line = new TypedTimeline { Name = names[i], Duration = duration };
+                if (i == 0 && links > 0) line.Next = names[2];
+                if (i == 2 && links > 1) line.Next = names[3];
+                if (i == 1) line.Tracks.Add(SetterTrack(0, duration, 2));
+                else
+                {
+                    var glow = new TypedTrack { Type = typeof(TlNoSettings<GlowClip>), Data = new byte[1] };
+                    glow.Clips.Add(new TypedClip { Type = typeof(GlowClip), Start = 0, End = duration, Data = Raw(new GlowClip { Amount = 1 }) });
+                    line.Tracks.Add(glow);
+                    if (i == 0 && setter == 1 || i == 2 && setter == 2) line.Tracks.Add(SetterTrack(0, duration, 1));
+                }
+                var tlb = LibraryBake.BakeTyped(line, manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = line.Name, Tlb = tlb, Kinds = LibraryBake.KindPayload(line.Name, tlb, kinds), Next = (ushort)global::Tl.LibraryAssembler.NextOf(tlb) });
+            }
+            using var game = new Game(global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default), dense ? 130 : 1, dense);
+            StartMixedRate(game);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 2, 4));
+            game.Step(true);
+            Assert.AreEqual(1, MixedRateTick(game, 1));
+            Assert.AreEqual(0, MixedRateTick(game, 2));
+            Assert.AreEqual(setter == 1 ? 3 : 2, game.Shown(0).Item1);
+            game.Entities.SetComponentData(game.Rows[0], new Shine { Level = 99 });
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, (ushort)(dense ? 255 : (links + 1) * 16)));
+            game.Step(true, false);
+            if (dense)
+            {
+                var reader = new TimelineSnapshotter();
+                var image = TimelineSnapshot.Create();
+                try
+                {
+                    Assert.IsTrue(reader.Capture(game.Entities, ref image));
+                    var version = (ushort*)((byte*)image.Data.GetUnsafePtr() + 4);
+                    Assert.AreEqual(0x8008, *version);
+                    game.Entities.SetComponentData(game.Rows[0], new Shine { Level = 777 });
+                    *version = 8;
+                    Assert.IsFalse(reader.Restore(game.Entities, in image));
+                    Assert.AreEqual(777, game.Shown(0).Item1);
+                    *version = 0x8008;
+                    Assert.IsTrue(reader.Restore(game.Entities, in image));
+                    Assert.AreEqual(99, game.Shown(0).Item1);
+                }
+                finally { image.Dispose(); reader.Dispose(); }
+            }
+            Assert.AreEqual(8, sizeof(global::Tl.KindCrossing));
+            var copies = game.Entities.GetBuffer<PlaybackCrossing>(game.Rows[0], true);
+            Assert.AreEqual(links + 1, copies.Length);
+            for (var i = 0; i <= links; i++)
+            {
+                Assert.AreEqual(0, copies[i].Value.Slot);
+                Assert.AreEqual(i, copies[i].Value.Substep);
+                Assert.AreEqual(i == links ? 0 : i + 3, copies[i].Value.Timeline);
+                Assert.AreEqual(i == links ? 1 : 0, copies[i].Value.Tick);
+            }
+            Assert.AreEqual(default(global::Tl.Playback), copies[links].Value.AsPlayback());
+            game.Consume();
+            Assert.AreEqual(0, MixedRateTick(game, 2));
+            Assert.AreEqual(2f + links, game.Entities.GetComponentData<Lamp>(game.Rows[0]).Light);
+            var shown = game.Shown(0);
+            Assert.AreEqual(setter == 0 ? (99, false) : (2, true), (shown.Item1, shown.Item2));
+        }
+
+        [Test]
+        public void LiveSamplesKeepTheirTickAndRejectAnOriginFlagWithoutADeparture()
+        {
+            using var game = new Game(MixedRateLibrary(false), 1, false);
+            StartMixedRate(game);
+            game.Ask(0, TimelineRequest.SetSpeed(-1, 1, 32));
+            game.Step(true, false);
+            var manager = game.Entities;
+            var row = game.Rows[0];
+            var reader = new TimelineSnapshotter();
+            var saved = TimelineSnapshot.Create();
+            var probe = TimelineSnapshot.Create();
+            var before = TimelineSnapshot.Create();
+            var after = TimelineSnapshot.Create();
+            try
+            {
+                var samples = manager.GetBuffer<PlaybackCrossing>(row);
+                Assert.AreEqual(2, samples.Length);
+                Assert.AreEqual(1, samples[0].Value.Tick);
+                Assert.AreEqual(2, samples[1].Value.Tick);
+                Assert.AreEqual(2, samples[1].Value.AsPlayback().Tick);
+                Assert.IsTrue(reader.Capture(manager, ref saved));
+                var version = (ushort*)((byte*)saved.Data.GetUnsafePtr() + 4);
+                Assert.AreEqual(8, *version);
+                manager.SetComponentData(row, new Shine { Level = 777 });
+                *version = 0x8008;
+                Assert.IsFalse(reader.Restore(manager, in saved));
+                Assert.AreEqual(777, game.Shown(0).Item1);
+                *version = 8;
+                Assert.IsTrue(reader.Restore(manager, in saved));
+
+                samples = manager.GetBuffer<PlaybackCrossing>(row);
+                var last = samples[1];
+                last.Value.Timeline = 0;
+                last.Value.Tick = 1;
+                samples[1] = last;
+                Assert.IsTrue(reader.Capture(manager, ref saved));
+                last.Value.Tick = 2;
+                samples = manager.GetBuffer<PlaybackCrossing>(row);
+                samples[1] = last;
+                Assert.IsTrue(reader.Capture(manager, ref probe));
+                Assert.AreEqual(saved.Length, probe.Length);
+                int offset = -1;
+                for (var i = 0; i < saved.Length; i++)
+                    if (saved.Data[i] != probe.Data[i])
+                    {
+                        Assert.AreEqual(-1, offset);
+                        offset = i;
+                    }
+                Assert.Greater(offset, 4);
+                version = (ushort*)((byte*)saved.Data.GetUnsafePtr() + 4);
+                Assert.AreEqual(0x8008, *version);
+                manager.SetComponentData(row, new Shine { Level = 777 });
+                Assert.IsTrue(reader.Capture(manager, ref before));
+                saved.Data[offset] = 0;
+                Assert.IsFalse(reader.Restore(manager, in saved));
+                *version = 8;
+                Assert.IsFalse(reader.Restore(manager, in saved));
+                *version = 0x8008;
+                saved.Data[offset] = 3;
+                Assert.IsFalse(reader.Restore(manager, in saved));
+                Assert.IsTrue(reader.Capture(manager, ref after));
+                Assert.AreEqual(before.Length, after.Length);
+                for (var i = 0; i < before.Length; i++)
+                    if (before.Data[i] != after.Data[i]) Assert.Fail("Rejected image changed byte " + i);
+                saved.Data[offset] = 1;
+                Assert.IsTrue(reader.Restore(manager, in saved));
+            }
+            finally { saved.Dispose(); probe.Dispose(); before.Dispose(); after.Dispose(); reader.Dispose(); }
+        }
+
         static byte[] MixedRateLibrary(bool changing)
         {
             var manifest = LibraryBake.Manifest(new List<string> { "fast", "slow" }, new List<string>(), 60);
@@ -768,6 +925,12 @@ namespace PackedRows
                 if (kind == HitKindKind.Id) new global::Tl.Unity.KindPulses<Blow>(writer, kind).To(Rows[e], new Blow { Count = 1, Weight = amount });
                 else new global::Tl.Unity.KindPulses<int>(writer, kind).To(Rows[e], amount);
                 writer.End();
+            }
+
+            public void Consume()
+            {
+                _apply.Update(World.Unmanaged);
+                Entities.CompleteAllTrackedJobs();
             }
 
             public void Step(bool forward, bool apply = true)
