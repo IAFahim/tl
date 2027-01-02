@@ -175,6 +175,17 @@ public sealed class GoesBackTests
     }
 
     [Theory]
+    [InlineData(GoesBackMode.Directional)]
+    [InlineData(GoesBackMode.Recorded)]
+    public void TrackSettingsDoNotCountAsAPlayedClip(GoesBackMode mode)
+    {
+        var settings = typeof(TlNoSettings<SummonClip>);
+        var proof = new GoesBackAttribute(settings, typeof(Health)) { Mode = mode };
+        var found = GoesBack.Check(stage => stage.Play(new SummonClip { Heals = 5 }), proof);
+        Assert.Contains($"never plays {settings.Name}", string.Join("\n", found));
+    }
+
+    [Theory]
     [InlineData(typeof(MaxClip))]
     [InlineData(typeof(MaxKind))]
     public void RecordedProofRequiresTheNamedClipToPlay(Type name)
