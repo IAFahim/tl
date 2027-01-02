@@ -351,6 +351,16 @@ namespace GoesBackTests
             StringAssert.Contains("MaxLevel never changed", string.Join("\n", found));
         }
 
+        [TestCase(GoesBackMode.Directional)]
+        [TestCase(GoesBackMode.Recorded)]
+        public void TrackSettingsDoNotCountAsAPlayedClip(GoesBackMode mode)
+        {
+            var settings = typeof(TlNoSettings<SummonClip>);
+            var proof = new GoesBackAttribute(settings, typeof(Health)) { Mode = mode };
+            var found = GoesBack.Check(stage => stage.Play(new SummonClip { Heals = 5 }), proof);
+            StringAssert.Contains($"never plays {settings.Name}", string.Join("\n", found));
+        }
+
         [TestCase(typeof(MaxClip))]
         [TestCase(typeof(MaxKind))]
         public void RecordedProofRequiresTheNamedClipToPlay(Type name)
